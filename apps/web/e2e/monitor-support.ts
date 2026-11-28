@@ -18,7 +18,8 @@ export async function room(
   const prefix = options.prefix ?? 'mon';
   const fakeClock = options.fakeClock ?? true;
   const letter = project === 'desktop' ? 'D' : 'M';
-  const code = `${prefix.toUpperCase()}${tag}${letter}`;
+  // Mã vào thi tự đặt tối thiểu 6 ký tự.
+  const code = `${prefix.toUpperCase()}${tag}${letter}`.padEnd(6, 'X');
   const examiner = await examinerPage(browser, `e2e-lb-${prefix}-gv-${project}`);
   const sessionId = await seedOpenSession(
     examiner,

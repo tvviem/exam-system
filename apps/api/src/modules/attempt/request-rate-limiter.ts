@@ -10,6 +10,8 @@ const log = new Logger('RequestRateLimiter');
 export const SAVE_LIMIT = { max: 100, windowMs: 10_000 };
 export const HEARTBEAT_LIMIT = { max: 30, windowMs: 10_000 };
 export const WAITING_LIMIT = { max: 30, windowMs: 10_000 };
+/** Nhập Mã vào thi (đúng hay sai): người thật chỉ nhập vài lần; trần này chặn dùng một Mã đúng để xóa đếm rồi đoán tiếp. */
+export const JOIN_LIMIT = { max: 20, windowMs: 10 * 60_000 };
 
 /**
  * Chặn một người gửi lưu bài hay heartbeat dồn dập (script gọi API trực tiếp, hay trình duyệt lỗi lặp vô hạn) làm server chậm
@@ -27,7 +29,7 @@ export class RequestRateLimiter {
   ) {}
 
   async hit(
-    scope: 'save' | 'heartbeat' | 'waiting',
+    scope: 'save' | 'heartbeat' | 'waiting' | 'join',
     userId: string,
     limit: { max: number; windowMs: number },
   ): Promise<void> {

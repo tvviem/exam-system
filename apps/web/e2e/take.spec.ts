@@ -127,7 +127,7 @@ test('Thiết bị thứ hai không vào được Phiên thi đã gắn thiết 
 }, testInfo) => {
   const p = testInfo.project.name;
   const tag = p === 'desktop' ? 'D' : 'M';
-  const code = `TKDV${tag}`;
+  const code = `TKDVX${tag}`;
   const examiner = await examinerPage(browser, `e2e-lb-gv-${p}`);
   await seedOpenSession(examiner, `${p}-tb`, code, `TK-${tag}-001`);
 
@@ -152,7 +152,7 @@ test('Mất kết nối: câu trả lời chờ trong hàng đợi, có mạng l
 }, testInfo) => {
   const p = testInfo.project.name;
   const tag = p === 'desktop' ? 'D' : 'M';
-  const code = `TKOF${tag}`;
+  const code = `TKOFX${tag}`;
   const examiner = await examinerPage(browser, `e2e-lb-gv-${p}`);
   await seedOpenSession(examiner, `${p}-of`, code, `TK5-${tag}-001`);
 

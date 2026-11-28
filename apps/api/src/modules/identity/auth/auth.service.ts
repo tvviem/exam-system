@@ -11,8 +11,10 @@ import { checkPasswordPolicy } from '../password/password-policy';
 import { UsersRepository } from '../users.repository';
 import type { AuthenticatedUser } from './auth.types';
 import { type AuthSessionMeta, AuthSessionStore } from './auth-session-store';
+import { KnownDevices } from './known-devices';
 import { LoginBlock } from './login-block';
 import { LoginRateLimiter } from './login-rate-limiter';
+import { networkOf } from './rate-key';
 
 @Injectable()
 export class AuthService {
@@ -23,16 +25,35 @@ export class AuthService {
     private readonly authSessions: AuthSessionStore,
     private readonly rateLimiter: LoginRateLimiter,
     private readonly loginBlock: LoginBlock,
+    private readonly knownDevices: KnownDevices,
     private readonly audit: AuditService,
   ) {}
 
   async login(rawIdentifier: string, password: string, meta: AuthSessionMeta) {
     const identifier = rawIdentifier.trim();
-    if (!(await this.rateLimiter.allow(meta.ip, identifier))) {
-      await this.recordLogin({ userId: null, identifier, failureReason: 'RATE_LIMITED', meta });
+    let found: ReturnType<UsersRepository['findActiveByIdentifier']> | undefined;
+    const lookup = () => {
+      found ??= this.usersRepo.findActiveByIdentifier(identifier);
+      return found;
+    };
+    // Chỉ tra người dùng trước khi đếm khi trình duyệt gửi mã thiết bị: gửi dồn không kèm mã bị chặn trước khi tra người dùng.
+    const candidate = meta.knownDevice ? await lookup() : undefined;
+    const device = candidate
+      ? await this.knownDevices.sourceOf(candidate.id, meta.knownDevice)
+      : null;
+    const allowed =
+      candidate && device
+        ? await this.rateLimiter.allowKnownDevice(candidate.id, device)
+        : await this.rateLimiter.allow(meta.ip, identifier);
+    if (!allowed) {
+      if (await this.rateLimiter.firstRefusal(meta.ip)) {
+        await this.recordLogin({ userId: null, identifier, failureReason: 'RATE_LIMITED', meta });
+      }
       throw new ApiError('RATE_LIMITED');
     }
-    const user = await this.usersRepo.findActiveByIdentifier(identifier);
+    const user = await lookup();
+    // Khóa tạm theo nguồn: Thiết bị quen, hoặc mạng của địa chỉ.
+    const source = device ?? networkOf(meta.ip);
     const fail = async (code: ApiErrorCode): Promise<never> => {
       await this.recordLogin({ userId: user?.id ?? null, identifier, failureReason: code, meta });
       throw new ApiError(code);
@@ -42,9 +63,9 @@ export class AuthService {
     // một lỗi, nên không dò được tài khoản nào tồn tại qua thời gian phản hồi hay mã lỗi.
     const passwordOk = await verifyPassword(user?.passwordHash ?? null, password);
     if (!user) return fail('INVALID_CREDENTIALS');
-    const blocked = await this.loginBlock.isBlocked(user.id, meta.ip);
+    const blocked = await this.loginBlock.isBlocked(user.id, source);
     if (!passwordOk) {
-      if (!blocked) await this.loginBlock.registerFailure(user.id, meta.ip);
+      if (!blocked) await this.loginBlock.registerFailure(user.id, source);
       return fail('INVALID_CREDENTIALS');
     }
     if (blocked) return fail('LOGIN_TEMPORARILY_BLOCKED');
@@ -53,7 +74,7 @@ export class AuthService {
       return fail('TEMPORARY_PASSWORD_EXPIRED');
     }
 
-    await this.loginBlock.clearPair(user.id, meta.ip);
+    await this.loginBlock.clearPair(user.id, source);
     return this.startSession(user, identifier, meta);
   }
 
@@ -65,8 +86,9 @@ export class AuthService {
   ) {
     await this.db.update(users).set({ lastLoginAt: this.clock.now() }).where(eq(users.id, user.id));
     const session = await this.authSessions.create(user, meta);
+    const deviceId = await this.knownDevices.remember(user.id, meta.knownDevice);
     await this.recordLogin({ userId: user.id, identifier, failureReason: null, meta });
-    return { token: session.token, maxAgeSeconds: session.maxAgeSeconds };
+    return { token: session.token, maxAgeSeconds: session.maxAgeSeconds, deviceId };
   }
 
   async changePassword(
@@ -75,6 +97,7 @@ export class AuthService {
     currentPassword: string,
     newPassword: string,
     actor: Actor,
+    knownDevice?: string,
   ) {
     const row = await this.usersRepo.findById(user.id);
     if (!row || !(await verifyPassword(row.passwordHash, currentPassword))) {
@@ -99,6 +122,7 @@ export class AuthService {
       );
     });
     await this.authSessions.revokeAllForUser(user.id, 'password_changed', authSessionId);
+    await this.knownDevices.forget(user.id, knownDevice);
   }
 
   /** Ghi lịch sử đăng nhập; `failureReason` null nghĩa là thành công. */

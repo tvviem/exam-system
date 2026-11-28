@@ -144,7 +144,7 @@ describe('thiết lập Phiên thi (Q199–Q202, Q208)', () => {
     ['0 lượt làm', { maxAttempts: 0 }],
     ['6 lượt làm', { maxAttempts: 6 }],
     ['cách tính điểm lạ', { attemptScoring: 'average' }],
-    ['mã 3 ký tự', { accessCode: 'AB3' }],
+    ['mã 5 ký tự', { accessCode: 'AB3K9' }],
     ['mã 13 ký tự', { accessCode: 'ABCDEFGHJKMNP' }],
     ['mã có ký tự đặc biệt', { accessCode: 'AB3K9!' }],
     ['khóa lạ', { owner: 'x' }],

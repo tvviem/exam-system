@@ -101,7 +101,7 @@ Quy tắc: một module chỉ gọi module khác qua service công khai của mo
 ## 5. Các luồng nghiệp vụ quan trọng
 
 ### 5.1 Bắt đầu Lượt làm bài
-0. Trên điện thoại: đăng nhập → nhập **Mã vào thi** do Người ra đề công bố tại lớp → hệ thống tìm Phiên thi tương ứng. Sai mã quá 5 lần trong 10 phút thì bị chặn tạm thời.
+0. Trên điện thoại: đăng nhập → nhập **Mã vào thi** do Người ra đề công bố tại lớp → hệ thống tìm Phiên thi tương ứng. Sai mã quá 5 lần trong 10 phút thì bị chặn tạm thời (đếm trước khi kiểm mã, nên gửi dồn không vượt được); mỗi người tối đa 20 lần nhập mã, đúng hay sai, trong 10 phút. Mã tự đặt từ 6 đến 12 ký tự.
 1. Kiểm tra: người dùng có trong Danh sách dự thi, đang trong Khung giờ, còn lượt làm bài.
 2. Tạo `attempt` với `seed` ngẫu nhiên. Sinh thứ tự Câu hỏi trong từng Phần và thứ tự Phương án, lưu vào `attempt.layout`. Thứ tự này **cố định suốt Lượt làm bài**.
    - **Mã đề của Phiên thi (docs/plan/ma-de-phien-thi-thiet-ke.md):** Phiên thi `shared` không rút lại cho từng người: bộ câu của Mã đề đã **rút một lần khi lưu Phiên thi** và lưu ở `session_variant_items`. Bước này lấy Mã đề của người trong `session_roster.variant_id` (người chưa có Mã đề, hiếm, nhận Mã đề ít người nhất trong cùng giao dịch, khóa tư vấn khi có nhiều Mã đề), chỉ xáo thứ tự trên bộ câu đó và ghi `attempts.variant_id` (bất biến). Phiên thi `per_candidate` giữ nguyên cách rút riêng bên dưới.
@@ -160,7 +160,7 @@ Phiên thi `shared` có 1 đến 10 **Mã đề**. Thiết kế đầy đủ ở
 - **Xác thực:**
   - Dùng opaque session cookie ([ADR-0004](./adr/0004-phien-dang-nhap-opaque-cookie.md)).
   - Băm mật khẩu bằng Argon2id.
-  - Khóa tạm 15 phút sau 5 lần đăng nhập sai liên tiếp.
+  - Khóa tạm 15 phút sau 5 lần đăng nhập sai liên tiếp, theo mạng của người gõ; trình duyệt đã đăng nhập đúng được đếm riêng ([ADR-0010](./adr/0010-thiet-bi-quen-khi-gioi-han-dang-nhap.md)). Bảng giới hạn đầy đủ: [plan/bao-mat-dot-1.md](plan/bao-mat-dot-1.md).
   - Buộc đổi mật khẩu ở lần đăng nhập đầu tiên. Mật khẩu dài 10–128 ký tự, chặn mật khẩu phổ biến; mật khẩu tạm hết hạn sau 7 ngày.
   - Phiên hết hạn sau 12 giờ không hoạt động, tối đa 7 ngày; với Quản trị viên là 30 phút và 12 giờ. Được đăng nhập nhiều thiết bị cùng lúc.
   - Chống CSRF: ngoài `SameSite=Lax`, mọi request đổi dữ liệu phải có header `Origin` đúng.
@@ -178,7 +178,7 @@ Phiên thi `shared` có 1 đến 10 **Mã đề**. Thiết kế đầy đủ ở
   - Người ra đề đặt trước Mã vào thi cho Phiên thi và công bố tại lớp; có thể đổi mã bất cứ lúc nào.
   - Mỗi Lượt làm bài chỉ cho một phiên hoạt động; sang thiết bị khác phải được Người ra đề cho phép.
 - **Web:**
-  - Bật HTTPS/HSTS và CSP chặt.
+  - Bật HTTPS/HSTS và CSP chặt: tiêu đề nằm ở [infra/containers/security-headers.conf](../infra/containers/security-headers.conf). Máy chủ xem trước của E2E đọc đúng file đó; thêm nguồn tài nguyên mới (script, phông, khung nhúng, địa chỉ kết nối) thì sửa file đó. Không dùng `eval` (Zod chạy chế độ `jitless` trên trình duyệt). Cloudflare chèn mã dò bot vào trang và gắn `nonce` đọc từ tiêu đề này.
   - Lọc HTML do người dùng nhập.
   - Giới hạn tần suất theo IP và theo người dùng.
   - Kiểm tra định dạng, kích thước và loại MIME thật của ảnh tải lên.

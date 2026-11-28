@@ -35,7 +35,9 @@ export function NotificationBell({ isAdmin }: { isAdmin: boolean }) {
               defaultValue: String(n.data.kind),
             }),
           }
-        : {};
+        : n.type === 'account.supported_by_examiner'
+          ? { what: t(`notification.supportAction.${String(n.data.action)}`) }
+          : {};
     return t(key, { ...n.data, ...extra, defaultValue: t('notification.unknown') });
   };
   const openNotification = async (n: AppNotification) => {
@@ -53,7 +55,11 @@ export function NotificationBell({ isAdmin }: { isAdmin: boolean }) {
       await navigate({ to: '/examiner/questions' });
       return;
     }
-    if (n.type === 'account.password_reset_by_email' && typeof n.data.userId === 'string') {
+    if (
+      (n.type === 'account.password_reset_by_email' ||
+        n.type === 'account.supported_by_examiner') &&
+      typeof n.data.userId === 'string'
+    ) {
       await navigate({ to: '/admin/users/$userId', params: { userId: n.data.userId } });
       return;
     }

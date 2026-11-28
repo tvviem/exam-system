@@ -22,6 +22,8 @@ export interface AuthSessionRecord {
 export interface AuthSessionMeta {
   ip: string | null;
   userAgent: string | null;
+  /** Mã Thiết bị quen trình duyệt gửi kèm (không lưu vào Phiên đăng nhập). */
+  knownDevice?: string;
 }
 
 export type AuthSessionRevokeReason =

@@ -113,6 +113,20 @@ test('Người ra đề theo dõi kích hoạt của Yêu cầu đã duyệt: kh
   await expect(linkDialog.getByRole('note')).toContainText('chỉ hiện một lần');
   await linkDialog.getByRole('button', { name: 'Đóng', exact: true }).last().click();
 
+  // Q535: Quản trị viên được chuông báo cả hai việc Người ra đề vừa làm, bấm vào mở trang người đó.
+  const watcher = await browser.newPage();
+  await signIn(watcher, `e2e-td-qt-${project}`);
+  await watcher.getByRole('button', { name: /^Thông báo/ }).click();
+  await expect(
+    watcher.getByText(/vừa đổi email của Nguyễn Văn An\. Lý do: Sinh viên báo/).first(),
+  ).toBeVisible();
+  await watcher
+    .getByText(/vừa tạo Liên kết hỗ trợ cho tài khoản của Trần Thị Bình/)
+    .first()
+    .click();
+  await expect(watcher).toHaveURL(/\/admin\/users\//);
+  await watcher.close();
+
   // E-05: Danh sách dự thi của Phiên thi hiện dấu "chưa kích hoạt" và hai việc hỗ trợ trong menu của dòng.
   const tag = project === 'desktop' ? 'D' : 'M';
   const sessionId = await seedOpenSession(page, `td-${project}`, `TDE2E${tag}`, `TD-${project}-3`);

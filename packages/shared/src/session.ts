@@ -95,7 +95,7 @@ export const SESSION_DURATION_MIN = 1;
 export const SESSION_DURATION_MAX = 600;
 export const SESSION_ATTEMPTS_MAX = 5;
 export const SESSION_ROSTER_MAX = 500;
-export const ACCESS_CODE_MIN_LENGTH = 4;
+export const ACCESS_CODE_MIN_LENGTH = 6;
 export const ACCESS_CODE_MAX_LENGTH = 12;
 
 const title = z

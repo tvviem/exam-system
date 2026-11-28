@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { Redis } from 'ioredis';
 import { CLOCK, type Clock } from '../../../common/clock';
 import { REDIS } from '../../../redis/redis.module';
+import { networkOf } from '../auth/rate-key';
 
 const HOUR_MS = 3_600_000;
 /** Mỗi người tối đa 3 yêu cầu mỗi giờ, cách nhau ít nhất 60 giây; mỗi IP tối đa 20 yêu cầu mỗi giờ (ADR-0009, mục 4). */
@@ -50,7 +51,7 @@ export class RecoveryRateLimiter {
     const now = this.clock.now().getTime();
     const hour = Math.floor(now / HOUR_MS);
 
-    const ipKey = `recovery:rl:ip:${ip ?? 'unknown'}:${hour}`;
+    const ipKey = `recovery:rl:ip:${networkOf(ip)}:${hour}`;
     const [ipCount] =
       (await this.redis
         .multi()

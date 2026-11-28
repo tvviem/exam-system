@@ -39,3 +39,38 @@ describe('hủy yêu cầu cũ', () => {
     ]);
   });
 });
+
+describe('bị chặn trước khi tới ứng dụng', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('429 không phải của api (Cloudflare chặn) thì báo máy chủ đang bận, đợi vài giây', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response('<html>429</html>', {
+            status: 429,
+            headers: { 'content-type': 'text/html' },
+          }),
+      ),
+    );
+    await expect(apiFetch('/auth/login', { method: 'POST', body: {} })).rejects.toMatchObject({
+      status: 429,
+      code: 'SERVER_BUSY',
+    });
+  });
+
+  it('429 do api trả giữ nguyên mã của api', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response('{"code":"RATE_LIMITED"}', {
+            status: 429,
+            headers: { 'content-type': 'application/json' },
+          }),
+      ),
+    );
+    await expect(apiFetch('/auth/login')).rejects.toMatchObject({ code: 'RATE_LIMITED' });
+  });
+});

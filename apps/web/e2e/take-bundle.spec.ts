@@ -29,13 +29,13 @@ test('Khu làm bài: JS riêng ≤ 40 KB gzip, không tải trình soạn hay Ka
   const p = testInfo.project.name;
   const tag = p === 'desktop' ? 'D' : 'M';
   const examiner = await examinerPage(browser, `e2e-lb-gv-${p}`);
-  await seedOpenSession(examiner, `${p}-bd`, `TKBD${tag}`, `TK3-${tag}-001`);
+  await seedOpenSession(examiner, `${p}-bd`, `TKBDX${tag}`, `TK3-${tag}-001`);
 
   await signIn(page, `e2e-lb-bd-${p}`);
   const baseline = await scriptsLoadedBy(page, '/account');
   // Trang mới hoàn toàn (không dùng lại bộ nhớ đệm của phiên): mở /take, vào thi, bắt đầu.
   await page.goto('/take');
-  await page.getByLabel('Mã vào thi').fill(`TKBD${tag}`);
+  await page.getByLabel('Mã vào thi').fill(`TKBDX${tag}`);
   await page.getByRole('button', { name: 'Vào thi' }).click();
   await page.getByRole('button', { name: 'Bắt đầu làm bài' }).click();
   await page.waitForURL(/\/take\/attempts\//);

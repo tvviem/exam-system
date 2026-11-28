@@ -3,7 +3,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { CurrentUserOrNull, OptionalAuth, Public } from '../auth/auth.decorators';
 import type { AuthenticatedUser } from '../auth/auth.types';
-import { authSessionMetaFrom, clientIpOf, setAuthSessionCookie } from '../auth/auth-request';
+import { authSessionMetaFrom, clientIpOf, setSessionCookies } from '../auth/auth-request';
 import { academicDegreeEnum, academicTitleEnum } from '../identity.schema';
 import { InvitationAcceptanceService } from './invitation-acceptance.service';
 
@@ -48,7 +48,7 @@ export class PublicInvitationsController {
       current,
       authSessionMetaFrom(req),
     );
-    if (session) setAuthSessionCookie(reply, session.token, session.maxAgeSeconds);
+    if (session) setSessionCookies(reply, session);
     return { ok: true, createdAccount };
   }
 }

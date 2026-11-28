@@ -554,6 +554,116 @@ describe('danh sách người dùng: trạng thái kích hoạt (D-25)', () => {
   });
 });
 
+describe('Q535: tài khoản Người ra đề chỉ Quản trị viên hỗ trợ; Quản trị viên được báo khi Người ra đề hỗ trợ', () => {
+  let admins: { id: string; cookie: string }[];
+  let examiner: { id: string; cookie: string };
+  let student: { id: string };
+
+  beforeEach(async () => {
+    admins = [
+      await signedIn({ isAdmin: true, fullName: 'Quản Trị A' }),
+      await signedIn({ isAdmin: true, fullName: 'Quản Trị B' }),
+    ];
+    examiner = await signedIn({ roleTags: ['examiner'], fullName: 'Lê Giảng Viên' });
+    const res = await upload(
+      t.app,
+      '/api/account-requests',
+      csvFile('Sinh Viên Một,SV1,sv1@example.edu.vn,,,'),
+      { cookie: examiner.cookie },
+    );
+    await t.queue.drain();
+    await as(
+      admins[0] as { cookie: string },
+      'POST',
+      `/api/account-requests/${res.json().id}/approve`,
+      {
+        allValid: true,
+      },
+    );
+    await t.queue.drain();
+    const [row] = await sql<{ id: string }>("SELECT id FROM users WHERE code = 'SV1'");
+    student = { id: row?.id as string };
+  });
+
+  const bells = async (who: { cookie: string }) =>
+    (
+      (await call(t.app, 'GET', '/api/notifications', { cookie: who.cookie })).json().items as {
+        type: string;
+        data: Record<string, unknown>;
+      }[]
+    ).filter((n) => n.type === 'account.supported_by_examiner');
+  const post = (who: { cookie: string }, action: string, body?: unknown, userId = student.id) =>
+    as(who, 'POST', `/api/account-support/${userId}/${action}`, body);
+
+  it('tài khoản có thêm vai Người ra đề: người tạo Yêu cầu cũng không gửi lại, sửa email hay tạo liên kết được', async () => {
+    await sql("insert into user_role_tags (user_id, tag) values ($1, 'examiner')", [student.id]);
+    for (const [action, body] of [
+      ['resend', undefined],
+      ['email', { email: 'khac@example.edu.vn', reason: 'thử' }],
+      ['link', { reason: 'thử' }],
+    ] as const) {
+      expect((await post(examiner, action, body)).statusCode, action).toBe(403);
+    }
+    const [row] = await sql<{ email: string }>('select email from users where id = $1', [
+      student.id,
+    ]);
+    expect(row?.email).toBe('sv1@example.edu.vn');
+    expect(
+      (await post(admins[0] as { cookie: string }, 'link', { reason: 'hỗ trợ' })).statusCode,
+    ).toBe(201);
+  });
+
+  it('bảng theo dõi không cho thao tác trên dòng đó và "Gửi lại cho tất cả" bỏ qua', async () => {
+    const [request] = await sql<{ id: string }>('select id from account_requests');
+    const row = async () =>
+      (await as(examiner, 'GET', `/api/account-support/tracking?requestId=${request?.id}`)).json()
+        .items[0] as { actionable: boolean };
+    expect((await row()).actionable).toBe(true);
+    await sql("insert into user_role_tags (user_id, tag) values ($1, 'examiner')", [student.id]);
+    expect((await row()).actionable).toBe(false);
+    // Thư kích hoạt đã gửi hơn 24 giờ trước nên nếu được phép thì dòng này đủ điều kiện gửi lại.
+    await sql("update email_outbox set created_at = created_at - interval '25 hours'");
+    const resent = await as(examiner, 'POST', '/api/account-support/resend-all', {
+      requestId: request?.id,
+    });
+    expect(resent.statusCode, resent.body).toBe(200);
+    expect(resent.json()).toMatchObject({ queued: 0, skipped: 1 });
+  });
+
+  it('Người ra đề sửa email hoặc tạo liên kết thì mọi Quản trị viên nhận chuông kèm tên, việc làm và lý do', async () => {
+    expect(
+      (await post(examiner, 'email', { email: 'moi@example.edu.vn', reason: 'gõ nhầm' }))
+        .statusCode,
+    ).toBe(200);
+    expect((await post(examiner, 'link', { reason: 'thư không tới' })).statusCode).toBe(201);
+    for (const admin of admins) {
+      const items = await bells(admin);
+      expect(items.map((n) => n.data)).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            userId: student.id,
+            name: 'Sinh Viên Một',
+            actorName: 'Lê Giảng Viên',
+            action: 'email_change',
+            reason: 'gõ nhầm',
+          }),
+          expect.objectContaining({ action: 'link', reason: 'thư không tới' }),
+        ]),
+      );
+      expect(items).toHaveLength(2);
+    }
+    expect(await bells(examiner)).toHaveLength(0);
+  });
+
+  it('Gửi lại thư không báo chuông; Quản trị viên tự hỗ trợ cũng không báo', async () => {
+    expect((await post(examiner, 'resend')).statusCode).toBe(200);
+    expect(
+      (await post(admins[0] as { cookie: string }, 'link', { reason: 'hỗ trợ' })).statusCode,
+    ).toBe(201);
+    for (const admin of admins) expect(await bells(admin)).toHaveLength(0);
+  });
+});
+
 describe('chuông khi đặt lại mật khẩu của Người ra đề hoặc Quản trị viên (D-27)', () => {
   async function resetViaEmail(username: string) {
     t.mail.reset();

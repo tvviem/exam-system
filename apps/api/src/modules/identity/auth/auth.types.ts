@@ -14,3 +14,5 @@ export interface AuthenticatedUser {
 }
 
 export const AUTH_SESSION_COOKIE = 'exam_sid';
+/** Cookie mã Thiết bị quen (ADR-0010). Khác cookie Thiết bị dự thi (`exam_did`). */
+export const KNOWN_DEVICE_COOKIE = 'exam_kd';

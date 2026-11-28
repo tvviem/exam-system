@@ -8,6 +8,8 @@ export interface SupportActor {
 /** Tài khoản được hỗ trợ. `pending`: Chờ kích hoạt (chưa có mật khẩu). */
 export interface SupportTarget {
   isAdmin: boolean;
+  /** Tài khoản có vai Người ra đề (Q535). */
+  isExaminer: boolean;
   removed: boolean;
   locked: boolean;
   pending: boolean;
@@ -24,6 +26,7 @@ export type SupportDenial =
   | 'target_locked'
   | 'not_pending'
   | 'target_admin'
+  | 'target_examiner'
   | 'no_relation'
   | 'not_allowed_role';
 
@@ -33,7 +36,7 @@ export type SupportDecision = { allowed: true } | { allowed: false; reason: Supp
  * Ai được hỗ trợ kích hoạt cho ai (ADR-0009 Q374, Q377, Q384). Hàm thuần để kiểm bằng bảng kịch bản:
  * - không ai hỗ trợ tài khoản đã Xóa hoặc Bị Khóa;
  * - Quản trị viên hỗ trợ mọi tài khoản còn lại;
- * - Người ra đề chỉ hỗ trợ tài khoản Chờ kích hoạt (không phải Quản trị viên) mà mình có quan hệ.
+ * - Người ra đề chỉ hỗ trợ tài khoản Chờ kích hoạt (không phải Quản trị viên, không có vai Người ra đề, Q535) mà mình có quan hệ.
  */
 export function canSupport(
   actor: SupportActor,
@@ -45,6 +48,7 @@ export function canSupport(
   if (actor.isAdmin) return { allowed: true };
   if (!actor.roleTags.includes('examiner')) return { allowed: false, reason: 'not_allowed_role' };
   if (target.isAdmin) return { allowed: false, reason: 'target_admin' };
+  if (target.isExaminer) return { allowed: false, reason: 'target_examiner' };
   if (!target.pending) return { allowed: false, reason: 'not_pending' };
   if (!relation.createdByActor && !relation.inActiveRosterOfActor) {
     return { allowed: false, reason: 'no_relation' };

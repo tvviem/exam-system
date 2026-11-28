@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kiểm cách nginx.conf đặt X-Forwarded-For (Q224, Q235): chạy nginx thật trước một máy chủ giả in lại header.
+# Kiểm cách nginx.conf đặt X-Forwarded-For (Q224, Q235) và các tiêu đề bảo vệ: chạy nginx thật trước một máy chủ giả in lại header.
 # Cần podman và mạng để kéo image nginx. Chạy: bash infra/containers/test-nginx-xff.sh
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -7,6 +7,10 @@ work="$(mktemp -d)"
 trap 'kill "$echo_pid" 2>/dev/null || true; podman rm -f nginx-xff-test >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
 
 sed 's/listen 80;/listen 8099;/' "$here/nginx.conf" >"$work/default.conf"
+mkdir -p "$work/html/assets"
+echo '<!doctype html><title>thu</title>' >"$work/html/index.html"
+echo 'x' >"$work/html/assets/a.js"
+chmod -R a+rX "$work"
 cat >"$work/echo.cjs" <<'JS'
 require('http').createServer((q, r) => r.end(q.headers['x-forwarded-for'] || '')).listen(3000, '127.0.0.1');
 JS
@@ -14,7 +18,9 @@ node "$work/echo.cjs" &
 echo_pid=$!
 podman run -d --name nginx-xff-test --network host \
   -v "$work/default.conf:/etc/nginx/conf.d/default.conf:ro" \
-  -v "$here/upstream.conf:/etc/exam-nginx/upstream.conf:ro" docker.io/library/nginx:1.29-alpine >/dev/null
+  -v "$here/upstream.conf:/etc/exam-nginx/upstream.conf:ro" \
+  -v "$here/security-headers.conf:/etc/exam-nginx/security-headers.conf:ro" \
+  -v "$work/html:/usr/share/nginx/html:ro" docker.io/library/nginx:1.29-alpine >/dev/null
 sleep 3
 
 fail=0
@@ -28,4 +34,25 @@ check "CF-Connecting-IP IPv4 được dùng" "203.0.113.7" -H 'CF-Connecting-IP:
 check "CF-Connecting-IP IPv6 được dùng" "2001:db8::1" -H 'CF-Connecting-IP: 2001:db8::1'
 check "CF-Connecting-IP rác bị bỏ" "127.0.0.1" -H 'CF-Connecting-IP: khong-phai-ip'
 check "CF-Connecting-IP dạng danh sách bị bỏ" "127.0.0.1" -H 'CF-Connecting-IP: 1.2.3.4, 5.6.7.8'
+
+header() { # đường dẫn, tên tiêu đề -> các giá trị
+  curl -s -D - -o /dev/null "http://127.0.0.1:8099$1" | tr -d '\r' | { grep -i "^$2:" || true; } | sed 's/^[^:]*: *//'
+}
+for path in / /login /assets/a.js /api/x /khong-co /assets/khong-co.js; do
+  for want in 'Strict-Transport-Security|max-age=2592000' 'X-Content-Type-Options|nosniff' 'X-Frame-Options|DENY' \
+    'Referrer-Policy|no-referrer' 'Permissions-Policy|camera=()' "Content-Security-Policy|default-src 'self'" \
+    "Content-Security-Policy|frame-ancestors 'none'" "Content-Security-Policy|script-src 'self' 'nonce-"; do
+    name="${want%%|*}" value="${want#*|}"
+    count="$(header "$path" "$name" | wc -l)"
+    if [ "$count" = 1 ] && header "$path" "$name" | grep -qF -- "$value"; then :; else
+      echo "LỖI $path: $name phải xuất hiện đúng một lần và chứa \"$value\" (thấy $count dòng)"; fail=1
+    fi
+  done
+done
+first="$(header / Content-Security-Policy | grep -o "nonce-[0-9a-f]*" || true)"
+second="$(header / Content-Security-Policy | grep -o "nonce-[0-9a-f]*" || true)"
+if [ -n "$first" ] && [ "$first" != "$second" ]; then echo "ok   mỗi phản hồi một nonce khác"; else echo "LỖI nonce không đổi theo phản hồi"; fail=1; fi
+if header / Server | grep -q '/'; then echo "LỖI Server còn lộ phiên bản nginx"; fail=1; else echo "ok   không lộ phiên bản nginx"; fi
+if header /assets/a.js Cache-Control | grep -q immutable; then echo "ok   /assets vẫn lưu đệm lâu"; else echo "LỖI mất Cache-Control của /assets"; fail=1; fi
+[ "$fail" = 0 ] && echo "ok   tiêu đề bảo vệ đủ ở mọi đường dẫn"
 exit $fail

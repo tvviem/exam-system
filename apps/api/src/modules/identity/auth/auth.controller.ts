@@ -23,7 +23,7 @@ import {
 } from './auth.decorators';
 import { AuthService } from './auth.service';
 import { AUTH_SESSION_COOKIE, type AuthenticatedUser } from './auth.types';
-import { authSessionMetaFrom, setAuthSessionCookie } from './auth-request';
+import { authSessionMetaFrom, knownDeviceOf, setSessionCookies } from './auth-request';
 import { AuthSessionStore } from './auth-session-store';
 
 const changePasswordSchema = z.object({
@@ -52,12 +52,12 @@ export class AuthController {
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
     const input = loginSchema.parse(body ?? {});
-    const { token, maxAgeSeconds } = await this.auth.login(
+    const session = await this.auth.login(
       input.identifier,
       input.password,
       authSessionMetaFrom(req),
     );
-    setAuthSessionCookie(reply, token, maxAgeSeconds);
+    setSessionCookies(reply, session);
     return { ok: true };
   }
 
@@ -105,6 +105,7 @@ export class AuthController {
     @CurrentUser() user: AuthenticatedUser,
     @CurrentAuthSessionId() authSessionId: string,
     @CurrentActor() actor: Actor,
+    @Req() req: FastifyRequest,
   ) {
     const input = changePasswordSchema.parse(body ?? {});
     await this.auth.changePassword(
@@ -113,6 +114,7 @@ export class AuthController {
       input.currentPassword,
       input.newPassword,
       actor,
+      knownDeviceOf(req),
     );
     return { ok: true };
   }

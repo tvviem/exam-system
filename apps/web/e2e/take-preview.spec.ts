@@ -9,7 +9,7 @@ test('Xem thử: làm thử các câu, không gửi gì lên server, tải lại
   const p = testInfo.project.name;
   const tag = p === 'desktop' ? 'D' : 'M';
   const examiner = await examinerPage(browser, `e2e-lb-pvgv-${p}`);
-  const sessionId = await seedOpenSession(examiner, `${p}-pv`, `TKPV${tag}`, `TK10-${tag}-001`);
+  const sessionId = await seedOpenSession(examiner, `${p}-pv`, `TKPVX${tag}`, `TK10-${tag}-001`);
 
   const writes: string[] = [];
   const reads: string[] = [];
@@ -81,7 +81,7 @@ test('Xem thử: Người ra đề khác mở đường dẫn thì chỉ thấy 
   const p = testInfo.project.name;
   const tag = p === 'desktop' ? 'D' : 'M';
   const owner = await examinerPage(browser, `e2e-lb-pvgv-${p}`);
-  const sessionId = await seedOpenSession(owner, `${p}-pv2`, `TKQV${tag}`, `TK10-${tag}-001`);
+  const sessionId = await seedOpenSession(owner, `${p}-pv2`, `TKQVX${tag}`, `TK10-${tag}-001`);
 
   const stranger = await examinerPage(browser, `e2e-lb-pvlg-${p}`);
   await stranger.goto(`/examiner/sessions/${sessionId}/try`);

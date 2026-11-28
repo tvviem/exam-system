@@ -21,6 +21,7 @@ import { AuthController } from './auth/auth.controller';
 import { AuthGuard } from './auth/auth.guard';
 import { AuthService } from './auth/auth.service';
 import { AuthSessionStore } from './auth/auth-session-store';
+import { KnownDevices } from './auth/known-devices';
 import { LoginBlock } from './auth/login-block';
 import { LoginRateLimiter } from './auth/login-rate-limiter';
 import { TokenAuthenticator } from './auth/token-authenticator';
@@ -72,6 +73,7 @@ import { UsersRepository } from './users.repository';
     TokenAuthenticator,
     LoginRateLimiter,
     LoginBlock,
+    KnownDevices,
     UsersRepository,
     AdminAccountsService,
     UserManagementService,

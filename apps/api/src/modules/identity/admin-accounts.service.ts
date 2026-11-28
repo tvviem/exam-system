@@ -4,6 +4,7 @@ import { CLOCK, type Clock } from '../../common/clock';
 import { type Database, DB } from '../../db/db.module';
 import { AuditService } from '../audit/audit.service';
 import { AuthSessionStore } from './auth/auth-session-store';
+import { KnownDevices } from './auth/known-devices';
 import { LoginBlock } from './auth/login-block';
 import { users } from './identity.schema';
 import { hashPassword } from './password/password-hasher';
@@ -31,6 +32,7 @@ export class AdminAccountsService {
     private readonly audit: AuditService,
     private readonly authSessions: AuthSessionStore,
     private readonly loginBlock: LoginBlock,
+    private readonly knownDevices: KnownDevices,
   ) {}
 
   async bootstrapAdmin(input: BootstrapAdminInput): Promise<{ id: string }> {
@@ -118,6 +120,7 @@ export class AdminAccountsService {
       );
     });
     await this.loginBlock.clear(user.id);
+    await this.knownDevices.forget(user.id);
     await this.authSessions.revokeAllForUser(user.id, 'admin_recovered');
     return { temporaryPassword };
   }

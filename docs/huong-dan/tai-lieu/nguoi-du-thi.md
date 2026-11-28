@@ -18,6 +18,7 @@ Tài liệu này hướng dẫn bạn từng bước, từ lúc nhận tài kho�
 ### Trước ngày thi, bạn nên
 
 - Kiểm tra bạn **đã nhận được thư kích hoạt** và đăng nhập thử được (xem mục 2).
+- **Đăng nhập một lần trên đúng điện thoại và đúng trình duyệt** bạn sẽ dùng để thi, không dùng chế độ ẩn danh. Hệ thống nhớ máy đó, nên người khác gõ sai tên của bạn không làm bạn bị chặn (xem mục 2.2).
 - Sạc đầy pin, hoặc mang theo bộ sạc.
 - Dùng **một thiết bị duy nhất** cho cả Phiên thi (hệ thống gắn Phiên thi với thiết bị bạn dùng để vào thi).
 - Biết **Mã vào thi** (giám thị thông báo ngay trước giờ thi, không gửi trước).
@@ -51,6 +52,11 @@ Khi thấy thông báo **Đã kích hoạt tài khoản**, bạn đã có thể 
 4. Bấm **Đăng nhập**.
 
 ![Màn đăng nhập trên điện thoại](anh:nguoi-du-thi/01-dang-nhap)
+
+- Muốn kiểm tra mình gõ đúng chưa, bấm **hình con mắt** trong ô mật khẩu để xem; bấm lần nữa để ẩn. Đừng bấm khi có người đang nhìn màn hình.
+- Gõ sai **5 lần liên tiếp** thì bị tạm chặn **15 phút**. Không chắc mật khẩu thì dùng **Quên mật khẩu?** thay vì đoán.
+
+**Máy đã từng đăng nhập được nhớ trong 180 ngày.** Trên máy đó, người khác gõ sai (kể cả cùng Wi-Fi) không làm bạn bị chặn. Đổi trình duyệt, xóa dữ liệu trình duyệt hoặc dùng chế độ ẩn danh thì hệ thống coi là máy mới.
 
 > **Mẹo:** thêm trang đăng nhập vào màn hình chính của điện thoại để vào cho nhanh (menu của trình duyệt có mục **Thêm vào Màn hình chính**).
 
@@ -291,6 +297,9 @@ Cần biết về Phúc khảo:
 | Báo "Mã vào thi không đúng" | Kiểm tra lại mã giám thị đọc (không cần gõ dấu cách hay gạch nối). Bạn cũng phải có tên trong **Danh sách dự thi** của Phiên thi đó. Báo giám thị nếu vẫn không vào được. |
 | Không thấy Phiên thi trong danh sách | Bạn chưa có tên trong Danh sách dự thi, hoặc Phiên thi chưa đến giờ. Báo giảng viên. |
 | Quên mật khẩu | Dùng **Quên mật khẩu?** ở màn đăng nhập, hoặc nhờ giảng viên hỗ trợ. |
+| Báo "Tạm thời không đăng nhập được do nhập sai nhiều lần" | Đợi 15 phút, hoặc đăng nhập trên máy bạn đã từng đăng nhập. Cần gấp thì báo giám thị. |
+| Báo "Máy chủ đang bận" | Đợi vài giây rồi bấm lại **một lần**. Đừng bấm liên tục. |
+| Báo "Bạn thao tác quá nhiều lần" khi nhập Mã vào thi | Nhập sai 5 lần, hoặc nhập quá 20 lần trong 10 phút. Đợi vài phút, nhờ giám thị đọc lại mã. |
 | Thấy "Thiết bị này đã bị thu hồi" | Báo ngay giám thị. Giám thị có thể **Thu hồi thiết bị** để bạn đổi máy; bài đã làm vẫn được giữ. |
 | Mất mạng, màn hình báo ngoại tuyến | Cứ làm tiếp, bài được giữ trên máy và tự gửi lên khi có mạng. Đừng đóng hẳn trình duyệt nếu chưa có mạng. |
 | Điện thoại hết pin hoặc tắt máy | Sạc, mở lại trình duyệt, đăng nhập và vào lại đúng Phiên thi: bạn **vào tiếp** bài đang làm. Đồng hồ vẫn chạy trong lúc máy tắt. Báo giám thị nếu cần thêm thời gian. |
