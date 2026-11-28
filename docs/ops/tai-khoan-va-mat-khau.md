@@ -31,7 +31,7 @@ Mọi thao tác ghi **nhật ký** (ai, cho ai, lý do; không có mã). Không 
 
 **Chống lạm dụng đăng nhập (15/11/2026):** giới hạn thử và khóa tạm theo **cặp (tên đăng nhập, IP)**: kẻ tấn công chỉ khóa được IP của chính họ, không khóa được sinh viên; trần 200 lần mỗi 10 phút theo tên chống đoán mật khẩu từ nhiều IP; tối đa 4 lần băm mật khẩu đồng thời, quá hàng đợi 400 thì báo "Máy chủ đang bận" (503), người dùng thử lại sau vài giây.
 
-**Chống lạm dụng thư:** "Quên mật khẩu" có **ngân sách thư ẩn danh** toàn hệ thống (30 thư mỗi giờ, 60 thư mỗi ngày) để kẻ dùng nhiều IP không đốt hết hạn mức Gmail dành cho thư khẩn; vượt ngân sách thì người dùng vẫn nhận câu trả lời giống nhau nhưng không có thư, khi đó dùng **liên kết hỗ trợ**. Chi tiết và các lỗ hổng còn chờ quyết: [plan/slice-7d-thiet-ke-kiem-thu.md](../plan/slice-7d-thiet-ke-kiem-thu.md) mục 12. Khuyến nghị bật **Bot Fight Mode** và một **luật giới hạn tần suất** cho `/api/auth/` trên Cloudflare.
+**Chống lạm dụng thư:** "Quên mật khẩu" có **ngân sách thư ẩn danh** toàn hệ thống (30 thư mỗi giờ, 60 thư mỗi ngày) để kẻ dùng nhiều IP không đốt hết hạn mức Gmail dành cho thư khẩn; vượt ngân sách thì người dùng vẫn nhận câu trả lời giống nhau nhưng không có thư, khi đó dùng **liên kết hỗ trợ**. Chi tiết và các lỗ hổng còn chờ quyết: [plan/slice-7d-thiet-ke-kiem-thu.md](../plan/slice-7d-thiet-ke-kiem-thu.md) mục 12. Khuyến nghị bật **Bot Fight Mode** và một **luật giới hạn tần suất** cho đúng đường dẫn `/api/auth/login` trên Cloudflare (không đặt cho cả `/api/auth/`: trang nào cũng gọi `/api/auth/me`, mà cả trường thường chung một địa chỉ IP). Người bị luật đó chặn thấy thông báo "Máy chủ đang bận".
 
 ## 1c. Theo dõi kích hoạt trước ngày thi (từ PR 7d-2, 15/11/2026)
 
@@ -52,6 +52,8 @@ Sau khi Yêu cầu cấp tài khoản được duyệt, trang chi tiết **Yêu 
 **Hai giảng viên gửi cùng lúc** (cả hai thấy "Người mới" vì chưa ai được duyệt): duyệt Yêu cầu nào trước thì tạo tài khoản; Yêu cầu sau được **gộp vào tài khoản đó** nếu họ tên khớp (kết quả "Đã thêm vai trò"), còn họ tên khác hẳn thì bị bỏ qua kèm lý do để Quản trị viên xử lý riêng.
 
 **Quyền theo dòng ở bảng "Theo dõi kích hoạt":** Người ra đề chỉ **thao tác** (Gửi lại, Sửa email, Liên kết hỗ trợ, và nằm trong "Gửi lại cho tất cả") với sinh viên do **Yêu cầu của chính mình tạo hoặc khôi phục**, hoặc đang trong Danh sách dự thi chưa kết thúc của mình. Sinh viên do giảng viên khác tạo vẫn hiện **trạng thái** nhưng không có nút. Quản trị viên thao tác được mọi dòng.
+
+**Từ 29/11/2026:** tài khoản **có vai Người ra đề** chỉ Quản trị viên hỗ trợ (dòng đó không có nút). Mỗi khi Người ra đề **Sửa email** hoặc **tạo Liên kết hỗ trợ**, mọi Quản trị viên nhận **chuông** ghi ai làm, cho ai và lý do; bấm vào chuông mở trang người đó. Quản trị viên thấy việc không đúng thì sửa lại email, **Khóa đăng nhập** nếu cần, và xem **Nhật ký thao tác**.
 
 **Màn duyệt Yêu cầu (Quản trị viên):** ba thẻ **Sẵn sàng duyệt / Cần xác nhận / Không duyệt được** (bấm để lọc), một nút chính **"Duyệt N dòng sẵn sàng"** ở thanh dưới ("Từ chối yêu cầu" nằm trong menu ⋯), "Từ chối dòng" ở menu ⋯ của từng dòng. **Dòng khớp tài khoản đã Xóa:** nếu tài khoản đã Xóa chỉ có nhãn Người dự thi, dòng là **"Khôi phục tài khoản đã Xóa"**. Quản trị viên thấy dòng ở nhóm **"Cần xác nhận"** (không nằm trong nút "Duyệt N dòng sẵn sàng"): bấm **"Xem và xác nhận"** để mở hộp thoại **"Đối chiếu dòng N"** (file so với tài khoản có sẵn, trường khác nhau ghi chữ "Khác", đã Xóa lúc nào và bởi ai, vai trò, hậu quả của việc khôi phục) rồi chọn **Khôi phục tài khoản**, **Từ chối dòng** hoặc **Để sau**. Duyệt thì **khôi phục chính tài khoản đó**: giữ họ tên, mã, lịch sử thi và điểm; về **Chờ kích hoạt**; mật khẩu cũ bị xóa; email lấy từ file; gửi một thư kích hoạt mới; mọi liên kết cũ chết. Tài khoản đã Xóa **từng là Quản trị viên hoặc có vai trò khác** thì **không tự khôi phục**: dòng bị chặn, nhờ Quản trị viên xử lý riêng. Người ra đề chỉ thấy "Đang chờ Quản trị viên xác nhận", không thấy chi tiết tài khoản bị khớp.
 
@@ -75,7 +77,23 @@ Sau khi Yêu cầu cấp tài khoản được duyệt, trang chi tiết **Yêu 
 - Sai **5 lần liên tiếp** thì **chặn đăng nhập 15 phút** (khóa tạm; khác với "Khóa đăng nhập" do Quản trị viên đặt).
 - Giới hạn **10 lần thử trong 10 phút** cho mỗi cặp (tên đăng nhập, địa chỉ mạng), trần 200 lần cho mỗi tên đăng nhập trên cả hệ thống, và có giới hạn theo địa chỉ IP. Con số 10 chỉnh được bằng `LOGIN_MAX_PER_IDENTIFIER_AND_IP`; **production giữ mặc định**.
 - Thông báo lỗi luôn **chung**: "Tên đăng nhập hoặc mật khẩu không đúng." (không cho biết tài khoản có tồn tại hay không); thời gian phản hồi giữ như nhau.
-- Mọi lần đăng nhập, thành công hay thất bại, ghi vào **Lịch sử đăng nhập** (xóa sau 12 tháng).
+- "Địa chỉ mạng" để đếm: IPv4 từng địa chỉ; **IPv6 gộp theo dải /64** (một máy đổi được địa chỉ trong dải). Lịch sử vẫn lưu địa chỉ đầy đủ.
+- Mọi lần đăng nhập, thành công hay thất bại, ghi vào **Lịch sử đăng nhập** (xóa sau 12 tháng). Riêng lần **bị từ chối vì quá giới hạn** chỉ ghi lần đầu của mỗi địa chỉ mạng trong mỗi 10 phút.
+
+### 2.1. Thiết bị quen (từ 29/11/2026)
+
+Trình duyệt đã đăng nhập đúng một tài khoản được nhớ 180 ngày là **Thiết bị quen** của tài khoản đó ([ADR-0010](../adr/0010-thiet-bi-quen-khi-gioi-han-dang-nhap.md)).
+
+| Tình huống | Trên máy lạ | Trên Thiết bị quen |
+|---|---|---|
+| Người khác gõ sai tên của mình từ nhiều nơi | có thể bị tạm từ chối trong 10 phút | **không ảnh hưởng** |
+| Người cùng Wi-Fi gõ sai tên của mình 5 lần | bị khóa tạm 15 phút trên Wi-Fi đó | **không ảnh hưởng** |
+| Tự mình gõ sai 5 lần | khóa tạm 15 phút | khóa tạm 15 phút trên máy đó, máy khác vẫn vào được |
+| Xóa dữ liệu trình duyệt, đổi trình duyệt, chế độ ẩn danh | — | máy trở thành máy lạ |
+| Đổi mật khẩu | — | quên mọi máy khác, giữ máy đang dùng |
+| Đặt lại mật khẩu bằng liên kết | — | quên mọi máy |
+
+**Cách dùng hiệu quả:** đăng nhập **trước ngày thi, trên đúng điện thoại và đúng trình duyệt** sẽ dùng để thi. Không đăng nhập bằng chế độ ẩn danh.
 
 ## 3. Khi một người quên mật khẩu: ai xử lý và xử lý thế nào
 

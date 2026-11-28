@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { Actor } from '../../../common/actor';
 import { ApiError, validationFailed } from '../../../common/api-error';
 import { mapUniqueToConflict } from '../../../common/pg-error';
@@ -12,9 +12,10 @@ import type { Env } from '../../../config/env';
 import { type Database, DB, type Transaction } from '../../../db/db.module';
 import { AuditService } from '../../audit/audit.service';
 import { type EnqueueMail, MailService } from '../../mail/mail.service';
+import { NotificationsService } from '../../notifications/notifications.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { AuthLinks } from '../auth-links/auth-links.service';
-import { accountRequestItems, accountRequests, users } from '../identity.schema';
+import { accountRequestItems, accountRequests, userRoleTags, users } from '../identity.schema';
 import { findActiveUserByEmail } from '../users.repository';
 import {
   canSupport,
@@ -32,6 +33,7 @@ const UNIQUE_FIELDS: Record<string, string> = {
 
 interface TargetRow extends SupportTarget {
   id: string;
+  fullName: string;
   email: string | null;
   emailVerified: boolean;
 }
@@ -51,6 +53,7 @@ export class AccountSupportService {
     private readonly mail: MailService,
     private readonly links: AuthLinks,
     private readonly limiter: SupportRateLimiter,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /** Gửi lại thư kích hoạt (Chờ kích hoạt) hoặc thư xác thực (Hoạt động, email chưa xác thực). */
@@ -124,6 +127,7 @@ export class AccountSupportService {
       }),
     );
     await this.mail.wake();
+    await this.tellAdmins(user, target, 'email_change', input.reason);
   }
 
   private async enqueueAfterChange(
@@ -177,8 +181,37 @@ export class AccountSupportService {
       entityId: target.id,
       after: { purpose, reason },
     });
+    await this.tellAdmins(user, target, 'link', reason);
     const path = purpose === 'activation' ? '/activate' : '/reset-password';
     return { link: `${this.env.APP_ORIGINS[0]}${path}#${token}`, expiresAt, purpose };
+  }
+
+  /**
+   * Chuông cho Quản trị viên khi Người ra đề đổi email hoặc tạo Liên kết hỗ trợ (Q535): hai việc đó cho phép vào tài khoản của
+   * người khác, nên phải có người thấy ngay. Quản trị viên tự làm thì không báo.
+   */
+  private async tellAdmins(
+    user: AuthenticatedUser,
+    target: TargetRow,
+    action: 'email_change' | 'link',
+    reason: string,
+  ): Promise<void> {
+    if (user.isAdmin) return;
+    const admins = await this.db
+      .select({ id: users.id })
+      .from(users)
+      .where(and(eq(users.isAdmin, true), isNull(users.removedAt), eq(users.status, 'active')));
+    await this.notifications.notify({
+      userIds: admins.map((admin) => admin.id),
+      type: 'account.supported_by_examiner',
+      data: {
+        userId: target.id,
+        name: target.fullName,
+        actorName: user.fullName,
+        action,
+        reason,
+      },
+    });
   }
 
   /** Tải tài khoản đích, tính quan hệ, hỏi `canSupport`; từ chối bằng lỗi không lộ tài khoản có tồn tại hay không. */
@@ -192,6 +225,8 @@ export class AccountSupportService {
         email: users.email,
         emailVerifiedAt: users.emailVerifiedAt,
         passwordHash: users.passwordHash,
+        fullName: users.fullName,
+        isExaminer: sql<boolean>`EXISTS (SELECT 1 FROM ${userRoleTags} WHERE ${userRoleTags.userId} = ${users.id} AND ${userRoleTags.tag} = 'examiner')`,
       })
       .from(users)
       .where(eq(users.id, targetId));
@@ -200,7 +235,9 @@ export class AccountSupportService {
       id: row.id,
       email: row.email,
       emailVerified: row.emailVerifiedAt !== null,
+      fullName: row.fullName,
       isAdmin: row.isAdmin,
+      isExaminer: row.isExaminer,
       removed: row.removedAt !== null,
       locked: row.status === 'locked',
       // Quy tắc trạng thái: chưa có mật khẩu là Chờ kích hoạt.
@@ -250,6 +287,7 @@ function denial(reason: SupportDenial): ApiError {
     case 'not_pending':
       return new ApiError('INVALID_STATE', { reason: 'NOT_PENDING' });
     case 'target_admin':
+    case 'target_examiner':
     case 'not_allowed_role':
       return new ApiError('FORBIDDEN');
   }

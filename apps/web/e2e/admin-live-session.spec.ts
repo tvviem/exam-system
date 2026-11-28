@@ -92,7 +92,7 @@ test('Xóa Người ra đề: hộp xác nhận nêu số Phiên thi; người n
   const sessionId = await seedOpenSession(
     owner,
     `${project}-B`,
-    `XDB${letter}`,
+    `XDBXX${letter}`,
     `XD-${letter}-002`,
   );
   const cancelled = await owner.request.post(`/api/sessions/${sessionId}/cancel`, {

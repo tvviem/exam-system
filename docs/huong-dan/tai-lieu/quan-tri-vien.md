@@ -143,6 +143,8 @@ Bấm tên một người để mở trang chi tiết.
 - **Kích hoạt và email** (khi chưa kích hoạt hoặc email chưa xác thực): **Gửi lại thư kích hoạt**, **Sửa email…**, **Tạo liên kết hỗ trợ…** (liên kết kích hoạt để đưa trực tiếp khi thư không tới).
 - **Thao tác**: **Khóa đăng nhập** và **Xóa người dùng**.
 
+**Chuông "… vừa đổi email của …" hoặc "… vừa tạo Liên kết hỗ trợ cho tài khoản của …":** một Người ra đề vừa hỗ trợ tài khoản chưa kích hoạt. Hai việc này cho phép vào tài khoản của người khác, nên hãy đọc lý do; thấy lạ thì bấm vào chuông để mở trang người đó, sửa lại email, **Khóa đăng nhập** nếu cần, xem **Nhật ký thao tác** và hỏi lại Người ra đề. Tài khoản có vai Người ra đề chỉ Quản trị viên hỗ trợ được.
+
 **Khóa đăng nhập**: mọi Phiên đăng nhập của người này bị thu hồi ngay và họ không đăng nhập được cho tới khi **Mở khóa**. Nhập **Lý do** (lưu vào Nhật ký thao tác).
 
 ![Khóa đăng nhập](anh:quan-tri/12-khoa-dang-nhap)
@@ -190,6 +192,8 @@ Mục **Lịch sử đăng nhập** liệt kê mọi lần đăng nhập: thời
 
 ![Lịch sử đăng nhập](anh:quan-tri/14-lich-su-dang-nhap)
 
+Lần **bị từ chối vì thử quá nhiều** chỉ được ghi lần đầu của mỗi địa chỉ trong 10 phút: thấy một dòng như vậy thì địa chỉ đó có thể đã gửi rất nhiều lần.
+
 ### 6.2. Nhật ký thao tác
 
 Mục **Nhật ký thao tác** ghi lại các việc quan trọng: tạo Lời mời, duyệt Yêu cầu, Khóa đăng nhập, ủy quyền chấm, Công bố kết quả, Cộng giờ, Buộc nộp... kèm người thực hiện, thời điểm, địa chỉ IP và chi tiết. Lọc theo **Hành động**.
@@ -221,7 +225,7 @@ Mục **Sao lưu dữ liệu** chỉ để **xem** tình trạng: **Bản đêm 
 | Thời điểm | Việc cần làm |
 |---|---|
 | **Trước 1 tuần** | Hệ thống có ít nhất **2 Quản trị viên** đăng nhập được. Bản sao lưu gần nhất còn mới. Lọc **Chờ kích hoạt** ở **Người dùng** và nhắc những người chưa kích hoạt. |
-| **Trước 1 ngày** | **Không triển khai bản mới** từ lúc này đến khi thi xong (hãy báo người vận hành). Kiểm **Hàng đợi thư** không có thư lỗi chưa xử lý. |
+| **Trước 1 ngày** | **Không triển khai bản mới** từ lúc này đến khi thi xong (hãy báo người vận hành). Kiểm **Hàng đợi thư** không có thư lỗi chưa xử lý. Nhắc Người ra đề dặn người dự thi **đăng nhập trước trên đúng máy sẽ dùng**. Ca thi đông (trên 100 người cùng mạng): báo người vận hành xem lại luật giới hạn đăng nhập ở Cloudflare. |
 | **Trong kỳ thi** | Giữ điện thoại, kênh liên lạc để hỗ trợ Người ra đề; sẵn sàng xử lý khóa tài khoản, hỗ trợ kích hoạt. |
 | **Sau kỳ thi** | Kiểm **Sao lưu dữ liệu** có bản mới sau khi công bố kết quả. |
 
@@ -242,7 +246,13 @@ Hướng dẫn họ dùng **Quên mật khẩu?** ở màn đăng nhập; họ n
 
 ### 8.3. Người dùng bị chặn vì đăng nhập sai nhiều lần
 
-Sau nhiều lần sai, tài khoản bị chặn tạm 15 phút: đợi hết thời gian chặn rồi đăng nhập lại. Nếu cần gấp, hoặc nếu **chính Quản trị viên** bị chặn mà không còn Quản trị viên nào khác, hãy báo người vận hành máy chủ để mở khóa.
+Sau 5 lần sai, việc đăng nhập bị chặn tạm 15 phút **ở nơi đã gõ sai** (mạng đó, hoặc máy đó nếu là máy đã từng đăng nhập). Cách xử lý, theo thứ tự:
+
+1. Đăng nhập trên **máy đã từng đăng nhập** của người đó, nếu người gõ sai không phải họ.
+2. Đổi sang mạng khác (ví dụ dữ liệu di động), hoặc đợi hết 15 phút.
+3. Nếu quên mật khẩu: **Quên mật khẩu?** hoặc **Tạo liên kết hỗ trợ…** (đặt lại mật khẩu xong thì mọi chặn được gỡ).
+
+Nếu **chính Quản trị viên** bị chặn mà không còn Quản trị viên nào khác, hãy báo người vận hành máy chủ để mở khóa.
 
 ### 8.4. Người ra đề nghỉ việc hoặc chuyển công tác
 

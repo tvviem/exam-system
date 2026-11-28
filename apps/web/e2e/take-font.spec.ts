@@ -9,7 +9,7 @@ test('Nội dung đề dùng Noto Serif tự host, phần giao diện vẫn là 
 }, testInfo) => {
   const p = testInfo.project.name;
   const tag = p === 'desktop' ? 'D' : 'M';
-  const code = `TKFT${tag}`;
+  const code = `TKFTX${tag}`;
   const examiner = await examinerPage(browser, `e2e-lb-gv-${p}`);
   await seedOpenSession(examiner, `${p}-ft`, code, `TK9-${tag}-001`);
 

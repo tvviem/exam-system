@@ -98,6 +98,30 @@ describe('vào thi: nhập Mã vào thi và Gắn thiết bị (Q229)', () => {
     expect((await an.join('AB3K9X')).statusCode).toBe(200);
   });
 
+  it('gửi dồn nhiều mã cùng lúc cũng chỉ được kiểm 5 mã', async () => {
+    const burst = await Promise.all([
+      ...Array.from({ length: 30 }, (_, i) => an.join(`ZZZZ${10 + i}`)),
+      an.join('AB3K9X'),
+    ]);
+    const statuses = burst.map((res) => res.statusCode);
+    expect(statuses.filter((status) => status === 400).length).toBeLessThanOrEqual(5);
+    expect(statuses.filter((status) => status === 200)).toHaveLength(0);
+    expect(statuses.filter((status) => status === 429).length).toBeGreaterThanOrEqual(26);
+  });
+
+  it('nhập đúng xen giữa không cho đoán mãi: mỗi người tối đa 20 lần nhập mã trong 10 phút', async () => {
+    for (let round = 0; round < 4; round++) {
+      for (let i = 0; i < 4; i++) expect((await an.join('ZZ9K3X')).statusCode).toBe(400);
+      expect((await an.join('AB3K9X')).statusCode).toBe(200);
+    }
+    const over = await an.join('ZZ9K3X');
+    expect(over.statusCode).toBe(429);
+    expect(over.json().code).toBe('RATE_LIMITED');
+    expect((await binh.join('AB3K9X')).statusCode).toBe(200); // đếm riêng từng người
+    t.clock.advance(minutes(10));
+    expect((await an.join('AB3K9X')).statusCode).toBe(200);
+  });
+
   it('thiết bị khác của cùng người, hoặc thiết bị đã phục vụ người khác, bị từ chối; vẫn đăng nhập được', async () => {
     await an.join('AB3K9X');
     const phone = await Taker.signIn(t, 'an'); // đăng nhập lại trên máy khác, không có cookie thiết bị

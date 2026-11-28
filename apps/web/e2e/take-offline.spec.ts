@@ -58,7 +58,7 @@ test('Tải lại lúc mất mạng: mở đề từ máy, giữ câu trả lờ
 }, testInfo) => {
   const p = testInfo.project.name;
   const tag = p === 'desktop' ? 'D' : 'M';
-  const code = `TKNG${tag}`;
+  const code = `TKNGX${tag}`;
   const examiner = await examinerPage(browser, `e2e-lb-gv-${p}`);
   await seedOpenSession(examiner, `${p}-ng`, code, `TK6-${tag}-001`);
 
@@ -118,7 +118,7 @@ test('Thiết bị bị thu hồi: màn chiếm toàn bộ, câu chưa gửi v�
 }, testInfo) => {
   const p = testInfo.project.name;
   const tag = p === 'desktop' ? 'D' : 'M';
-  const code = `TKTH${tag}`;
+  const code = `TKTHX${tag}`;
   const examiner = await examinerPage(browser, `e2e-lb-gv-${p}`);
   const sessionId = await seedOpenSession(examiner, `${p}-th`, code, `TK7-${tag}-001`);
 
@@ -207,7 +207,7 @@ test('Công thức ở câu chưa xem: phông KaTeX được tải trước, m�
 }, testInfo) => {
   const p = testInfo.project.name;
   const tag = p === 'desktop' ? 'D' : 'M';
-  const code = `TKMT${tag}`;
+  const code = `TKMTX${tag}`;
   const examiner = await examinerPage(browser, `e2e-lb-gv-${p}`);
   // \mathbb cần phông AMS, mà câu 1 (đang hiện) không có công thức nào.
   await seedOpenSession(examiner, `${p}-mt`, code, `TK8-${tag}-001`, {
@@ -249,7 +249,7 @@ test('Lượt đóng khi còn câu chưa gửi: màn "Đã nộp" nói rõ số 
 }, testInfo) => {
   const p = testInfo.project.name;
   const tag = p === 'desktop' ? 'D' : 'M';
-  const code = `TKLC${tag}`;
+  const code = `TKLCX${tag}`;
   const examiner = await examinerPage(browser, `e2e-lc-gv-${p}`);
   const sessionId = await seedOpenSession(examiner, `${p}-lc`, code, `TK11-${tag}-001`);
 
@@ -287,7 +287,7 @@ test('Đăng xuất: bỏ bản sao đề, chỉ giữ phần chưa gửi để 
 }, testInfo) => {
   const p = testInfo.project.name;
   const tag = p === 'desktop' ? 'D' : 'M';
-  const code = `TKLO${tag}`;
+  const code = `TKLOX${tag}`;
   const examiner = await examinerPage(browser, `e2e-lc-gv-${p}`);
   await seedOpenSession(examiner, `${p}-lo`, code, `TK12-${tag}-001`);
 

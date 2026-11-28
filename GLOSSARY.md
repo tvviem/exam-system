@@ -46,6 +46,10 @@ _Avoid_: mã, token, link kích hoạt
 Liên kết một lần do người có quyền tạo hộ khi thư không đến được; người nhận tự đặt mật khẩu nên không ai biết mật khẩu của người khác.
 _Avoid_: liên kết thủ công, mật khẩu tạm
 
+**Thiết bị quen** (`KnownDevice`):
+Trình duyệt đã từng đăng nhập đúng một tài khoản. Lần đăng nhập từ đó được giới hạn riêng theo thiết bị, nên người khác gõ sai không làm chủ tài khoản bị chặn. Không phải đăng nhập tự động, và khác Thiết bị dự thi (gắn theo Phiên thi).
+_Avoid_: thiết bị tin cậy, ghi nhớ đăng nhập
+
 **Email đã xác thực** (`verified email`):
 Email của Người dùng đã được chính chủ hộp thư xác nhận bằng cách mở Liên kết một lần gửi tới đó.
 _Avoid_: email hợp lệ, email chính thức

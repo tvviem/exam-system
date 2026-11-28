@@ -8,12 +8,12 @@ const LOGIN_BLOCK_MS = 15 * 60_000;
 const DAY_MS = 24 * 3_600_000;
 const failKey = (userId: string) => `auth:login-fail:${userId}`;
 const blockKey = (userId: string) => `auth:login-block:${userId}`;
-const where = (ip: string | null) => ip ?? 'unknown';
 
 /**
  * Khóa tạm do đăng nhập sai (Q47): sai 5 lần liên tiếp thì chặn 15 phút. Khác với Khóa đăng nhập do Quản trị viên thực hiện.
- * Đếm và chặn theo CẶP (tài khoản, IP), không theo tài khoản: kẻ tấn công cố ý gõ sai chỉ khóa được chính IP của họ, không
- * khóa được sinh viên đang đăng nhập từ nơi khác (7d, lỗ hổng 1). Mỗi tài khoản là hai băm Redis: số lần sai và mốc hết chặn, theo IP.
+ * Đếm và chặn theo CẶP (tài khoản, nguồn), không theo tài khoản: nguồn là mạng của địa chỉ (`networkOf`) hoặc Thiết bị quen
+ * (ADR-0010), nên người gõ sai không khóa được chủ tài khoản đang đăng nhập từ nguồn khác (7d, lỗ hổng 1). Mỗi tài khoản là hai
+ * băm Redis: số lần sai và mốc hết chặn, theo nguồn.
  */
 @Injectable()
 export class LoginBlock {
@@ -22,29 +22,29 @@ export class LoginBlock {
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
-  async isBlocked(userId: string, ip: string | null): Promise<boolean> {
-    const blockedUntil = await this.redis.hget(blockKey(userId), where(ip));
+  async isBlocked(userId: string, source: string): Promise<boolean> {
+    const blockedUntil = await this.redis.hget(blockKey(userId), source);
     return blockedUntil !== null && this.clock.now().getTime() < Number(blockedUntil);
   }
 
-  /** Ghi một lần sai của cặp (tài khoản, IP); lần thứ 5 thì bắt đầu chặn cặp đó và đếm lại từ 0. */
-  async registerFailure(userId: string, ip: string | null): Promise<void> {
-    const count = await this.redis.hincrby(failKey(userId), where(ip), 1);
+  /** Ghi một lần sai của cặp (tài khoản, nguồn); lần thứ 5 thì bắt đầu chặn cặp đó và đếm lại từ 0. */
+  async registerFailure(userId: string, source: string): Promise<void> {
+    const count = await this.redis.hincrby(failKey(userId), source, 1);
     await this.redis.pexpire(failKey(userId), DAY_MS);
     if (count < MAX_FAILED_LOGINS) return;
     const blockedUntil = this.clock.now().getTime() + LOGIN_BLOCK_MS;
-    await this.redis.hset(blockKey(userId), where(ip), String(blockedUntil));
+    await this.redis.hset(blockKey(userId), source, String(blockedUntil));
     await this.redis.pexpire(blockKey(userId), 2 * LOGIN_BLOCK_MS);
-    await this.redis.hdel(failKey(userId), where(ip));
+    await this.redis.hdel(failKey(userId), source);
   }
 
-  /** Đăng nhập thành công từ IP này: chỉ xóa đếm sai của cặp này, không gỡ khóa của IP khác. */
-  async clearPair(userId: string, ip: string | null): Promise<void> {
-    await this.redis.hdel(failKey(userId), where(ip));
-    await this.redis.hdel(blockKey(userId), where(ip));
+  /** Đăng nhập thành công từ nguồn này: chỉ xóa đếm sai của cặp này, không gỡ khóa của nguồn khác. */
+  async clearPair(userId: string, source: string): Promise<void> {
+    await this.redis.hdel(failKey(userId), source);
+    await this.redis.hdel(blockKey(userId), source);
   }
 
-  /** Cấp lại mật khẩu hay đặt lại: xóa mọi chặn và đếm của tài khoản, ở mọi IP. */
+  /** Cấp lại mật khẩu hay đặt lại: xóa mọi chặn và đếm của tài khoản, ở mọi nguồn. */
   async clear(userId: string): Promise<void> {
     await this.redis.del(failKey(userId), blockKey(userId));
   }

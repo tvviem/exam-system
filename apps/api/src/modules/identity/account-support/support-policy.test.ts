@@ -12,7 +12,13 @@ const admin: SupportActor = { id: 'a', isAdmin: true, roleTags: [] };
 const examiner: SupportActor = { id: 'e', isAdmin: false, roleTags: ['examiner'] };
 const candidate: SupportActor = { id: 'c', isAdmin: false, roleTags: ['candidate'] };
 
-const pending: SupportTarget = { isAdmin: false, removed: false, locked: false, pending: true };
+const pending: SupportTarget = {
+  isAdmin: false,
+  isExaminer: false,
+  removed: false,
+  locked: false,
+  pending: true,
+};
 const active: SupportTarget = { ...pending, pending: false };
 const none: SupportRelation = { createdByActor: false, inActiveRosterOfActor: false };
 const byRequest: SupportRelation = { createdByActor: true, inActiveRosterOfActor: false };
@@ -66,6 +72,16 @@ describe('canSupport (K15)', () => {
       allowed: false,
       reason: 'target_admin',
     });
+  });
+
+  it('D-07b: Người ra đề không hỗ trợ tài khoản có vai Người ra đề, dù có quan hệ (Q535)', () => {
+    for (const relation of [byRequest, byRoster]) {
+      expect(canSupport(examiner, { ...pending, isExaminer: true }, relation)).toEqual({
+        allowed: false,
+        reason: 'target_examiner',
+      });
+    }
+    expect(canSupport(admin, { ...pending, isExaminer: true }, none)).toEqual({ allowed: true });
   });
 
   it('người không phải Quản trị viên hay Người ra đề không hỗ trợ ai', () => {

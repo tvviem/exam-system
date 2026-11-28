@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { LoginRateLimiter } from '../src/modules/identity/auth/login-rate-limiter';
 import { configureHashGate } from '../src/modules/identity/password/hash-gate';
 import { createTestApp, type TestApp } from './support/app';
+import { sql } from './support/db';
 import { minutes } from './support/fake-clock';
 import { call, login } from './support/http';
 import { resetState } from './support/reset';
@@ -133,6 +134,40 @@ describe('V1: kẻ tấn công không khóa được sinh viên khác', () => {
     expect(
       (await login(t.app, 'sv-nan-nhan', 'hoa-sen-no-sang-moi-2026', ATTACKER)).res.statusCode,
     ).toBe(200);
+  });
+});
+
+describe('V3: địa chỉ IPv6 và nhật ký khi bị chặn', () => {
+  const inSameRange = (i: number) => `2001:db8:1:2::${i.toString(16)}`;
+
+  it('V3-a: đổi địa chỉ trong cùng dải /64 không được thêm lượt thử', async () => {
+    const limiter = t.app.get(LoginRateLimiter);
+    for (let i = 1; i <= 10; i++) expect(await limiter.allow(inSameRange(i), 'sv-a')).toBe(true);
+    expect(await limiter.allow(inSameRange(11), 'sv-a')).toBe(false);
+    expect(await limiter.allow('2001:db8:1:3::1', 'sv-a')).toBe(true); // dải khác
+  });
+
+  it('V3-b: 5 lần sai rải trong một dải /64 khóa cả dải đó với tài khoản', async () => {
+    await seedUser({ username: 'sv-nan-nhan' });
+    for (let i = 1; i <= 5; i++) await wrong('sv-nan-nhan', inSameRange(i));
+    const again = await login(t.app, 'sv-nan-nhan', DEFAULT_PASSWORD, inSameRange(99));
+    expect(again.res.json()).toEqual({ code: 'LOGIN_TEMPORARILY_BLOCKED' });
+  });
+
+  it('V3-c: yêu cầu đã bị chặn chỉ ghi một dòng cho mỗi mạng trong mỗi 10 phút', async () => {
+    const limitedRows = async () => {
+      const [row] = await sql<{ n: string }>(
+        `select count(*) n from login_events where failure_reason = 'RATE_LIMITED'`,
+      );
+      return Number(row?.n);
+    };
+    for (let i = 0; i < 25; i++) await wrong('khong-co-ai', ATTACKER);
+    expect(await limitedRows()).toBe(1);
+    for (let i = 0; i < 15; i++) await wrong('khong-co-ai', VICTIM_IP);
+    expect(await limitedRows()).toBe(2);
+    t.clock.advance(minutes(10));
+    for (let i = 0; i < 15; i++) await wrong('khong-co-ai', ATTACKER);
+    expect(await limitedRows()).toBe(3);
   });
 });
 

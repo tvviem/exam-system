@@ -1,3 +1,6 @@
+// Phải đứng đầu tiên (xem jitless.ts).
+import './jitless.js';
+
 export * from './attempt.js';
 export * from './candidate-view.js';
 export * from './draw.js';

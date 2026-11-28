@@ -1,6 +1,6 @@
 # Hướng dẫn sử dụng
 
-Hướng dẫn viết bằng lời của người dùng, chia theo vai: **Quản trị viên**, **Người ra đề**, **Người dự thi**. Thuật ngữ in hoa theo [GLOSSARY.md](../../GLOSSARY.md). Các hướng dẫn chuyên đề dưới đây là nền; ba tài liệu trọn bộ theo vai nằm ở mục tiếp theo. Cập nhật đến **bản 0.8.0** (28/11/2026: gợi ý tag khi soạn, thêm bỏ tag hàng loạt, đổi tên và gộp tag; bản 0.7.0 thêm lọc nhiều tag, ô tìm Chủ đề, hộp thêm câu mới, hướng dẫn đặt tag); ảnh chụp trong tệp Word lấy ở bản 0.7.0, tệp Word chưa dựng lại cho 0.8.0.
+Hướng dẫn viết bằng lời của người dùng, chia theo vai: **Quản trị viên**, **Người ra đề**, **Người dự thi**. Thuật ngữ in hoa theo [GLOSSARY.md](../../GLOSSARY.md). Các hướng dẫn chuyên đề dưới đây là nền; ba tài liệu trọn bộ theo vai nằm ở mục tiếp theo. Cập nhật đến **bản 0.8.0** (28/11/2026: gợi ý tag khi soạn, thêm bỏ tag hàng loạt, đổi tên và gộp tag; bản 0.7.0 thêm lọc nhiều tag, ô tìm Chủ đề, hộp thêm câu mới, hướng dẫn đặt tag); ảnh chụp trong tệp Word lấy ở bản 0.7.0, tệp Word chưa dựng lại cho 0.8.0. Ba tài liệu theo vai đã có thêm nội dung của **bản kế tiếp** (29/11/2026, chưa gắn số): nút xem mật khẩu, Thiết bị quen và cách đăng nhập trước ngày thi, giới hạn nhập Mã vào thi, quyền hỗ trợ tài khoản và chuông cho Quản trị viên.
 
 ## Đã có
 

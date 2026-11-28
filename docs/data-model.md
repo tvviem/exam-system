@@ -172,6 +172,8 @@ Quy tắc ràng buộc ở tầng service:
 - **Dữ liệu cá nhân** (Nghị định 13/2023): `date_of_birth` và `gender` không bắt buộc, chỉ Quản trị viên xem được. `login_events` được xóa sau 12 tháng bằng job của worker. `audit_logs` và Kết quả giữ lâu dài.
 - **Khóa đăng nhập khi đang làm bài:** tự động Nộp bài (`submit_reason = 'account_locked'`) và báo cho Người ra đề.
 
+**Dữ liệu tạm trong Redis** (ADR-0002, mất được): Phiên đăng nhập `auth:session:*`, các bộ đếm giới hạn, khóa tạm `auth:login-*`, **Thiết bị quen** `auth:known:{người}` (chỉ bản băm, 180 ngày, [ADR-0010](adr/0010-thiet-bi-quen-khi-gioi-han-dang-nhap.md); chi tiết khóa ở [plan/bao-mat-dot-1.md](plan/bao-mat-dot-1.md) mục 3).
+
 ## 2. Ngân hàng câu hỏi (module `question-bank`)
 
 **Mã lệnh trong nội dung** ([thiết kế](plan/ma-lenh-trong-cau-hoi-thiet-ke.md)): ngoài đoạn văn, danh sách, công thức và Hình minh họa, nội dung có **Khối mã** (node `codeBlock`, một đoạn chữ thuần, tối đa 4.000 ký tự và 200 dòng, không nằm trong danh sách) và **Mã trong dòng** (mark `code`, không đi cùng mark khác). Không đổi bảng; bản mã trước M1 không đọc được nội dung có hai thành phần này.

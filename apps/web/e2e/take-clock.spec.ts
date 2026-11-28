@@ -7,7 +7,7 @@ test('Đồng hồ: cảnh báo còn 5 phút và 1 phút, hết giờ tự nộp
 }, testInfo) => {
   const p = testInfo.project.name;
   const tag = p === 'desktop' ? 'D' : 'M';
-  const code = `TKCK${tag}`;
+  const code = `TKCKX${tag}`;
   const examiner = await examinerPage(browser, `e2e-lb-gv-${p}`);
   await seedOpenSession(examiner, `${p}-ck`, code, `TK2-${tag}-001`);
 

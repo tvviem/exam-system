@@ -50,6 +50,7 @@ import { deviceProblem } from './device-problem';
 import { JoinRateLimiter } from './join-rate-limiter';
 import {
   HEARTBEAT_LIMIT,
+  JOIN_LIMIT,
   RequestRateLimiter,
   SAVE_LIMIT,
   WAITING_LIMIT,
@@ -130,13 +131,12 @@ export class AttemptsService {
 
   /** Nhập Mã vào thi: gắn thiết bị ở lần đầu. Trả mã thiết bị để đặt cookie. */
   async join(userId: string, deviceKey: string | undefined, rawCode: string, meta: ClientMeta) {
-    if (await this.joinLimiter.isBlocked(userId)) throw new ApiError('RATE_LIMITED');
+    await this.requestLimiter.hit('join', userId, JOIN_LIMIT);
+    if (!(await this.joinLimiter.reserve(userId))) throw new ApiError('RATE_LIMITED');
     const code = normalizeAccessCode(rawCode);
     const gates = /^[A-Z0-9]{4,12}$/.test(code) ? await this.entry.findByCode(userId, code) : [];
-    if (gates.length === 0) {
-      await this.joinLimiter.recordFailure(userId);
-      throw new ApiError('INVALID_ACCESS_CODE');
-    }
+    if (gates.length === 0) throw new ApiError('INVALID_ACCESS_CODE');
+    await this.joinLimiter.release(userId);
     const now = this.clock.now();
     const gate = pickGate(gates, now);
     const running = await this.inProgressOf(this.db, gate.sessionId, userId);

@@ -30,7 +30,9 @@ export async function apiFetch<T>(
     ? await res.json()
     : null;
   if (!res.ok) {
-    const { code = 'UNKNOWN', ...details } = (data ?? {}) as { code?: string };
+    // 429 không kèm mã là do lớp chắn phía trước (Cloudflare) chặn tạm: báo đợi vài giây, không phải "có lỗi".
+    const fallback = res.status === 429 ? 'SERVER_BUSY' : 'UNKNOWN';
+    const { code = fallback, ...details } = (data ?? {}) as { code?: string };
     throw new ApiError(res.status, code, details);
   }
   return data as T;

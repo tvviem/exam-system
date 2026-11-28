@@ -19,13 +19,19 @@ export class JoinRateLimiter {
     return `take:join:fail:${userId}:${Math.floor(this.clock.now().getTime() / WINDOW_MS)}`;
   }
 
-  async isBlocked(userId: string): Promise<boolean> {
-    return Number((await this.redis.get(this.key(userId))) ?? 0) >= MAX_FAILURES;
+  /**
+   * Giữ một lượt TRƯỚC khi kiểm mã (đếm nguyên tử), nên nhiều yêu cầu gửi cùng lúc không vượt được trần. `false`: đã hết lượt.
+   * Lượt giữ được coi là một lần sai, trừ khi gọi `release`.
+   */
+  async reserve(userId: string): Promise<boolean> {
+    const key = this.key(userId);
+    const result = await this.redis.multi().incr(key).pexpire(key, WINDOW_MS).exec();
+    return Number(result?.[0]?.[1] ?? 0) <= MAX_FAILURES;
   }
 
-  async recordFailure(userId: string): Promise<void> {
-    const key = this.key(userId);
-    await this.redis.multi().incr(key).pexpire(key, WINDOW_MS).exec();
+  /** Mã đúng: trả lại lượt vừa giữ. */
+  async release(userId: string): Promise<void> {
+    await this.redis.decr(this.key(userId));
   }
 
   async clear(userId: string): Promise<void> {

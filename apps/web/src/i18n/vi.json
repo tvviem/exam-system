@@ -1050,6 +1050,11 @@
     "session.grading_delegated": "Bạn được ủy quyền chấm Phiên thi “{{title}}”.",
     "session.grading_delegate_revoked": "Quyền chấm Phiên thi “{{title}}” của bạn đã được thu hồi.",
     "account.password_reset_by_email": "{{name}} vừa đặt lại mật khẩu qua email. Nếu không phải việc đã dự kiến, hãy kiểm tra.",
+    "account.supported_by_examiner": "{{actorName}} vừa {{what}} của {{name}}. Lý do: {{reason}}",
+    "supportAction": {
+      "email_change": "đổi email",
+      "link": "tạo Liên kết hỗ trợ cho tài khoản"
+    },
     "account.password_reissued": "Mật khẩu tạm của bạn vừa được Người ra đề cấp lại. Đăng nhập bằng mật khẩu mới và đổi ngay.",
     "results.released": "Kết quả Phiên thi “{{title}}” đã được Công bố. Xem điểm của bạn.",
     "appeal.new": "Phiên thi “{{title}}” có {{count}} Phúc khảo chờ xử lý.",
@@ -1738,7 +1743,7 @@
       "showScoringRules": "Cho Người dự thi xem cách tính điểm",
       "showScoringRulesHint": "Hiện quy tắc chấm của câu đúng/sai và điền ngắn trên màn hình làm bài.",
       "accessCode": "Mã vào thi",
-      "accessCodeHint": "4 đến 12 ký tự chữ và số, không phân biệt hoa thường. Người dự thi nhập mã này ở lần vào đầu tiên.",
+      "accessCodeHint": "6 đến 12 ký tự chữ và số, không phân biệt hoa thường. Người dự thi nhập mã này ở lần vào đầu tiên.",
       "suggestAnother": "Gợi ý mã khác",
       "locked": "Không sửa được khi Phiên thi đã mở",
       "growOnly": "Chỉ kéo dài được",
@@ -1943,7 +1948,7 @@
     },
     "invalid": {
       "closesAt": "Giờ đóng phải sau giờ mở.",
-      "accessCode": "Mã gồm 4 đến 12 ký tự chữ và số.",
+      "accessCode": "Mã gồm 6 đến 12 ký tự chữ và số.",
       "variantCount": "Nhập số nguyên từ 1 đến {{max}}."
     }
   },

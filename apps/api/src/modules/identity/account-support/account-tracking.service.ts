@@ -142,6 +142,13 @@ export class AccountTrackingService {
     const actionable = new Set(made.rows.map((r) => r.user_id));
     const rest = ids.filter((id) => !actionable.has(id));
     for (const id of await this.roster.inOpenRosterAmong(user.id, rest)) actionable.add(id);
+    // Q535: tài khoản có vai Người ra đề chỉ Quản trị viên hỗ trợ.
+    const examiners = await this.db.execute<{ user_id: string }>(sql`
+      SELECT user_id FROM user_role_tags WHERE tag = 'examiner' AND user_id IN (${sql.join(
+        ids.map((id) => sql`${id}::uuid`),
+        sql`, `,
+      )})`);
+    for (const row of examiners.rows) actionable.delete(row.user_id);
     return actionable;
   }
 

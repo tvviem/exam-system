@@ -5,6 +5,7 @@ import { CLOCK, type Clock } from '../../../common/clock';
 import { type Database, DB } from '../../../db/db.module';
 import { AuditService } from '../../audit/audit.service';
 import { AuthSessionStore } from '../auth/auth-session-store';
+import { KnownDevices } from '../auth/known-devices';
 import { LoginBlock } from '../auth/login-block';
 import { authTokens, users } from '../identity.schema';
 import { hashPassword } from '../password/password-hasher';
@@ -70,6 +71,7 @@ export class AuthLinks {
     private readonly audit: AuditService,
     private readonly sessions: AuthSessionStore,
     private readonly loginBlock: LoginBlock,
+    private readonly knownDevices: KnownDevices,
   ) {}
 
   /** Phát hành mã mới và vô hiệu mã cũ cùng loại của người đó (mỗi loại chỉ một mã còn hiệu lực). */
@@ -208,6 +210,7 @@ export class AuthLinks {
     await this.sessions.revokeAllForUser(link.userId, 'password_reset');
     // Có mật khẩu mới thì mọi khóa đăng nhập tạm theo cặp (tài khoản, IP) hết ý nghĩa: người dùng vào được ngay (7d-3).
     await this.loginBlock.clear(link.userId);
+    await this.knownDevices.forget(link.userId);
     return { state: 'ok' };
   }
 

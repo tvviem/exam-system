@@ -92,6 +92,10 @@ Quản trị viên duyệt xong, mỗi người mới nhận một **thư kích 
 
 ![Tạo liên kết hỗ trợ](anh:nguoi-ra-de/06-lien-ket-ho-tro)
 
+- **Quản trị viên được báo** mỗi khi bạn **Sửa email** hoặc tạo **Liên kết hỗ trợ**, kèm lý do bạn ghi. Ghi lý do cụ thể (ví dụ "Sinh viên có mặt, thư không tới").
+- Tài khoản **có vai Người ra đề** chỉ Quản trị viên hỗ trợ được: bạn không thấy nút ở dòng đó.
+- Chỉ đưa Liên kết hỗ trợ **cho đúng sinh viên đó**, sau khi kiểm tra thẻ sinh viên: ai mở liên kết là đặt được mật khẩu.
+
 > **Mẹo:** nên kiểm tra bảng Theo dõi kích hoạt **trước ngày thi** và xử lý hết những người ở nhóm **Chờ kích hoạt**.
 
 ## 3. Ngân hàng câu hỏi
@@ -381,7 +385,7 @@ Vào **Phiên thi**, bấm **Tạo Phiên thi**. Quy trình gồm 3 bước.
 
 - **Cách ra đề**: **Dùng chung các Mã đề** (mặc định) hoặc **Mỗi người một đề** (xem mục 5.2).
 - **Rút câu theo Phần**: kế thừa tỷ lệ của Bộ đề. Bấm **Thay đổi cho Phiên thi này** nếu muốn khác (chỉ sửa được trước khi có lượt làm bài đầu tiên).
-- **Mã vào thi**: hệ thống gợi ý một mã; bấm **Gợi ý mã khác** hoặc tự nhập.
+- **Mã vào thi**: hệ thống gợi ý một mã 6 ký tự; bấm **Gợi ý mã khác** hoặc tự nhập (6 đến 12 chữ và số). Nên dùng mã gợi ý: mã tự đặt kiểu tên môn hay ngày thi dễ bị đoán. Chỉ đọc mã **tại phòng thi**, ngay trước giờ thi.
 - **Số Lượt làm bài tối đa** (và **Điểm khi làm nhiều lượt**: lấy lượt cao nhất hay lượt cuối).
 - **Xáo trộn thứ tự câu** và **Xáo trộn thứ tự Phương án**.
 - **Hiện cách tính điểm** cho người dự thi.
@@ -445,7 +449,7 @@ Các nút **Sửa**, và menu **⋯** (Nhân bản, Hủy Phiên thi, Xóa Phiê
 
 ### 6.1. Checklist ngày thi
 
-- **Trước 1 ngày**: kiểm Danh sách dự thi đủ người; mọi người đã kích hoạt tài khoản; nếu dùng nhiều Mã đề, kiểm số người từng Mã đề và (nếu cần) đã xuất đề giấy; hỏi Quản trị viên về việc **không triển khai bản mới** trong ngày thi.
+- **Trước 1 ngày**: kiểm Danh sách dự thi đủ người; mọi người đã kích hoạt tài khoản; **dặn người dự thi đăng nhập một lần trên đúng điện thoại sẽ dùng** (máy được nhớ nên không bị người khác làm cho tạm chặn, và giờ thi không dồn việc đăng nhập vào một lúc); nếu dùng nhiều Mã đề, kiểm số người từng Mã đề và (nếu cần) đã xuất đề giấy; hỏi Quản trị viên về việc **không triển khai bản mới** trong ngày thi.
 - **Trước 1 giờ**: mở Phiên thi, kiểm giờ mở/đóng và **Mã vào thi**; thử đăng nhập bằng điện thoại thật.
 - **Trong thi**: mở tab **Theo dõi** và giữ màn hình này mở; có người ngồi cạnh máy chủ (nếu bạn tự vận hành).
 

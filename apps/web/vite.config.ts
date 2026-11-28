@@ -26,6 +26,23 @@ function serviceWorkerBuildId(): Plugin {
 
 const apiTarget = process.env.API_URL ?? 'http://localhost:3000';
 
+/**
+ * Tiêu đề bảo vệ của máy chủ web thật, đọc từ chính file nginx để máy chủ xem trước (E2E) chạy dưới cùng chính sách. Biến của
+ * nginx được thay bằng giá trị thử: không có đoạn mã nào được chèn nên nonce chỉ cần có mặt.
+ */
+function securityHeaders(): Record<string, string> {
+  const file = join(import.meta.dirname, '../../infra/containers/security-headers.conf');
+  const lines = readFileSync(file, 'utf8').matchAll(/^add_header (\S+) "(.*)" always;$/gm);
+  return Object.fromEntries(
+    [...lines].map(([, name, value]) => [
+      name as string,
+      (value as string)
+        .replaceAll('$request_id', 'xem-truoc')
+        .replaceAll('wss://$host', 'ws://localhost:4173'),
+    ]),
+  );
+}
+
 export default defineConfig({
   plugins: [
     tanstackRouter({ target: 'react', autoCodeSplitting: true }),
@@ -42,6 +59,7 @@ export default defineConfig({
   },
   preview: {
     port: 4173,
+    headers: securityHeaders(),
     proxy: { '/api': apiTarget, '/ws': { target: apiTarget, ws: true } },
   },
 });
