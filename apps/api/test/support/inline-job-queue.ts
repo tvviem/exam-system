@@ -17,6 +17,10 @@ export class InlineJobQueue implements JobQueue {
   /** Test gọi job định kỳ trực tiếp qua JobRegistry, nên ở đây không cần lịch. */
   async schedule(): Promise<void> {}
 
+  async purgeCompleted(): Promise<number> {
+    return 0;
+  }
+
   async enqueue<N extends JobName>(name: N, payload: JobPayloads[N]): Promise<void> {
     if (this.failNextEnqueue) {
       this.failNextEnqueue = false;

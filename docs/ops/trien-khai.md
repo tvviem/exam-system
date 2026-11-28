@@ -323,6 +323,7 @@ Thử quy trình deploy đủ bước (không đụng dữ liệu thật): `EXAM
 | `/_media/` (ảnh) trả 403 | api ghi file `0600` bằng uid 1000, nginx phải chạy cùng uid (ảnh web đã cấu hình `user node`); kiểm bản web đang chạy là bản mới |
 | `prod-bootstrap` lỗi giữa chừng | Lần dựng đầu chưa có dữ liệu thật nên làm lại được: `make -C infra prod-down`, `podman volume rm exam_pgdata exam_media`, chạy lại `prod-bootstrap` (các file bí mật cũ được giữ, **không** sinh lại). Đã có dữ liệu thật thì **không** xóa volume |
 | Mở WSL mà hệ thống không lên | `systemctl --user status exam-prod.service`; chạy tay `make -C infra prod-start` |
+| Redis tự khởi động lại, bộ nhớ gần 256 MB | Xem `podman exec prod-exam-redis redis-cli dbsize` và `info memory`. Bản dựng trước 29/11/2026 giữ mãi bản ghi của job theo lịch; đưa bản mới lên là worker tự dọn. `used_memory_human` bình thường chỉ vài chục MB |
 | Hết chỗ đĩa | `podman system df`; log container giới hạn 10 MB mỗi cái |
 | Workflow deploy kẹt ở "Waiting" mãi | Chưa bấm **Review deployments → Approve**; hoặc runner `wsl-exam` đang offline (WSL tắt): mở Ubuntu rồi `systemctl status actions.runner.tvviem-exam-system.wsl-exam.service` |
 | Workflow báo "Chưa có ảnh …" | CI của commit đó chưa xong hoặc đỏ; chờ job "Image api/web" trên `main` xanh rồi bấm lại |
