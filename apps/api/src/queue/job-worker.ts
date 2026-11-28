@@ -37,6 +37,13 @@ export class JobWorker implements OnApplicationBootstrap, OnApplicationShutdown 
           this.logger.error(`Không đặt được lịch ${name}: ${error.message}`),
         );
     }
+    // Dọn bản ghi còn tồn từ trước (bản cũ không xóa lần chạy theo lịch). Lỗi dọn không được cản worker làm việc.
+    void this.queue
+      .purgeCompleted()
+      .then((removed) => {
+        if (removed > 0) this.logger.log(`Đã dọn ${removed} bản ghi job đã xong`);
+      })
+      .catch((error: Error) => this.logger.error(`Không dọn được job đã xong: ${error.message}`));
     this.worker.on('failed', (job, error) => {
       this.logger.error(`Job ${job?.name} (${job?.id}) lỗi: ${error.message}`);
     });

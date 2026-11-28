@@ -47,6 +47,8 @@ export interface JobQueue {
   enqueue<N extends JobName>(name: N, payload: JobPayloads[N]): Promise<void>;
   /** Đặt job lặp theo lịch cron; gọi lại với cùng tên thì cập nhật lịch, không nhân đôi. */
   schedule<N extends JobName>(name: N, cron: string, payload: JobPayloads[N]): Promise<void>;
+  /** Xóa bản ghi của các job đã chạy xong (trạng thái nghiệp vụ nằm ở PostgreSQL). Trả số bản ghi đã xóa. */
+  purgeCompleted(): Promise<number>;
 }
 
 /** Nơi các module đăng ký hàm xử lý job; worker (hoặc hàng đợi chạy tại chỗ) gọi theo tên. */
