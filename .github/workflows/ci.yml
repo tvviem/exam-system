@@ -46,6 +46,14 @@ jobs:
       - name: Audit dependencies
         run: pnpm audit --prod --audit-level high
 
+      - name: Web server config (real nginx)
+        env:
+          CONTAINER_RUNTIME: docker
+        run: bash infra/containers/test-nginx-xff.sh
+
+      - name: Preflight Redis memory check
+        run: bash infra/scripts/test-preflight-redis.sh
+
   integration:
     name: Integration · e2e · migration drift
     runs-on: ubuntu-latest
@@ -89,6 +97,9 @@ jobs:
         run: |
           pnpm db:generate
           test -z "$(git status --porcelain apps/api/drizzle)" || { git status --porcelain apps/api/drizzle; echo "Schema thay đổi nhưng chưa có migration: chạy pnpm db:generate rồi commit."; exit 1; }
+
+      - name: Demo data still imports
+        run: pnpm -C apps/api demo:data
 
       - name: Integration tests
         run: pnpm test:integration

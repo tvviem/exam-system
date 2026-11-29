@@ -206,13 +206,13 @@ Tóm tắt ghi ở `~/.local/state/exam-prod/last-deploy-summary.md`, log lỗi 
 
 ## 5. Quên mật khẩu Quản trị viên
 
-Hệ thống không có email nên không có "quên mật khẩu" tự phục vụ. **Người ra đề và Người dự thi quên mật khẩu:** Quản trị viên dùng "Cấp lại mật khẩu tạm" trong giao diện; cách làm từng bước, quy trình xác minh danh tính và giới hạn của cách này: [tai-khoan-va-mat-khau.md](./tai-khoan-va-mat-khau.md). **Quản trị viên quên mật khẩu** (hoặc không còn ai đăng nhập được): người có quyền vào máy khôi phục:
+**Người ra đề và Người dự thi** quên mật khẩu: dùng **"Quên mật khẩu?"** ở màn đăng nhập, hoặc Quản trị viên tạo **Liên kết hỗ trợ**; xem [tai-khoan-va-mat-khau.md](./tai-khoan-va-mat-khau.md) mục 3. **Quản trị viên** quên mật khẩu và không nhận được thư, mà không còn Quản trị viên nào vào được: người có quyền vào máy khôi phục:
 
 ```bash
 make -C infra prod-recover-admin ADMIN=quantri
 ```
 
-Lệnh mở Khóa đăng nhập, gỡ khóa tạm, in **một lần** mật khẩu tạm (hạn 7 ngày, buộc đổi khi đăng nhập), thu hồi mọi phiên đăng nhập và ghi nhật ký (`cli.recover-admin`). Có Quản trị viên thứ hai thì chính người đó dùng "Cấp lại mật khẩu tạm" trong giao diện cũng được.
+Lệnh mở Khóa đăng nhập, gỡ khóa tạm, in **một lần** mật khẩu tạm (hạn 7 ngày, buộc đổi khi đăng nhập), thu hồi mọi phiên đăng nhập và ghi nhật ký (`cli.recover-admin`). Có Quản trị viên thứ hai thì chính người đó tạo **Liên kết hỗ trợ** trong giao diện cũng được.
 
 ## 6. Xóa toàn bộ dữ liệu thật và dựng lại từ đầu (làm tay, không có lệnh make)
 
@@ -323,7 +323,7 @@ Thử quy trình deploy đủ bước (không đụng dữ liệu thật): `EXAM
 | `/_media/` (ảnh) trả 403 | api ghi file `0600` bằng uid 1000, nginx phải chạy cùng uid (ảnh web đã cấu hình `user node`); kiểm bản web đang chạy là bản mới |
 | `prod-bootstrap` lỗi giữa chừng | Lần dựng đầu chưa có dữ liệu thật nên làm lại được: `make -C infra prod-down`, `podman volume rm exam_pgdata exam_media`, chạy lại `prod-bootstrap` (các file bí mật cũ được giữ, **không** sinh lại). Đã có dữ liệu thật thì **không** xóa volume |
 | Mở WSL mà hệ thống không lên | `systemctl --user status exam-prod.service`; chạy tay `make -C infra prod-start` |
-| Redis tự khởi động lại, bộ nhớ gần 256 MB | Xem `podman exec prod-exam-redis redis-cli dbsize` và `info memory`. Bản dựng trước 29/11/2026 giữ mãi bản ghi của job theo lịch; đưa bản mới lên là worker tự dọn. `used_memory_human` bình thường chỉ vài chục MB |
+| Redis tự khởi động lại, bộ nhớ gần 256 MB | `make -C infra prod-preflight` báo dòng **bộ nhớ Redis**; xem thêm `podman exec prod-exam-redis redis-cli dbsize` và `info memory`. Bản dựng trước 29/11/2026 giữ mãi bản ghi của job theo lịch; đưa bản mới lên là worker tự dọn. `used_memory_human` bình thường chỉ vài chục MB |
 | Hết chỗ đĩa | `podman system df`; log container giới hạn 10 MB mỗi cái |
 | Workflow deploy kẹt ở "Waiting" mãi | Chưa bấm **Review deployments → Approve**; hoặc runner `wsl-exam` đang offline (WSL tắt): mở Ubuntu rồi `systemctl status actions.runner.tvviem-exam-system.wsl-exam.service` |
 | Workflow báo "Chưa có ảnh …" | CI của commit đó chưa xong hoặc đỏ; chờ job "Image api/web" trên `main` xanh rồi bấm lại |

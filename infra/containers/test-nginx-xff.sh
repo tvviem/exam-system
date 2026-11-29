@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Kiểm cách nginx.conf đặt X-Forwarded-For (Q224, Q235) và các tiêu đề bảo vệ: chạy nginx thật trước một máy chủ giả in lại header.
-# Cần podman và mạng để kéo image nginx. Chạy: bash infra/containers/test-nginx-xff.sh
+# Cần podman (hoặc đặt CONTAINER_RUNTIME=docker) và mạng để kéo image nginx. Chạy: bash infra/containers/test-nginx-xff.sh. CI chạy bài này.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
+runner="${CONTAINER_RUNTIME:-podman}"
 work="$(mktemp -d)"
-trap 'kill "$echo_pid" 2>/dev/null || true; podman rm -f nginx-xff-test >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
+trap 'kill "$echo_pid" 2>/dev/null || true; "$runner" rm -f nginx-xff-test >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
 
 sed 's/listen 80;/listen 8099;/' "$here/nginx.conf" >"$work/default.conf"
 mkdir -p "$work/html/assets"
@@ -12,11 +13,12 @@ echo '<!doctype html><title>thu</title>' >"$work/html/index.html"
 echo 'x' >"$work/html/assets/a.js"
 chmod -R a+rX "$work"
 cat >"$work/echo.cjs" <<'JS'
-require('http').createServer((q, r) => r.end(q.headers['x-forwarded-for'] || '')).listen(3000, '127.0.0.1');
+// Đọc hết thân yêu cầu rồi mới trả lời, như api thật.
+require('http').createServer((q, r) => q.resume().on('end', () => r.end(q.headers['x-forwarded-for'] || ''))).listen(3000, '127.0.0.1');
 JS
 node "$work/echo.cjs" &
 echo_pid=$!
-podman run -d --name nginx-xff-test --network host \
+"$runner" run -d --name nginx-xff-test --network host \
   -v "$work/default.conf:/etc/nginx/conf.d/default.conf:ro" \
   -v "$here/upstream.conf:/etc/exam-nginx/upstream.conf:ro" \
   -v "$here/security-headers.conf:/etc/exam-nginx/security-headers.conf:ro" \
@@ -49,6 +51,16 @@ for path in / /login /assets/a.js /api/x /khong-co /assets/khong-co.js; do
     fi
   done
 done
+# Cỡ tải lên: app nhận tệp Excel 2 MB và hình 5 MB, nginx phải cho qua (kèm phần bọc multipart); lớn hơn thì chặn ngay.
+upload() { head -c "$1" /dev/zero | curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/octet-stream' -H 'Expect:' --data-binary @- "http://127.0.0.1:8099$2"; }
+for size in 2097152 5242880; do
+  got="$(upload "$size" /api/x)"
+  if [ "$got" = 200 ]; then echo "ok   tải $((size / 1048576)) MB tới api"; else echo "LỖI tải $((size / 1048576)) MB bị chặn: $got"; fail=1; fi
+done
+got="$(upload 7340032 /api/x)"
+if [ "$got" = 413 ]; then echo "ok   tải 7 MB bị từ chối"; else echo "LỖI tải 7 MB phải nhận 413, nhận $got"; fail=1; fi
+got="$(upload 2097152 /login)"
+if [ "$got" = 413 ]; then echo "ok   ngoài /api vẫn giữ trần 1 MB"; else echo "LỖI ngoài /api phải giữ trần 1 MB, nhận $got"; fail=1; fi
 first="$(header / Content-Security-Policy | grep -o "nonce-[0-9a-f]*" || true)"
 second="$(header / Content-Security-Policy | grep -o "nonce-[0-9a-f]*" || true)"
 if [ -n "$first" ] && [ "$first" != "$second" ]; then echo "ok   mỗi phản hồi một nonce khác"; else echo "LỖI nonce không đổi theo phản hồi"; fail=1; fi

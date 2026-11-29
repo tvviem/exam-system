@@ -66,6 +66,15 @@ export class TopicsService {
 
   update(ownerId: string, id: string, input: Partial<TopicInput>) {
     return mapUniqueToConflict(UNIQUE_FIELDS, async () => {
+      // Không có trường nào để sửa: trả Chủ đề như cũ (Drizzle báo lỗi khi cập nhật rỗng).
+      if (input.name === undefined && input.description === undefined) {
+        const [current] = await this.db
+          .select(columns)
+          .from(topics)
+          .where(and(eq(topics.id, id), eq(topics.ownerId, ownerId)));
+        if (!current) throw new ApiError('NOT_FOUND');
+        return current;
+      }
       const [row] = await this.db
         .update(topics)
         .set({

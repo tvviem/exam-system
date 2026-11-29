@@ -140,7 +140,7 @@ Bấm tên một người để mở trang chi tiết.
 - **Thông tin**: sửa Họ tên, Mã định danh, Lớp, Ngày sinh, Giới tính rồi bấm **Lưu thay đổi**.
 - **Nhãn vai trò**: tick **Người ra đề** hoặc **Người dự thi**. Người dùng không còn nhãn nào thì đăng nhập được nhưng **không vào được khu nào**.
 - **Tài khoản**: lần đăng nhập gần nhất, ngày tạo; liên kết nhanh tới **Lịch sử đăng nhập** và **Nhật ký thao tác** của người đó.
-- **Kích hoạt và email** (khi chưa kích hoạt hoặc email chưa xác thực): **Gửi lại thư kích hoạt**, **Sửa email…**, **Tạo liên kết hỗ trợ…** (liên kết kích hoạt để đưa trực tiếp khi thư không tới).
+- **Kích hoạt và email** (không hiện ở trang của chính bạn): **Gửi lại** thư kích hoạt hoặc xác thực, **Sửa email…**, **Tạo liên kết hỗ trợ…** (đưa trực tiếp khi thư không tới: kích hoạt tài khoản, hoặc đặt lại mật khẩu nếu tài khoản đã hoạt động).
 - **Thao tác**: **Khóa đăng nhập** và **Xóa người dùng**.
 
 **Chuông "… vừa đổi email của …" hoặc "… vừa tạo Liên kết hỗ trợ cho tài khoản của …":** một Người ra đề vừa hỗ trợ tài khoản chưa kích hoạt. Hai việc này cho phép vào tài khoản của người khác, nên hãy đọc lý do; thấy lạ thì bấm vào chuông để mở trang người đó, sửa lại email, **Khóa đăng nhập** nếu cần, xem **Nhật ký thao tác** và hỏi lại Người ra đề. Tài khoản có vai Người ra đề chỉ Quản trị viên hỗ trợ được.

@@ -16,6 +16,7 @@ const { io } = require('socket.io-client');
 const { MIX_LOAD, createMixedQuestions, answerFor } = require('./exam-mix.cjs');
 const { runGradingPhases, GRADE_DONE_LIMIT, RECORRECT_LIMIT } = require('./load-grading.cjs');
 const { runMigrations } = require('../dist/db/run-migrations.js');
+const { readProc, summarize } = require('./proc-usage.cjs');
 const { hashPassword } = require('../dist/modules/identity/password/password-hasher.js');
 
 const N = Number(process.env.LOAD_USERS ?? 500);
@@ -88,12 +89,6 @@ let finished = false;
 const errors = [];
 const children = [];
 const resource = [];
-
-function readProc(pid) {
-  const stat = fs.readFileSync(`/proc/${pid}/stat`, 'utf8').split(' ');
-  const rss = Number(fs.readFileSync(`/proc/${pid}/statm`, 'utf8').split(' ')[1]) * 4096;
-  return { cpu: (Number(stat[13]) + Number(stat[14])) / 100, rss };
-}
 
 class Candidate {
   constructor(i) {
@@ -365,16 +360,14 @@ async function main() {
   errors.length = 0;
 
   console.log(`Bắt đầu: ${N} người vào rải ${RAMP_MS / 1000} giây, làm bài ${WORK_MS / 1000} giây, DB_POOL_MAX=${POOL_MAX}, ${INSTANCES} bản api`);
-  const sumProc = () => children.map((c) => readProc(c.pid)).reduce((a, b) => ({ cpu: a.cpu + b.cpu, rss: a.rss + b.rss }));
-  let last = sumProc();
-  let lastAt = Date.now();
-  const timer = setInterval(() => {
-    const cur = sumProc();
-    const at = Date.now();
-    resource.push({ cpuPct: ((cur.cpu - last.cpu) / ((at - lastAt) / 1000)) * 100, rss: cur.rss });
-    last = cur;
-    lastAt = at;
-  }, 1000);
+  const sample = () => ({
+    ...children
+      .map((c) => readProc(c.pid))
+      .reduce((a, b) => ({ cpuSeconds: a.cpuSeconds + b.cpuSeconds, rss: a.rss + b.rss })),
+    atMs: performance.now(),
+  });
+  resource.push(sample());
+  const timer = setInterval(() => resource.push(sample()), 1000);
   const monitors = Array.from({ length: MONITORS }, (_, i) => monitorClient(session.id, i));
   let storm = null;
   const events = (async () => {
@@ -420,9 +413,9 @@ async function main() {
   console.log(`Độ trễ vòng lặp của chính script đo: p99 ${(loopLag.percentile(99) / 1e6).toFixed(0)} ms, tối đa ${(loopLag.max / 1e6).toFixed(0)} ms (cao thì số đo phía trên bị phóng đại)`);
   console.log('Yêu cầu > 500 ms theo giây:', JSON.stringify(bySecond));
   console.log('\n' + Object.keys(samples).filter((k) => samples[k].length).map(row).join('\n'));
-  const avgCpu = resource.reduce((a, s) => a + s.cpuPct, 0) / Math.max(1, resource.length);
+  const usage = summarize(resource);
   if (storm) console.log(`Nối lại đồng loạt: ${storm.count} kết nối vào lại phòng trong ${storm.ms.toFixed(0)} ms`);
-  console.log(`\napi + worker: CPU trung bình ${avgCpu.toFixed(0)}% / đỉnh ${Math.max(...resource.map((s) => s.cpuPct)).toFixed(0)}% của 1 lõi, RAM đỉnh ${(Math.max(...resource.map((s) => s.rss)) / 1048576).toFixed(0)} MB`);
+  console.log(`\napi + worker: CPU trung bình ${usage.averagePct.toFixed(0)}% / đỉnh ${usage.peakPct.toFixed(0)}% của 1 lõi, RAM đỉnh ${(usage.peakRss / 1048576).toFixed(0)} MB`);
   console.log(`Lỗi: ${errors.length}${errors.length ? '\n  ' + [...new Set(errors)].slice(0, 8).join('\n  ') : ''}`);
 
   const failures = [];

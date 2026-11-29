@@ -39,6 +39,14 @@ async function createTopic(name: string, who = cookie, description?: string) {
 }
 
 describe('Chủ đề', () => {
+  it('sửa với nội dung rỗng thì giữ nguyên và trả Chủ đề; Chủ đề của người khác vẫn là không tìm thấy', async () => {
+    const a = await createTopic('Giải tích 1', cookie, 'Chương 1–5');
+    const same = await mine('PATCH', `/api/topics/${a.id}`, {});
+    expect(same.statusCode, same.body).toBe(200);
+    expect(same.json()).toMatchObject({ id: a.id, name: 'Giải tích 1', description: 'Chương 1–5' });
+    expect((await as(otherCookie, 'PATCH', `/api/topics/${a.id}`, {})).statusCode).toBe(404);
+  });
+
   it('tạo, sửa và xem danh sách kèm số Câu hỏi; chỉ thấy Chủ đề của mình', async () => {
     const a = await createTopic('Giải tích 1', cookie, 'Chương 1–5');
     await createTopic('Đại số', cookie);

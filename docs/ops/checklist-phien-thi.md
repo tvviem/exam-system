@@ -28,7 +28,7 @@ Mỗi dòng ✓ là đạt, ⚠ là nên xem, ✗ là không đạt (lệnh tho�
 
 - [ ] **(Người ra đề)** Đã dặn người dự thi **đăng nhập một lần trên đúng điện thoại sẽ dùng** (Thiết bị quen, [tai-khoan-va-mat-khau.md](./tai-khoan-va-mat-khau.md) mục 2.1).
 - [ ] Ca đông cùng một mạng (trên 100 người): xem lại ngưỡng luật giới hạn `/api/auth/login` ở Cloudflare.
-- [ ] **(máy)** `podman exec prod-exam-redis redis-cli info memory`: `used_memory_human` dưới 100 MB.
+- [ ] **(máy)** Dòng **bộ nhớ Redis** của `make -C infra prod-preflight` là ✓ (dưới 50 % trần; bình thường chỉ vài chục MB).
 - [ ] **Không deploy nữa** từ giờ tới khi thi xong (không bấm workflow Deploy, không `prod-up`, không `prod-scale`).
 - [ ] **(máy)** `make -C infra prod-backup-status` không có dòng **CHƯA** hoặc **LỖI**; bản đêm mới hơn 26 giờ.
 - [ ] **(máy)** Ổ WSL và ổ D: còn ít nhất 5 GB trống.
