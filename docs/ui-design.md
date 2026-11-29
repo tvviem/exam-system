@@ -42,6 +42,7 @@ Tài liệu này chưa có phần hợp nhất giao diện Người dự thi (đ
 | Số | Đồng hồ, điểm, số câu dùng `tabular-nums` để chữ số không nhảy khi đổi giá trị |
 | Độ dài dòng | Tối đa khoảng 70 ký tự (`max-w-prose`) ở trang làm bài trên màn hình rộng |
 | Chữ nội dung đề (Q101) | **Noto Serif** (có chân, hợp đọc đoạn dài và công thức) cho phần dẫn, Phương án và Mệnh đề của câu hỏi ở khu làm bài và Xem thử; phần còn lại của giao diện vẫn là Be Vietnam Pro. Tự host `@fontsource/noto-serif`, bộ `latin` + `vietnamese`, độ đậm 400 và 600; đã cài ở lát cắt 4 (PR "Cài Noto Serif"), CSS chỉ nạp ở khu làm bài; Xem thử (4c-3) dùng lại. Người dự thi đổi được sang chữ không chân và đổi cỡ chữ (mục 3.1) |
+| Chữ Việt trong công thức (29/11/2026) | Cả cụm chữ trong `\text{…}` và chữ Việt gõ thẳng dùng **Noto Serif** (thu còn 0,85 để bằng chữ toán); ký hiệu và chữ toán vẫn dùng phông KaTeX. Mọi nơi dựng công thức (web, kiểm khi lưu, xuất Word) đi qua `@exam/shared/katex`, nơi khai báo chữ Việt cho KaTeX: không khai báo thì KaTeX tách "ố" thành chữ "o" cộng hai dấu vẽ rời và coi "ả", "ậ", "ở" là cao bằng 0 |
 
 ## 3. Màu và token (Q100)
 

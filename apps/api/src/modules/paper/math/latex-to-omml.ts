@@ -1,5 +1,5 @@
 import { KATEX_OPTIONS } from '@exam/shared';
-import katex from 'katex';
+import { renderToString } from '@exam/shared/katex';
 import { mml2omml } from 'mathml2omml';
 import { markFences, SENTINEL_END, SENTINEL_START } from './fences';
 import { repairOmml } from './omml-repair';
@@ -9,7 +9,7 @@ export type OmmlResult = { ok: true; omml: string } | { ok: false; reason: strin
 
 /** MathML của KaTeX, bỏ lớp `semantics` và chú thích LaTeX gốc. */
 function katexMathml(latex: string, display: boolean): string {
-  const html = katex.renderToString(latex, {
+  const html = renderToString(latex, {
     ...KATEX_OPTIONS,
     output: 'mathml',
     displayMode: display,
