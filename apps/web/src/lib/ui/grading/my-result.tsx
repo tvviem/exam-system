@@ -7,8 +7,10 @@ import { myAppealsQuery } from '../../appeals';
 import { errorMessage } from '../../errors';
 import { formatDateTime } from '../../format';
 import { type MyResult, myResultQuery } from '../../grading';
+import { reviewMediaUrl } from '../../illustrations';
 import { ErrorMessage } from '..';
 import { ListSkeleton } from '../admin';
+import { MediaSourceContext } from '../illustration-image';
 import { AppealBox, AppealSummary, MyAppealsList } from './appeal-box';
 import { BAND_STYLE } from './result-band';
 import { ResultReview } from './result-review';
@@ -141,19 +143,22 @@ export function ResultView({
         </section>
       )}
 
-      <ResultReview
-        items={data.items}
-        currentNo={onCurrentNo ? currentNo : localNo}
-        onCurrentNo={onCurrentNo ?? setLocalNo}
-        marked={appealed}
-        extra={(item) => (
-          <AppealBox
-            sessionId={sessionId}
-            subject={{ kind: 'response', no: item.no }}
-            label={t('grading.person.item', { no: item.no })}
-          />
-        )}
-      />
+      {/* Hình trong câu đi qua đường của Kết quả (Q565): đường của Người ra đề từ chối Người dự thi. */}
+      <MediaSourceContext.Provider value={(id, side) => reviewMediaUrl(sessionId, id, side)}>
+        <ResultReview
+          items={data.items}
+          currentNo={onCurrentNo ? currentNo : localNo}
+          onCurrentNo={onCurrentNo ?? setLocalNo}
+          marked={appealed}
+          extra={(item) => (
+            <AppealBox
+              sessionId={sessionId}
+              subject={{ kind: 'response', no: item.no }}
+              label={t('grading.person.item', { no: item.no })}
+            />
+          )}
+        />
+      </MediaSourceContext.Provider>
 
       <MyAppealsList sessionId={sessionId} />
 

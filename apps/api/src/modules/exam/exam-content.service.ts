@@ -122,6 +122,21 @@ export class ExamContentService implements ExamContentProvider {
     return row !== undefined;
   }
 
+  async itemIdsWithIllustration(
+    examId: string,
+    illustrationId: string,
+    executor: ContentExecutor = this.db,
+  ): Promise<string[]> {
+    const rows = await executor
+      .select({ id: examItems.id })
+      .from(examItemIllustrations)
+      .innerJoin(examItems, eq(examItems.id, examItemIllustrations.examItemId))
+      .where(
+        and(eq(examItems.examId, examId), eq(examItemIllustrations.illustrationId, illustrationId)),
+      );
+    return rows.map((row) => row.id);
+  }
+
   async ownerOf(examId: string, executor: ContentExecutor = this.db): Promise<string | null> {
     const [row] = await executor
       .select({ ownerId: exams.ownerId })

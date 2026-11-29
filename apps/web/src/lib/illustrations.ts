@@ -29,6 +29,10 @@ export const IMAGE_ALT_MAX = IMAGE_ALT_MAX_CHARS;
 const SIDES = ILLUSTRATION_VARIANT_SIDES;
 export const mediaUrl = (id: string, side: (typeof SIDES)[number]) => `/api/media/${id}/${side}`;
 
+/** Ảnh trong câu khi Người dự thi xem lại Kết quả của một Phiên thi (Q565). */
+export const reviewMediaUrl = (sessionId: string, id: string, side: (typeof SIDES)[number]) =>
+  `/api/review-media/${sessionId}/${id}/${side}`;
+
 /** Còn ảnh đang xử lý trong trang thì hỏi lại mỗi giây để thumbnail hiện ra khi xong. */
 export const illustrationsQuery = (page: number) =>
   queryOptions({

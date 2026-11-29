@@ -7,6 +7,7 @@ import {
   IllustrationsController,
   MediaController,
   PreviewMediaController,
+  ReviewMediaController,
 } from './illustrations/illustrations.controller';
 import { IllustrationsService } from './illustrations/illustrations.service';
 import { QuestionImportCleanupJob } from './imports/question-import-cleanup.job';
@@ -30,6 +31,7 @@ import { QuestionBankOwnedContent } from './transfer/question-bank-owned-content
     MediaController,
     CandidateMediaController,
     PreviewMediaController,
+    ReviewMediaController,
     QuestionImportsController,
   ],
   providers: [
