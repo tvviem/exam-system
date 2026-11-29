@@ -4,11 +4,17 @@ import { useEffect, useRef, useState } from 'react';
 // Hiển thị công thức LaTeX bằng KaTeX (Q121, Q131). KaTeX và font tải lười lần đầu có công thức,
 // nên trang không có công thức không tải thêm gì. Dựng vào phần tử qua `katex.render`, không dùng HTML thô.
 
-let katexModule: Promise<typeof import('katex').default> | undefined;
+let katexModule: Promise<typeof import('@exam/shared/katex')> | undefined;
 const loadKatex = () => {
-  katexModule ??= Promise.all([import('katex'), import('katex/dist/katex.min.css')]).then(
-    ([module]) => module.default,
-  );
+  katexModule ??= Promise.all([
+    import('@exam/shared/katex'),
+    import('katex/dist/katex.min.css'),
+    // Chữ Việt trong công thức dùng phông nội dung đề (index.css, mục "Công thức").
+    import('@fontsource/noto-serif/latin-400.css'),
+    import('@fontsource/noto-serif/vietnamese-400.css'),
+    import('@fontsource/noto-serif/latin-600.css'),
+    import('@fontsource/noto-serif/vietnamese-600.css'),
+  ]).then(([module]) => module);
   return katexModule;
 };
 

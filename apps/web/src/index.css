@@ -118,3 +118,17 @@
     }
   }
 }
+
+/* Công thức: chữ Việt (trong \text hay gõ thẳng) dùng Noto Serif để cả cụm chữ cùng một phông, không rơi về phông máy cho riêng
+   những chữ KaTeX không có. Ký hiệu và chữ toán vẫn dùng phông KaTeX. */
+.katex-html {
+  font-family: KaTeX_Main, "Noto Serif", "Times New Roman", serif;
+}
+.katex-html .text,
+.katex-html .text .textrm {
+  font-family: "Noto Serif", KaTeX_Main, serif;
+}
+/* Noto Serif to hơn phông KaTeX (chữ thường cao 0,54 so với 0,43 em): thu lại để bằng chữ toán và chữ quanh công thức. */
+.katex-html .text {
+  font-size: 0.85em;
+}

@@ -7,6 +7,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./katex": {
+      "types": "./dist/katex.d.ts",
+      "default": "./dist/katex.js"
     }
   },
   "scripts": {
@@ -15,6 +19,7 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
+    "katex": "0.19.1",
     "zod": "^4.6.7"
   }
 }

@@ -53,6 +53,14 @@ describe('công thức trong .docx (LaTeX → OMML, công thức Word gốc)', (
     expect(warnings).toEqual([]);
   });
 
+  it('chữ Việt ngoài \\text thường (chữ đậm, gõ thẳng) vào Word nguyên chữ, không tách thành chữ cộng dấu', async () => {
+    const { part, warnings } = await build(essay(doc(math('\\textbf{đếm} + v_{ố}'))));
+
+    expect(warnings).toEqual([]);
+    expect(mathText(part.allMath('oMath')[0] as Element)).toBe('đếm+vố');
+    expect(part.allMath('acc')).toHaveLength(0);
+  });
+
   it('công thức riêng dòng (display) đứng một đoạn riêng, canh giữa (m:oMathPara), chữ trước và sau tách thành đoạn của chúng', async () => {
     const { part } = await build(
       essay(doc(text('Tính tích phân '), math('\\int_0^1 x\\,dx', true), text(' rồi kết luận.'))),

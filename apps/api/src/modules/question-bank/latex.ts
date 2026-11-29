@@ -5,7 +5,7 @@ import {
   type QuestionInput,
   richTextFieldsOf,
 } from '@exam/shared';
-import katex from 'katex';
+import { renderToString } from '@exam/shared/katex';
 import { ApiError } from '../../common/api-error';
 
 // Kiểm công thức LaTeX khi lưu Câu hỏi (Q121, Q128): phải dựng được bằng KaTeX và không có lệnh nguy hiểm.
@@ -16,7 +16,7 @@ export type LatexProblem = 'math_invalid' | 'math_forbidden';
 export function checkLatex(latex: string): LatexProblem | null {
   if (hasForbiddenLatex(latex)) return 'math_forbidden';
   try {
-    katex.renderToString(latex, { ...KATEX_OPTIONS, output: 'html' });
+    renderToString(latex, { ...KATEX_OPTIONS, output: 'html' });
     return null;
   } catch {
     return 'math_invalid';
