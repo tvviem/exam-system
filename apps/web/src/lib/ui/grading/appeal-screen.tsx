@@ -386,8 +386,19 @@ function AnswerView({
   return (
     <ul className="flex flex-col gap-1">
       {options.map((option) => (
-        <li key={option.id} className="rounded-lg border border-primary bg-primary-soft p-2">
-          <RichTextView doc={option.content} />
+        <li
+          key={option.id}
+          className="flex flex-wrap items-start justify-between gap-2 rounded-lg border border-primary bg-primary-soft p-2"
+        >
+          <RichTextView doc={option.content} className="min-w-0 flex-1" />
+          {/* Chữ cái Người dự thi đã thấy: lý do Phúc khảo thường nhắc theo chữ cái đó. */}
+          {item.seenOptionOrder && (
+            <span className="shrink-0 text-xs font-semibold text-on-primary-soft">
+              {t('appeal.screen.seenOption', {
+                letter: String.fromCharCode(65 + item.seenOptionOrder.indexOf(option.id)),
+              })}
+            </span>
+          )}
         </li>
       ))}
     </ul>

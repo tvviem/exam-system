@@ -2436,6 +2436,7 @@
       "theirReason": "Lý do của Người dự thi",
       "question": "Câu hỏi (kèm đáp án)",
       "theirAnswer": "Bài làm của Người dự thi",
+      "seenOption": "Người dự thi thấy: {{letter}}",
       "currentScore": "Điểm hiện tại: {{score}}/{{points}} ({{source}})",
       "source": {
         "auto": "chấm tự động",

@@ -99,6 +99,8 @@ export interface AppealDetail {
     points: number;
     stem: unknown;
     payload: Record<string, unknown>;
+    /** Phương án theo thứ tự Người dự thi đã thấy; `null` khi trùng thứ tự gốc. */
+    seenOptionOrder?: string[] | null;
   };
   examId?: string;
   itemId?: string;

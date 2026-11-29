@@ -1,4 +1,9 @@
-import { type CandidateSource, candidateViewOf, type LayoutInput } from '@exam/shared';
+import {
+  type CandidateSource,
+  candidateViewOf,
+  inAttemptOrder,
+  type LayoutInput,
+} from '@exam/shared';
 import type { ContentSnapshot, ExamContentData } from '../../common/exam-content';
 import type { StoredLayout } from './attempt.schema';
 
@@ -30,17 +35,6 @@ export interface ViewSection {
   items: ViewItem[];
 }
 
-/** Đưa Phương án về thứ tự của Lượt (`optionOrder`); thiếu thì giữ thứ tự gốc. */
-function reorderOptions(view: ReturnType<typeof candidateViewOf>, order: string[] | undefined) {
-  if (!order || !('options' in view.payload)) return view.payload;
-  const byId = new Map(view.payload.options.map((option) => [option.id, option]));
-  const options = order.flatMap((id) => {
-    const option = byId.get(id);
-    return option ? [option] : [];
-  });
-  return { ...view.payload, options };
-}
-
 export function buildAttemptSections(input: {
   content: ExamContentData;
   layout: StoredLayout;
@@ -70,7 +64,7 @@ export function buildAttemptSections(input: {
           points: item.points,
           type: view.type,
           stem: view.stem,
-          payload: reorderOptions(view, entry.optionOrder),
+          payload: inAttemptOrder(view, entry.optionOrder),
           illustrations: item.snapshot.illustrations,
           response: responses.get(item.itemId) ?? null,
         },

@@ -1,5 +1,5 @@
 import { countableAttempts, fromCenti, type PenaltyInput, resultOf, toCenti } from '@exam/scoring';
-import { type CandidateSource, candidateViewOf } from '@exam/shared';
+import { type CandidateSource, candidateViewOf, inAttemptOrder } from '@exam/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { inArray, sql } from 'drizzle-orm';
 import { ApiError } from '../../common/api-error';
@@ -169,7 +169,14 @@ export class CandidateResultService {
             : {}),
           // Xem lại đề (Q297): nội dung câu và lựa chọn/đáp án CỦA CHÍNH HỌ; `view` đã bỏ key và rubric.
           ...(view
-            ? { review: { stem: view.stem, payload: view.payload, answer: value ?? null } }
+            ? {
+                review: {
+                  stem: view.stem,
+                  // Phương án theo thứ tự đã thấy lúc làm bài, để chữ cái khớp nhau.
+                  payload: inAttemptOrder(view, attempt?.optionOrders.get(item.itemId)),
+                  answer: value ?? null,
+                },
+              }
             : {}),
         };
       })

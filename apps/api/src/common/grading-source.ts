@@ -19,6 +19,8 @@ export interface GradableAttempt {
    * có bố cục hợp lệ (coi như mọi câu của Bộ đề).
    */
   itemIds: string[] | null;
+  /** Thứ tự Phương án Người dự thi đã thấy, theo `itemId`; câu không xáo thì vắng (giữ thứ tự gốc). */
+  optionOrders: Map<string, string[]>;
   /** `value` của từng Câu trả lời đã lưu, theo `itemId`; câu không trả lời thì vắng. */
   responses: Map<string, unknown>;
 }

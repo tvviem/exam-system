@@ -40,6 +40,23 @@ export type CandidateView =
 const pick = ({ id, content }: Option): Option => ({ id, content });
 
 /**
+ * Nội dung bản xem với Phương án theo thứ tự của một Lượt (`optionOrder` trong bố cục), dùng chung cho lúc làm bài và lúc xem
+ * lại để chữ cái A, B, C khớp nhau. Câu không xáo hay không có Phương án thì giữ nguyên.
+ */
+export function inAttemptOrder(
+  view: CandidateView,
+  order: readonly string[] | undefined,
+): CandidateView['payload'] {
+  if (!order || !('options' in view.payload)) return view.payload;
+  const byId = new Map(view.payload.options.map((option) => [option.id, option]));
+  const options = order.flatMap((id) => {
+    const option = byId.get(id);
+    return option ? [option] : [];
+  });
+  return { ...view.payload, options };
+}
+
+/**
  * Bỏ Đáp án đúng (`key`) và hướng dẫn chấm (`rubric`) của mọi Loại. `scoringRule`/`ladder` chỉ hiện khi
  * `showScoringRules` (cấu hình ở Phiên thi, mặc định tắt).
  */

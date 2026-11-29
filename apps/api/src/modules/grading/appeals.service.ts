@@ -23,6 +23,12 @@ import { KeyCorrectionsService } from './key-corrections.service';
 /** Danh sách trả tối đa chừng này Phúc khảo (hạn mức 10 % số câu × 500 người vẫn nhỏ hơn nhiều so với con số này). */
 const LIST_LIMIT = 500;
 
+/** `order` nếu khác thứ tự Phương án của bản chụp, ngược lại `null`. */
+function movedOrder(payload: unknown, order: string[] | undefined): string[] | null {
+  const original = (payload as { options?: { id: string }[] }).options?.map((o) => o.id);
+  return order && original && order.join() !== original.join() ? order : null;
+}
+
 /**
  * Người ra đề xem và xử lý Phúc khảo (docs/plan/slice-5.md, PR 5d-1; Q300, Q310, Q313): chủ Phiên thi hoặc người được Ủy quyền.
  * Mọi thao tác chỉ đọc đúng Lượt liên quan bằng khóa chính, không dùng `GradingContextService.load` (nạp điểm cả Phiên thi).
@@ -187,6 +193,8 @@ export class AppealsService {
         points: item.points,
         stem: item.stem,
         payload: item.payload,
+        /** Phương án theo thứ tự Người dự thi đã thấy, chỉ khi khác thứ tự gốc: để đối chiếu chữ cái A, B, C. */
+        seenOptionOrder: movedOrder(item.payload, attempt?.optionOrders.get(item.itemId)),
       },
       answer: attempt?.responses.get(item.itemId) ?? null,
       grade: grade
