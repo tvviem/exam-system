@@ -1575,6 +1575,9 @@ PREFLIGHT_RESTORE_MAX_DAYS="${PREFLIGHT_RESTORE_MAX_DAYS:-35}"
 PREFLIGHT_QUEUE_MAX="${PREFLIGHT_QUEUE_MAX:-5}"
 PREFLIGHT_MIN_FREE_GB="${PREFLIGHT_MIN_FREE_GB:-5}"
 PREFLIGHT_MIN_ADMINS="${PREFLIGHT_MIN_ADMINS:-2}"
+# Bộ nhớ Redis so với trần của container: chạm trần thì Redis bị tắt, mất đăng nhập và các việc chạy nền.
+PREFLIGHT_REDIS_WARN_PCT="${PREFLIGHT_REDIS_WARN_PCT:-50}"
+PREFLIGHT_REDIS_MAX_PCT="${PREFLIGHT_REDIS_MAX_PCT:-80}"
 
 free_gb() { # đường dẫn -> số GB còn trống (làm tròn xuống); rỗng nếu không đọc được
   df -P -BG "$1" 2>/dev/null | awk 'NR==2 {gsub("G", "", $4); print $4}'
@@ -1614,6 +1617,30 @@ preflight_mail() {
   fi
 }
 
+# Một dòng của preflight về bộ nhớ Redis; dùng `pf` của cmd_preflight.
+preflight_redis() {
+  local used limit pct text
+  used="$("$PODMAN" exec "$C_REDIS" redis-cli info memory 2>/dev/null | tr -d '\r' | sed -n 's/^used_memory://p' || true)"
+  limit="$("$PODMAN" inspect -f '{{.HostConfig.Memory}}' "$C_REDIS" 2>/dev/null || true)"
+  if [[ ! "$used" =~ ^[0-9]+$ || ! "$limit" =~ ^[0-9]+$ ]]; then
+    pf fail "không đọc được bộ nhớ Redis (container $C_REDIS)"
+    return 0
+  fi
+  if [ "$limit" -eq 0 ]; then
+    pf info "bộ nhớ Redis $((used / 1048576)) MB (container không đặt trần)"
+    return 0
+  fi
+  pct=$((used * 100 / limit))
+  text="bộ nhớ Redis $((used / 1048576)) MB / $((limit / 1048576)) MB"
+  if [ "$pct" -ge "$PREFLIGHT_REDIS_MAX_PCT" ]; then
+    pf fail "$text (từ $PREFLIGHT_REDIS_MAX_PCT % trần): sắp hoặc đã hết bộ nhớ, xem docs/ops/trien-khai.md mục Lỗi thường gặp"
+  elif [ "$pct" -ge "$PREFLIGHT_REDIS_WARN_PCT" ]; then
+    pf warn "$text (từ $PREFLIGHT_REDIS_WARN_PCT % trần): đang tăng bất thường, bình thường chỉ vài chục MB"
+  else
+    pf ok "$text"
+  fi
+}
+
 cmd_preflight() {
   local fails=0 warns=0 f hrs days n out health c pid gaps ready1 ready2 admins issues free rt_ok rt_at url local_ver pub
   pf() {
@@ -1647,6 +1674,7 @@ cmd_preflight() {
       pf fail "người giám sát (conmon) của $c đã CHẾT: lần deploy kế tiếp sẽ kẹt (docs/ops/trien-khai.md, mục Lỗi thường gặp)"
     fi
   done
+  preflight_redis
   url="${APP_ORIGIN:-$DEFAULT_ORIGIN}"
   if [ "$EXAM_STAGE" = prod ]; then
     pub="$(curl -fsS -m 8 "$url/api/health" 2>/dev/null || true)"

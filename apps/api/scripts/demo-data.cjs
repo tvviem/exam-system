@@ -22,10 +22,10 @@ const QUESTION_FILES = [
 
 // Họ tên, Mã định danh, Email, Lớp, Ngày sinh, Giới tính. Mã định danh làm tên đăng nhập.
 const CANDIDATES = [
-  ['Nguyễn Minh Anh', 'SV26001', '', 'CNTT-K26', '12/04/2007', 'Nữ'],
+  ['Nguyễn Minh Anh', 'SV26001', 'anh.nm@example.edu.vn', 'CNTT-K26', '12/04/2007', 'Nữ'],
   ['Trần Quốc Bảo', 'SV26002', 'bao.tq@example.edu.vn', 'CNTT-K26', '03/09/2007', 'Nam'],
-  ['Lê Thị Cẩm Chi', 'SV26003', '', 'CNTT-K26', '25/01/2008', 'Nữ'],
-  ['Phạm Hoàng Dũng', 'SV26004', '', 'CNTT-K26', '', 'Nam'],
+  ['Lê Thị Cẩm Chi', 'SV26003', 'chi.ltc@example.edu.vn', 'CNTT-K26', '25/01/2008', 'Nữ'],
+  ['Phạm Hoàng Dũng', 'SV26004', 'dung.ph@example.edu.vn', 'CNTT-K26', '', 'Nam'],
   ['Đặng Thu Hà', 'SV26005', 'ha.dt@example.edu.vn', 'CNTT-K26', '18/11/2007', 'Nữ'],
 ];
 
@@ -61,7 +61,8 @@ const FIRST = ['An', 'Bình', 'Chi', 'Dũng', 'Hà', 'Hạnh', 'Khoa', 'Lan', 'M
 const CANDIDATES_30 = Array.from({ length: 30 }, (_, i) => [
   `${LAST[i % LAST.length]} ${MIDDLE[(i * 3) % MIDDLE.length]} ${FIRST[i]}`,
   `SV26${String(101 + i)}`,
-  '',
+  // Yêu cầu cấp tài khoản bắt buộc email; tên miền example không nhận thư thật.
+  `sv26${101 + i}@example.edu.vn`,
   `CNTT-K26${'ABC'[Math.floor(i / 10)]}`,
   '',
   i % 2 === 0 ? 'Nam' : 'Nữ',

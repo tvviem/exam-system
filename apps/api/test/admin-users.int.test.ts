@@ -155,6 +155,16 @@ describe('xem và sửa Người dùng', () => {
     expect(res.statusCode).toBe(404);
   });
 
+  it('sửa với nội dung rỗng thì giữ nguyên, không lỗi và không ghi nhật ký', async () => {
+    const user = await seedUser({ fullName: 'Nguyễn Văn An', roleTags: ['examiner'] });
+    for (const body of [{}, { examinerProfile: {} }]) {
+      const res = await patch(user.id, body);
+      expect(res.statusCode, res.body).toBe(200);
+    }
+    expect((await detail(user.id)).json()).toMatchObject({ fullName: 'Nguyễn Văn An' });
+    expect((await auditLogs(`entityId=${user.id}`)).items).toEqual([]);
+  });
+
   it('sửa thông tin và ghi nhật ký chỉ gồm trường thay đổi', async () => {
     const user = await seedUser({ fullName: 'Nguyễn Văn An', code: 'B2103456' });
     const res = await patch(user.id, {

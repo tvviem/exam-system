@@ -129,6 +129,37 @@ Thao tác thường ngày (p99, ngưỡng của dự án), lần 1 và lần 2:
 - Chạy lại bài **100 người một api** trên máy chạy thật để có cơ sở cho quy mô thật của bản MVP: `LOAD_USERS=100 nice -n 19 pnpm -C apps/api load:exam` (khoảng 4 phút).
 - Chưa kiểm: **Socket.IO qua hai bản api bằng trình duyệt thật** và qua Cloudflare Tunnel; đường truyền mạng thật của phòng học. Bài `make -C infra scale-drill-test` chỉ kiểm chức năng (nginx chia yêu cầu, kênh Redis có đủ hai bên nghe).
 
+## Một hay hai bản api ở 50 người (đo 29/11/2026, bản 0.9.0)
+
+Câu hỏi: phòng khoảng 50 người, bật thêm bản api thứ hai có phản hồi nhanh hơn không. **Trả lời: một bản api là đủ.** Bản thứ hai chỉ nhanh hơn một chút trong vài giây đầu giờ.
+
+Cách đo: `load:exam` với 50 người **đăng nhập và vào thi dồn trong 1 giây**, làm bài 90 giây (có Cộng giờ cả phòng và nối lại đồng loạt), rồi chấm, Công bố, Phúc khảo, Đính chính. Mỗi cấu hình chạy 3 lần, xen kẽ nhau, trên máy chạy thật lúc không có Phiên thi, cơ sở dữ liệu thử riêng.
+
+```bash
+LOAD_API_INSTANCES=1 LOAD_USERS=50 LOAD_RAMP_SECONDS=1 LOAD_WORK_SECONDS=90 nice -n 10 pnpm -C apps/api load:exam
+```
+
+Cả sáu lần **đạt mọi ngưỡng, 0 lỗi**. p95 (mili giây, trung vị của 3 lần):
+
+| Thao tác | 1 api | 2 api |
+|---|---|---|
+| Danh sách Phiên thi của tôi (đầu giờ) | 419 | 250 |
+| Bắt đầu Lượt làm bài | 521 | 407 |
+| Xem đề | 317 | 254 |
+| Đăng nhập | 309 | 327 |
+| Nhập Mã vào thi | 313 | 288 |
+| 50 người mở Kết quả cùng lúc | 319 | 211 |
+| Lưu câu trả lời | 28 | 28 |
+| Heartbeat | 25 | 33 (dao động 18 đến 36) |
+| Cộng giờ cả phòng đến máy người dự thi | 323 | 331 |
+| RAM đỉnh của api và worker | khoảng 520 MB | khoảng 810 MB |
+
+Đọc số khi áp vào phòng thi thật:
+
+- nginx chia kênh `/ws/` theo địa chỉ khách; cả phòng chung một địa chỉ Wi-Fi thì mọi kênh vào **một** bản api. Bài đo nối thẳng vào api nên chia đều, tức là **lạc quan** cho cấu hình hai bản.
+- Không qua mạng thật, Cloudflare và nginx. Cột CPU của lần đo này bị bỏ vì công cụ đo in sai (đã sửa cùng ngày: dùng đồng hồ đơn điệu).
+- Khoảng 100 đến 300 người chưa đo hai cấu hình; từ khoảng 300 người dùng hai bản (mục "Sức tải").
+
 ## Rút câu theo Phần (đo 22/11/2026, bản 0.3.0)
 
 Phiên thi rút câu (mỗi người nhận một bộ câu riêng) không làm hệ thống chậm đi: bộ câu nhỏ hơn nên bài nhẹ hơn. Đo trên Bộ đề **100 câu**, mỗi người rút **40 câu**, một tiến trình api, PostgreSQL thật, bằng `RUT_CAU_BENCH=1` (cách chạy ở [README](../README.md), mục "Dùng thử Rút câu theo Phần"):

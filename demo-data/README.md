@@ -10,6 +10,8 @@ Các file Excel để dựng nhanh một bộ dữ liệu thử sau khi reset da
 
 Mỗi sheet câu hỏi dùng đủ các tính năng chấm: Quy tắc chấm Tỷ lệ, Đúng hết, Bậc thang; điểm từ 0,5 đến 2,5; Hướng dẫn chấm ở Tự luận; tag theo [quy tắc đặt tag](../docs/huong-dan/tai-lieu/nguoi-ra-de.md): một tag chương, một tag mức độ, một vài tag nội dung (số chương và mức độ chỉ để minh họa). Đáp án nằm trong file nên chỉ Người ra đề thấy; Người dự thi không bao giờ thấy.
 
+> **Lưu ý (29/11/2026):** các bước tạo tài khoản dưới đây viết trước khi hệ thống chuyển sang email. Nay **không còn** sao chép liên kết Lời mời, **Phiếu tài khoản** hay mật khẩu tạm: hệ thống gửi thư (cần cấu hình gửi thư), hoặc Quản trị viên tạo **Liên kết hỗ trợ** cho từng người ([tai-khoan-va-mat-khau.md](../docs/ops/tai-khoan-va-mat-khau.md)). Email trong file mẫu thuộc tên miền ví dụ, không nhận thư thật.
+
 ## Kịch bản (khoảng 15 phút)
 
 Làm sau `make -C infra dev-up`, `pnpm db:migrate`, `bootstrap-admin` và khi `pnpm dev` cùng worker (`pnpm -C apps/api dev:worker`) đang chạy. **Phải có worker**, nếu không việc đọc file Excel đứng ở "Đang đọc file".

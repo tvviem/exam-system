@@ -1,6 +1,6 @@
 # Hướng dẫn sử dụng
 
-Hướng dẫn viết bằng lời của người dùng, chia theo vai: **Quản trị viên**, **Người ra đề**, **Người dự thi**. Thuật ngữ in hoa theo [GLOSSARY.md](../../GLOSSARY.md). Các hướng dẫn chuyên đề dưới đây là nền; ba tài liệu trọn bộ theo vai nằm ở mục tiếp theo. Cập nhật đến **bản 0.9.0** (29/11/2026: xem mật khẩu, Thiết bị quen, quyền hỗ trợ tài khoản; bản 0.8.0 thêm gợi ý tag khi soạn, thêm bỏ tag hàng loạt, đổi tên và gộp tag; bản 0.7.0 thêm lọc nhiều tag, ô tìm Chủ đề, hộp thêm câu mới, hướng dẫn đặt tag); ảnh chụp trong tệp Word lấy ở bản 0.7.0, tệp Word chưa dựng lại cho 0.8.0. Tệp Word cũng chưa dựng lại cho 0.9.0.
+Hướng dẫn viết bằng lời của người dùng, chia theo vai: **Quản trị viên**, **Người ra đề**, **Người dự thi**. Thuật ngữ in hoa theo [GLOSSARY.md](../../GLOSSARY.md). Các hướng dẫn chuyên đề dưới đây là nền; ba tài liệu trọn bộ theo vai nằm ở mục tiếp theo. Cập nhật đến **bản 0.9.0** (29/11/2026: xem mật khẩu, Thiết bị quen, quyền hỗ trợ tài khoản; bản 0.8.0 thêm gợi ý tag khi soạn, thêm bỏ tag hàng loạt, đổi tên và gộp tag; bản 0.7.0 thêm lọc nhiều tag, ô tìm Chủ đề, hộp thêm câu mới, hướng dẫn đặt tag); ba tệp Word đã dựng lại cho bản 0.9.0 ngày 29/11/2026, ảnh chụp cùng ngày (tệp Word không nằm trong kho mã).
 
 ## Đã có
 

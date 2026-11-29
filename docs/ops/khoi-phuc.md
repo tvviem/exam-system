@@ -127,6 +127,8 @@ make -C infra prod-preflight
 
 **Để làm gì.** Phiên thi thật không làm lại được, hệ thống chạy trên laptop, và sao lưu chỉ có giá trị nếu nó **khỏe đúng lúc đó** (một timer có thể im lặng hỏng từ tuần trước mà không ai biết). Lệnh này **tự kiểm trong vài giây** những gì máy kiểm được và in từng dòng. Nó đi cùng [checklist-phien-thi.md](./checklist-phien-thi.md): lệnh kiểm **máy**, checklist kiểm **người và môi trường** (cắm sạc, tắt ngủ, có người ngồi cạnh máy...). Hai thứ cùng đạt mới nên mở Phiên thi.
 
+**Bộ nhớ Redis** (từ 29/11/2026): ✓ dưới 50 % trần của container, ⚠ từ 50 %, ✗ từ 80 % hoặc không đọc được (chỉnh bằng `PREFLIGHT_REDIS_WARN_PCT`, `PREFLIGHT_REDIS_MAX_PCT`). Thử dòng này không đụng pod nào: `bash infra/scripts/test-preflight-redis.sh`.
+
 **Lệnh chỉ đọc, an toàn:** không đổi gì trong hệ thống, không dump, không đẩy, không khởi động lại gì. Chạy ở thư mục gốc của repo trong cửa sổ Ubuntu, mất vài giây. Chạy bao nhiêu lần cũng được.
 
 **Khi nào chạy:** theo checklist (trước 1 tuần, trước 1 ngày, **trước 1 giờ**), sau mỗi lần deploy, sau mỗi lần WSL khởi động lại bất thường, và bất cứ khi nào bạn muốn biết "hệ thống có ổn không".
