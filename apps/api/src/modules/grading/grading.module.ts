@@ -24,6 +24,7 @@ import { KeyRecorrectService } from './key-recorrect.service';
 import { ManualGradingService } from './manual-grading.service';
 import { PenaltiesService } from './penalties.service';
 import { ReleaseService } from './release.service';
+import { ResultMediaService } from './result-media.service';
 import { ResultsService } from './results.service';
 import { ResultsExportService } from './results-export.service';
 
@@ -54,6 +55,7 @@ import { ResultsExportService } from './results-export.service';
     ReleaseService,
     CandidateResultService,
     ResultsExportService,
+    ResultMediaService,
     AppealsService,
     CandidateAppealsService,
     AppealFinalizeService,
@@ -61,6 +63,12 @@ import { ResultsExportService } from './results-export.service';
     KeyCorrectionsService,
     KeyRecorrectService,
   ],
-  exports: [AutogradeService, GradingHooksService, GradingStatusService, EffectiveContentService],
+  exports: [
+    AutogradeService,
+    GradingHooksService,
+    GradingStatusService,
+    EffectiveContentService,
+    ResultMediaService,
+  ],
 })
 export class GradingModule {}

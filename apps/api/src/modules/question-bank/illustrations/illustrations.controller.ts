@@ -16,6 +16,7 @@ import { ApiError, validationFailed } from '../../../common/api-error';
 import { CANDIDATE_MEDIA, type CandidateMedia } from '../../../common/candidate-media';
 import { DEVICE_COOKIE } from '../../../common/device-cookie';
 import { pageSchema } from '../../../common/pagination';
+import { RESULT_MEDIA, type ResultMedia } from '../../../common/result-media';
 import { ENV } from '../../../config/config.module';
 import type { Env } from '../../../config/env';
 import { MEDIA_STORE, type MediaStore } from '../../../media/media-store';
@@ -169,6 +170,38 @@ export class PreviewMediaController {
       !user.roleTags.includes('examiner') ||
       !(await this.candidateMedia.canPreview(user.id, sessionId, id))
     ) {
+      throw new ApiError('NOT_FOUND');
+    }
+    const key = await this.illustrations.variantKeyAfterAccessCheck(id, side.data);
+    return sendVariant(reply, this.env, this.media, key);
+  }
+}
+
+/**
+ * Ảnh trong đề khi Người dự thi xem lại Kết quả (Q565). Quyền do cổng `RESULT_MEDIA` quyết định; không được thì 404 như khi ảnh
+ * không tồn tại.
+ */
+@RequireTag('candidate')
+@Controller('review-media')
+export class ReviewMediaController {
+  constructor(
+    private readonly illustrations: IllustrationsService,
+    @Inject(RESULT_MEDIA) private readonly resultMedia: ResultMedia,
+    @Inject(MEDIA_STORE) private readonly media: MediaStore,
+    @Inject(ENV) private readonly env: Env,
+  ) {}
+
+  @Get(':sessionId/:id/:variant')
+  async serve(
+    @Param('sessionId', ParseUUIDPipe) sessionId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('variant') variant: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    const side = variantSchema.safeParse(variant);
+    if (!side.success) throw validationFailed('variant', 'invalid');
+    if (!(await this.resultMedia.canReview(user.id, sessionId, id))) {
       throw new ApiError('NOT_FOUND');
     }
     const key = await this.illustrations.variantKeyAfterAccessCheck(id, side.data);

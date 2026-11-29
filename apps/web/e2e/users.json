@@ -2230,5 +2230,39 @@
     "isAdmin": false,
     "mustChangePassword": false,
     "roleTags": ["candidate"]
+  },
+  {
+    "username": "e2e-hxl-gv-desktop",
+    "fullName": "Giảng viên Hình xem lại desktop",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["examiner"]
+  },
+  {
+    "username": "e2e-hxl-sv-desktop",
+    "fullName": "Thí sinh Hình xem lại desktop",
+    "code": "HXL-D-001",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["candidate"]
+  },
+  {
+    "username": "e2e-hxl-gv-mobile",
+    "fullName": "Giảng viên Hình xem lại mobile",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["examiner"]
+  },
+  {
+    "username": "e2e-hxl-sv-mobile",
+    "fullName": "Thí sinh Hình xem lại mobile",
+    "code": "HXL-M-001",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["candidate"]
   }
 ]

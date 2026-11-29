@@ -8,6 +8,7 @@ import { EXAMINER_DIRECTORY } from './common/examiner-directory';
 import { GRADING_SESSIONS } from './common/grading-sessions';
 import { GRADING_SOURCE } from './common/grading-source';
 import { SESSION_GRADING_STATUS } from './common/grading-status';
+import { RESULT_MEDIA } from './common/result-media';
 import { SESSION_ATTEMPTS } from './common/session-attempts';
 import { SESSION_ENTRY } from './common/session-entry';
 import { SUPPORT_ROSTER_SCOPE } from './common/support-roster-scope';
@@ -24,6 +25,7 @@ import { EffectiveContentService } from './modules/grading/effective-content.ser
 import { GradingModule } from './modules/grading/grading.module';
 import { GradingHooksService } from './modules/grading/grading-hooks.service';
 import { GradingStatusService } from './modules/grading/grading-status.service';
+import { ResultMediaService } from './modules/grading/result-media.service';
 import { AdminDirectoryService } from './modules/identity/admin-directory.service';
 import { ExaminerDirectoryService } from './modules/identity/examiner-directory.service';
 import { IdentityModule } from './modules/identity/identity.module';
@@ -42,6 +44,7 @@ import { SessionRosterScopeService } from './modules/session/session-roster-scop
     { provide: SESSION_ATTEMPTS, useExisting: SessionAttemptsService },
     { provide: USER_DEACTIVATION_HOOKS, useExisting: SessionAttemptsService },
     { provide: CANDIDATE_MEDIA, useExisting: CandidateMediaService },
+    { provide: RESULT_MEDIA, useExisting: ResultMediaService },
     { provide: GRADING_SOURCE, useExisting: GradingSourceService },
     { provide: ATTEMPT_SUBMITTED_HOOKS, useExisting: GradingHooksService },
     { provide: ATTEMPT_GRADE_GUARD, useExisting: GradingHooksService },
@@ -59,6 +62,7 @@ import { SessionRosterScopeService } from './modules/session/session-roster-scop
     SESSION_ATTEMPTS,
     USER_DEACTIVATION_HOOKS,
     CANDIDATE_MEDIA,
+    RESULT_MEDIA,
     GRADING_SOURCE,
     ATTEMPT_SUBMITTED_HOOKS,
     ATTEMPT_GRADE_GUARD,
