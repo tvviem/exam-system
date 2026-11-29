@@ -130,6 +130,7 @@ gh release create v0.1.1 --verify-tag --title "BLUni Exam 0.1.1" --notes-file gh
 - **Gợi ý tag, thêm bỏ tag hàng loạt, đổi tên và gộp tag là `0.8.0` (MINOR)** (chủ dự án chốt 28/11/2026): thêm tính năng và hai đường API ghi dữ liệu tag, kèm sửa lỗi hộp thoại; không migration, không đổi kiến trúc. Chủ dự án chọn phát hành một lần cả phần sửa lỗi thay cho tách `0.7.1`.
 - **Ô mật khẩu xem được, Thiết bị quen, đợt tăng cường bảo mật và sửa lỗi đầy bộ nhớ là `0.9.0` (MINOR)** (chủ dự án chốt 29/11/2026): thêm tính năng, đổi hành vi người dùng thấy (quyền hỗ trợ tài khoản, Mã vào thi từ 6 ký tự), thêm cookie và dữ liệu tạm trong Redis; không migration, không biến môi trường mới.
 - **Sửa chữ tiếng Việt trong công thức và các lỗi vận hành nhỏ là `0.9.1` (PATCH)** (chủ dự án chốt 29/11/2026): chỉ sửa lỗi; không migration, không biến môi trường mới, không việc làm tay.
+- **Sửa thứ tự Phương án và hình khi xem lại bài sau Công bố là `0.9.2` (PATCH)** (chủ dự án chốt 30/11/2026): chỉ sửa lỗi (thêm một đường API đọc hình cho đúng màn đã có); không migration, không biến môi trường mới, không việc làm tay.
 
 ## 8. Các bản đã phát hành và cách lùi
 
@@ -152,5 +153,6 @@ gh release create v0.1.1 --verify-tag --title "BLUni Exam 0.1.1" --notes-file gh
 | `v0.8.0` | 28/11/2026 | `b16cc0498e7c57bf2ed0c3b315ffefefcaad655a` | `v0.7.0` | không migration; lùi an toàn (mất gợi ý tag và sửa tag hàng loạt; tag đã sửa **không** tự trở lại). Giữa hai tag prod đã chạy commit trung gian `6cb9736` từ 28/11 |
 | `v0.9.0` | 29/11/2026 | `5a880940246a7d7dbbafe9ea8e69558bfa8ced18` | `v0.8.0` | không migration. **Nên lùi về `cf7d8c9cc980f15d24339653cb7bad196e9e7c98`** (chưa gắn tag) thay vì `v0.8.0`: `v0.8.0` làm đầy bộ nhớ Redis trở lại. Lùi thì mất Thiết bị quen, quyền hỗ trợ mới và tiêu đề bảo vệ; trình duyệt đã nhận HSTS vẫn buộc HTTPS 30 ngày. Giữa hai tag prod đã chạy `51a58d5` và `cf7d8c9` ngày 29/11 |
 | `v0.9.1` | 29/11/2026 | `e0f270e69ff5fb3708b00716fc2c4f114da33527` | `v0.9.0` | không migration; lùi an toàn (chữ Việt trong công thức lại lệch dấu, tệp trên 1 MB lại bị chặn). Giữa hai tag prod đã chạy commit trung gian `500bd0b` từ 29/11 |
+| `v0.9.2` | 30/11/2026 | `0893f211b914c0aa398d7d3663c3676b3f7da0bc` | `v0.9.1` | không migration; lùi an toàn (xem lại bài lại xếp Phương án theo thứ tự gốc và không hiện hình) |
 
 **Cách lùi:** Actions → **Deploy (bấm tay)** → Run workflow, điền **mã commit đầy đủ** của bản muốn lùi vào ô *Mã commit* (workflow từ chối nếu mã không thuộc `main` hoặc ảnh không còn trên máy; ảnh của 3 bản gần nhất được giữ sẵn), duyệt **Approve and deploy**. Chỉ lùi mã ứng dụng, không lùi dữ liệu. Chi tiết và bảng đọc Summary: [trien-khai.md](./trien-khai.md) mục "Deploy bằng GitHub". Tag không bao giờ bị dời hay xóa; tên ảnh luôn là `ghcr.io/tvviem/exam-api:<mã commit>` và `ghcr.io/tvviem/exam-web:<mã commit>`.
