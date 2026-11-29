@@ -11,6 +11,14 @@ function itemIdsOfLayout(layout: StoredLayout | null | undefined): string[] | nu
   return layout.sections.flatMap((section) => section.items.map((item) => item.itemId));
 }
 
+/** `optionOrder` của những câu có xáo trong bố cục của Lượt. */
+function optionOrdersOfLayout(layout: StoredLayout | null | undefined): Map<string, string[]> {
+  const entries = layout?.sections?.flatMap((section) => section.items) ?? [];
+  return new Map(
+    entries.flatMap((item) => (item.optionOrder ? [[item.itemId, item.optionOrder]] : [])),
+  );
+}
+
 /** Cài đặt cổng `GRADING_SOURCE` (Q285): đưa bài làm đã nộp cho `grading` mà không để nó đọc bảng của `attempt`. */
 @Injectable()
 export class GradingSourceService implements GradingSource {
@@ -73,6 +81,7 @@ export class GradingSourceService implements GradingSource {
           userId: row.userId,
           attemptNo: row.attemptNo,
           itemIds: itemIdsOfLayout(row.layout),
+          optionOrders: optionOrdersOfLayout(row.layout),
           responses: valuesOf.get(row.id) ?? new Map<string, unknown>(),
         },
       ];
