@@ -126,7 +126,7 @@ Khi sẵn sàng, bấm **Bắt đầu làm bài**.
 
 Màn làm bài gồm ba vùng:
 
-- **Thanh trên cùng** (luôn hiện): đồng hồ còn lại, trạng thái lưu, Mã đề của bạn, nút **Aa** (tùy chọn hiển thị) và nút **Nộp bài**.
+- **Thanh trên cùng** (luôn hiện): đồng hồ còn lại, trạng thái lưu, Mã đề của bạn, nút **Aa** (tùy chọn hiển thị) và nút **Nộp bài**. Trên máy tính còn có nút gạt **Từng câu | Cả đề**.
 - **Vùng câu hỏi** ở giữa: câu hỏi và các phương án.
 - **Thanh dưới cùng** (luôn hiện): nút **Danh sách câu** (cho biết bạn đang ở câu mấy và đã làm bao nhiêu câu), cùng nút **‹** (câu trước) và **›** (câu tiếp).
 
@@ -137,7 +137,10 @@ Màn làm bài gồm ba vùng:
 - **Từng câu**: mỗi lần một câu, gọn và dễ tập trung. Bấm **›** để sang câu kế. Mỗi lần chuyển câu, màn hình tự đưa câu hỏi mới lên ngay dưới thanh trên cùng nên bạn không phải cuộn lại. Đây là chế độ mặc định trên điện thoại.
 - **Cả đề**: hiện mọi câu trên một trang dài để bạn cuộn xem. Chế độ mặc định trên máy tính.
 
-Đổi chế độ: bấm nút **Aa** ở thanh trên, chọn **Cách xem đề** (xem mục 4.6).
+Đổi chế độ lúc nào cũng được, bạn vẫn ở đúng câu đang xem:
+
+- **Máy tính** (cửa sổ rộng): bấm **Từng câu** hoặc **Cả đề** ngay trên thanh trên.
+- **Điện thoại:** bấm nút **Aa** ở thanh trên, chọn **Cách xem đề** (xem mục 4.6).
 
 ### 4.3. Bốn loại câu hỏi
 

@@ -41,5 +41,5 @@ export function usePrefs() {
   );
 
   const mode = prefs.viewMode === 'auto' ? defaultViewMode(wide ? WIDE_PX : 0) : prefs.viewMode;
-  return { prefs, update, mode };
+  return { prefs, update, mode, wide };
 }

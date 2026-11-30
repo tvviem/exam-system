@@ -121,7 +121,8 @@ test('Từng câu: bấm Câu tiếp, Câu trước thì câu hỏi mới nằm 
   const bar = page.getByRole('button', { name: /^Danh sách câu/ });
   await expect(bar).toContainText('Câu 1/6');
   await expect(bar).toContainText('Đã làm 0/6 câu');
-  await expect(page.getByRole('button', { name: 'Từng câu' })).toHaveCount(0);
+  // Màn rộng có nút gạt ở thanh đầu (Q567); điện thoại chỉ đổi trong bảng Aa
+  await expect(page.getByRole('button', { name: 'Từng câu' })).toHaveCount(p === 'desktop' ? 1 : 0);
 
   // Câu đầu của Phần I: nhãn Phần, hướng dẫn Phần hiện sẵn, hướng dẫn chung nằm sau nút "Hướng dẫn"
   await expect(page.getByRole('heading', { name: 'Phần I. Trắc nghiệm', level: 2 })).toBeVisible();

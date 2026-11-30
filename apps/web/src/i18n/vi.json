@@ -457,6 +457,7 @@
     },
     "prefs": {
       "open": "Hiển thị",
+      "hint": "Tùy chọn hiển thị: cỡ chữ, kiểu chữ, sáng/tối",
       "title": "Hiển thị",
       "view": "Cách xem đề",
       "fontSize": "Cỡ chữ",
