@@ -212,9 +212,10 @@ Làm theo cùng mô hình đã chạy ổn định ở `plo-tracker-bluni` ([ADR
 | redis | Redis 7 | Chỉ trong pod |
 
 - **Ra Internet:** dùng chung `cloudflared` đang chạy trên máy. Thêm một ingress rule `exam.<tên-miền>` → `http://localhost:8180`. Tunnel hỗ trợ WebSocket nên Socket.IO chạy được. Đã kiểm 4/11/2026: Socket.IO nối và vào phòng qua chính `infra/containers/nginx.conf` (nginx 1.29) cả bằng WebSocket thẳng lẫn nâng cấp từ polling; phần Cloudflare Tunnel chưa thử được vì chưa có tên miền (Socket.IO ping 25 giây giữ kết nối dưới hạn 100 giây không có dữ liệu của Cloudflare).
+- **Đường hầm trong vận hành** (từ 30/11/2026, [sổ sự cố](ops/su-co.md)): nối bằng `http2` (TCP) thay vì QUIC; một timer systemd chạy ngoài pod gọi địa chỉ công khai mỗi phút, báo healthchecks và khởi động lại `cloudflared` khi đường hầm kẹt ([trien-khai.md](ops/trien-khai.md)).
 - **Bí mật:** đặt trong `~/exam-prod-secrets/{api,postgres}.env`, không nằm trong repo.
 - **Sao lưu:** phương án đã duyệt ở [docs/plan/slice-6.md](plan/slice-6.md): mất tối đa 1 đến 5 phút dữ liệu, bản ở `~/exam-prod-backups/` (WSL), ổ D: của Windows và Cloudflare R2, giữ theo bảng Q325. Chưa có code (lát cắt 6).
-- **Rủi ro riêng của WSL:** Windows ngủ, cập nhật hoặc khởi động lại trong giờ thi. Cần tắt sleep, đặt Active Hours cho Windows Update và có checklist trước mỗi Phiên thi quan trọng.
+- **Rủi ro riêng của WSL:** Windows ngủ, cập nhật hoặc khởi động lại trong giờ thi; Ubuntu không tự mở lại và có thể tự dừng khi không còn cửa sổ nào mở. Cần tắt sleep, đặt Active Hours cho Windows Update và có checklist trước mỗi Phiên thi quan trọng.
 - **Chuyển sang VPS:** dùng nguyên các image và Makefile. Chỉ đổi env file và runner. Nếu VPS có Podman ≥ 4.4, có thể chuyển sang Quadlet (systemd) để tự khởi động lại.
 
 ## 9. CI/CD bằng GitHub Actions

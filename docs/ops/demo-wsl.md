@@ -71,7 +71,7 @@ powercfg /setactive SCHEME_MIN             # gói "Hiệu suất cao" nếu máy
 
 - Đặt Active Hours của Windows Update ngoài giờ thi, hoặc tạm dừng cập nhật trong tuần thi.
 - Luôn cắm điện khi thi. CPU laptop 15 W có thể hạ xung khi chạy nặng liên tục.
-- Đảm bảo WSL tự bật sau khi Windows khởi động lại (plo-tracker đã chạy trên máy này nên cách đang dùng tiếp tục áp dụng; nếu chưa chắc, kiểm tra Task Scheduler).
+- **Đừng giả định WSL tự bật** sau khi Windows khởi động lại: trên máy đang dùng, việc này đã không xảy ra (30/11/2026). Cách vận hành hiện hành ở [trien-khai.md mục 4](./trien-khai.md).
 
 **Ubuntu WSL:**
 
@@ -212,7 +212,7 @@ unset BOOT_PW
 
 > Các bước thật nằm ở [trien-khai.md](./trien-khai.md) mục 2, bước 4 (tên `exam.plotrackerbluni.site`, dùng chung tunnel với plo-tracker, `sudo` do chủ dự án chạy).
 
-`cloudflared` đã chạy như dịch vụ systemd với `/etc/cloudflared/config.yml`. Thêm một quy tắc ingress **trước** dòng chốt chặn `http_status:404`:
+`cloudflared` đã chạy như dịch vụ systemd với `/etc/cloudflared/config.yml` (giữ dòng `protocol: http2` và cài bộ canh, [trien-khai.md mục 2](./trien-khai.md)). Thêm một quy tắc ingress **trước** dòng chốt chặn `http_status:404`:
 
 ```yaml
 ingress:

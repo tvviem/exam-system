@@ -832,7 +832,7 @@ cmd_release_check() {
     [ -n "$latest" ] || return 0
   fi
   # Có việc phải làm thì CHỜ khóa: timer này và timer đẩy file hẹn cùng giây, bỏ lượt êm thì có thể thua mãi
-  # (30/11/2026: Công bố 10:00 đến 15:22 vẫn chưa có bản sao lưu). Chờ ngắn hơn chu kỳ 5 phút và giới hạn của service.
+  # (29/11/2026: Công bố 20:00, máy đang chạy mà 20:25 mới có bản sao lưu). Chờ ngắn hơn chu kỳ 5 phút và giới hạn của service.
   EXAM_LOCK_WAIT_SECONDS="${EXAM_LOCK_WAIT_SECONDS:-240}" take_lock release
   if [ ! -s "$file" ]; then
     mkdir -p "$STATE_DIR"

@@ -43,6 +43,7 @@ Mỗi dòng ✓ là đạt, ⚠ là nên xem, ✗ là không đạt (lệnh tho�
 ## Trước 1 giờ
 
 - [ ] **Bật máy ít nhất 60 phút trước giờ thi và mở Ubuntu** (đừng trông vào việc tự mở). Mất điện hay Windows khởi động lại thì mở Ubuntu lại.
+- [ ] **Giữ một cửa sổ Ubuntu mở** từ lúc này tới hết giờ thi (đóng hết thì Ubuntu có thể tắt và trang ngừng, [trien-khai.md mục 4](./trien-khai.md)).
 - [ ] Điện thoại của người vận hành nhận được thư của healthchecks.io (việc `exam-site`, [khoi-phuc.md mục 3.3](./khoi-phuc.md)).
 - [ ] **(máy)** Các dòng **tunnel** của `prod-preflight` là ✓ (giao thức `http2`, đủ 4 kết nối, bộ canh đang bật).
 - [ ] Có sẵn đường mạng dự phòng (điện thoại phát 4G) và biết cách chuyển máy sang đó.
@@ -56,7 +57,7 @@ Mỗi dòng ✓ là đạt, ⚠ là nên xem, ✗ là không đạt (lệnh tho�
 
 ## Trong thi
 
-- [ ] **Không** deploy, `prod-stop`, `prod-down`, `prod-scale`, `enable-archiving`, và **không** `wsl --shutdown` hay đóng nắp laptop.
+- [ ] **Không** deploy, `prod-stop`, `prod-down`, `prod-scale`, `enable-archiving`, và **không** `wsl --shutdown`, đóng hết cửa sổ Ubuntu hay đóng nắp laptop.
 - [ ] Có người ngồi cạnh máy; laptop cắm sạc.
 - [ ] Màn hình **Theo dõi** của Người ra đề mở; nếu thấy "Mất kết nối" hàng loạt, làm theo mục **Mất kết nối giữa giờ thi** dưới đây, đừng khởi động lại máy.
 - [ ] Máy nặng bất thường: **đừng** chạy việc nặng (thử khôi phục, bản nền). Các việc đó tự hoãn khi có Phiên thi đang diễn ra.
@@ -74,9 +75,16 @@ Mỗi dòng ✓ là đạt, ⚠ là nên xem, ✗ là không đạt (lệnh tho�
 | `curl -s https://exam.plotrackerbluni.site/api/health` | không trả `ok` dù hai lệnh trên đạt | mạng của máy, DNS hoặc Cloudflare | kiểm mạng; chuyển sang 4G dự phòng rồi khởi động lại `cloudflared` |
 | (cả ba đạt) | máy chủ ổn | mạng của phòng thi | cho đổi sang Wi-Fi khác hoặc 4G |
 
+Xem bộ canh đã thấy gì và đã làm gì: `journalctl -u exam-tunnel-watch --since '30 min ago' | grep -E 'lượt|Khởi động lại'`.
+
+**Khởi động lại đường hầm mà 1–2 phút sau vẫn không đủ kết nối:**
+1. `grep protocol /etc/cloudflared/config.yml` phải ra `protocol: http2`. Thiếu hoặc khác thì `sudo nano /etc/cloudflared/config.yml`, đặt đúng dòng đó ở cấp ngoài cùng, rồi `sudo systemctl restart cloudflared` (đây là cách đã chữa [sự cố 30/11](./su-co.md)).
+2. `journalctl -u cloudflared -b | grep precheck | tail -8`: TCP không thông là mạng của máy chủ. Chuyển máy sang đường dự phòng (điện thoại phát 4G) rồi khởi động lại `cloudflared`.
+3. Vẫn không được: xem trang trạng thái của Cloudflare; ghi giờ để Cộng giờ sau.
+
 **3. Khi trang thông lại,** Người ra đề mở **Theo dõi**, đợi mọi người hết "Mất kết nối", rồi quyết **Cộng giờ cả phòng…** (ghi lý do) nếu thời gian làm bài bị ảnh hưởng. Cộng **trước khi hết hạn nộp**: chỉ cộng được cho Lượt còn đang làm. Câu làm lúc mất mạng chỉ được nhận nếu gửi lên trước hạn nộp (cộng 30 giây ân hạn).
 
-**4. Sau giờ thi:** kiểm số bài đã nộp và số câu đã trả lời; ghi lại giờ bắt đầu, giờ thông lại, nhật ký `journalctl -u cloudflared -u exam-tunnel-watch`.
+**4. Sau giờ thi:** kiểm số bài đã nộp và số câu đã trả lời; ghi lại giờ bắt đầu, giờ thông lại, nhật ký `journalctl -u cloudflared -u exam-tunnel-watch`. Ghi một mục vào [su-co.md](./su-co.md).
 
 ## Sau thi
 
