@@ -830,6 +830,7 @@ Câu quen thuộc của người làm vận hành: **sao lưu chỉ có giá tr�
 
 - Hạn trễ 3 ngày để cuối tuần tắt máy không báo; tắt hơn 3 ngày thì có đúng một email nhắc (chấp nhận được).
 - **Chưa tạo** việc "còn sống mỗi 5 phút". Khi chuyển sang máy chủ 24/7 thì bật, với hạn trễ ngắn (cỡ 10 phút), vì lúc đó "máy ngừng trả lời" là sự cố thật.
+- **Cập nhật 30/11/2026** (sau sự cố đường hầm giữa giờ thi, chủ dự án duyệt): thêm việc `exam-site` cho địa chỉ công khai. Bộ canh chủ động báo `/fail` khi hỏng; tín hiệu "im lặng" chỉ đặt chu kỳ ngắn trong ngày thi để vẫn không báo giả khi tắt máy ([khoi-phuc.md mục 3.3](../ops/khoi-phuc.md)).
 - Có chỗ trống trong 20 việc để thêm sau (ví dụ việc riêng cho lỗi WAL nghiêm trọng).
 - **Địa chỉ báo là bí mật nhỏ:** cất trong env file riêng của máy (`~/exam-prod-secrets/backup.env`, quyền 600), không đưa vào repo, vào log công khai hay tài liệu. Chép vào Bitwarden (Q327) để dựng lại khi chuyển máy.
 - Script luôn gọi `/start` trước khi chạy để healthchecks đo được thời gian sao lưu và phát hiện lần chạy treo.
