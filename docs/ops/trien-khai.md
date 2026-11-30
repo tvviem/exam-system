@@ -89,7 +89,7 @@ curl -s https://exam.plotrackerbluni.site/api/health
 
 Quay lui nếu lỗi: `sudo cp /etc/cloudflared/config.yml.bak /etc/cloudflared/config.yml && sudo systemctl restart cloudflared`.
 
-**Vì sao đặt `protocol: http2`.** Mặc định cloudflared nối bằng QUIC (đi bằng UDP). Ngày 30/11/2026 cả 4 kết nối QUIC đứt cùng lúc giữa giờ thi, cloudflared không tự chuyển sang TCP và trang không vào được khoảng 10 phút trong khi hệ thống trong máy vẫn khỏe. `http2` đi bằng TCP. Giữ dòng này; đổi lại chỉ khi mạng của máy đã đổi và tự kiểm của cloudflared (`journalctl -u cloudflared -b | grep precheck`) báo UDP đạt ổn định. Trang demo dùng chung tunnel nên cũng đi theo cấu hình này.
+**Vì sao đặt `protocol: http2`.** Mặc định cloudflared nối bằng QUIC (đi bằng UDP). Ngày 30/11/2026 cả 4 kết nối QUIC đứt cùng lúc giữa giờ thi, cloudflared không tự chuyển sang TCP và trang không vào được khoảng 10 phút trong khi hệ thống trong máy vẫn khỏe. `http2` đi bằng TCP (diễn biến đầy đủ: [su-co.md](./su-co.md)). Giữ dòng này; đổi lại chỉ khi mạng của máy đã đổi và tự kiểm của cloudflared (`journalctl -u cloudflared -b | grep precheck`) báo UDP đạt ổn định. Trang demo dùng chung tunnel nên cũng đi theo cấu hình này.
 
 **Bước 4b: bật bộ canh đường vào công khai** (một lần; sau khi sửa script trong repo thì chạy lại):
 
@@ -109,6 +109,29 @@ Mỗi phút bộ canh gọi địa chỉ công khai:
 **Đặt thư báo (healthchecks.io):** tạo một việc theo dõi tên `exam-site`, chép địa chỉ ping, rồi `sudo nano /etc/exam-tunnel-watch.conf` và thêm dòng `HC_SITE_URL=<địa chỉ ping>` (không cần khởi động lại). Chu kỳ theo loại máy: xem [khoi-phuc.md mục 3.3](./khoi-phuc.md).
 
 Kiểm: `systemctl list-timers exam-tunnel-watch.timer`; nhật ký: `journalctl -u exam-tunnel-watch -n 20` (lượt thông suốt không ghi dòng nào của script; lượt hỏng ghi lý do: lỗi của curl như hết giờ tra tên, hoặc mã HTTP và mã lỗi của Cloudflare, kèm thời gian tra tên, nối và tổng; xem riêng: `journalctl -u exam-tunnel-watch --since yesterday | grep lượt`). Tắt tạm khi bảo trì đường vào: `sudo systemctl stop exam-tunnel-watch.timer`; gỡ: `sudo bash infra/scripts/exam-tunnel-watch.sh uninstall`.
+
+**Tùy chỉnh** trong `/etc/exam-tunnel-watch.conf` (mỗi dòng `TÊN=giá trị`, có hiệu lực từ lượt kế tiếp):
+
+| Tên | Mặc định | Ý nghĩa |
+|---|---|---|
+| `HC_SITE_URL` | (trống) | địa chỉ ping healthchecks; trống thì chỉ tự phục hồi, không ai được báo |
+| `PUBLIC_URL`, `LOCAL_URL` | tên miền prod, `http://127.0.0.1:8180` | địa chỉ gọi từ ngoài và trong máy |
+| `READY_URL`, `SERVICE` | `http://127.0.0.1:20241/ready`, `cloudflared` | nơi hỏi số kết nối và tên dịch vụ đường hầm |
+| `ALERT_AFTER` | 3 | số lượt hỏng liền thì báo |
+| `RESTART_AFTER` | 3 | số lượt hỏng liền thì khởi động lại; tăng lên 5 nếu thấy nhiều lượt hỏng lẻ, đổi lại đứt thật thì ngừng lâu hơn |
+| `COOLDOWN_SECONDS` | 600 | khoảng cách tối thiểu giữa hai lần khởi động lại |
+
+**Thử bộ canh** (sau khi cài lần đầu, hoặc sau khi đổi cấu hình; **chỉ khi không có Phiên thi**: đường hầm khởi động lại làm trang thi và trang dùng chung ngắt vài giây). Cho bộ canh gọi một địa chỉ không tồn tại để nó tưởng trang hỏng:
+
+```bash
+make -C infra prod-active-sessions        # phải không có Phiên thi
+sudo sh -c 'echo PUBLIC_URL=https://thu-bo-canh.invalid >> /etc/exam-tunnel-watch.conf'
+# đợi 4 phút
+sudo sed -i '/thu-bo-canh/d' /etc/exam-tunnel-watch.conf      # BẮT BUỘC gỡ, nếu không nó khởi động lại mỗi 10 phút
+journalctl -u exam-tunnel-watch --since '10 min ago' | grep -E 'lượt|Khởi động lại|trở lại'
+```
+
+Đạt khi: nhật ký có 3 lượt hỏng rồi một dòng khởi động lại `cloudflared`; có thư báo `exam-site` hỏng; sau khi gỡ dòng thử, nhật ký ghi trang trả ok trở lại và có thư đã thông. Thử kiểu này không chứng minh khởi động lại chữa được một lần đứt thật.
 
 Nếu Cloudflare chặn: trong mục Security của tên miền, **tắt Bot Fight Mode và Under Attack Mode trong giờ thi** và không đặt giới hạn tần suất theo IP cho `/api/*` (hàng trăm người cùng một IP của trường dễ bị coi là bot).
 
@@ -223,11 +246,25 @@ Tóm tắt ghi ở `~/.local/state/exam-prod/last-deploy-summary.md`, log lỗi 
 
 ## 4. Mở WSL thì hệ thống tự dựng lại (Q334)
 
-`prod-bootstrap` cài dịch vụ `exam-prod.service` (systemd của user). Mở Ubuntu thì WSL khởi động systemd và dịch vụ chạy `podman pod start prod-exam`; tắt WSL thì dịch vụ dừng pod êm (PostgreSQL tắt sạch).
+Mở Ubuntu thì WSL khởi động systemd và mọi thứ cần cho hệ thống tự chạy, không phải gõ lệnh:
 
-- **Không** có tác vụ Windows tự bật WSL: Windows tự khởi động lại thì hệ thống ngừng đến khi bạn mở Ubuntu.
-- Kiểm: `systemctl --user status exam-prod.service` (phải `active (exited)`).
-- **Trước khi tắt WSL hoặc chạy `wsl --shutdown`**: chạy `make -C infra prod-active-sessions`; không tắt khi có Phiên thi. Tắt chế độ ngủ của Windows và đặt giờ hoạt động cho Windows Update.
+| Thành phần | Dịch vụ | Kiểm |
+|---|---|---|
+| Pod ứng dụng | `exam-prod.service` (systemd người dùng, `prod-bootstrap` cài; cần `Linger=yes`) | `systemctl --user status exam-prod.service` phải `active (exited)` |
+| Đường hầm | `cloudflared.service` (hệ thống) | `curl -s http://127.0.0.1:20241/ready` |
+| Lịch sao lưu | `exam-backup-*.timer` (người dùng, sau `prod-backup-enable`) | `systemctl --user list-timers 'exam-backup-*'` |
+| Bộ canh đường vào | `exam-tunnel-watch.timer` (hệ thống, sau `install` ở mục 2) | `systemctl is-active exam-tunnel-watch.timer` |
+
+Tắt WSL thì dịch vụ dừng pod êm (PostgreSQL tắt sạch); mọi thành phần trên cùng ngừng, **kể cả bộ canh**, nên không có gì trong máy báo được.
+
+**Ubuntu phải đang chạy thì trang mới vào được:**
+- **Không** trông vào việc Windows tự mở WSL: Windows khởi động lại (mất điện, cập nhật) thì hệ thống ngừng đến khi bạn mở Ubuntu.
+- **Giữ ít nhất một cửa sổ Ubuntu mở.** WSL có thể tự dừng khi không còn cửa sổ nào; ngày 30/11/2026 trang đã ngừng sau khi thoát hết phiên ([su-co.md](./su-co.md)).
+- Tắt chế độ ngủ khi cắm sạc (đóng nắp cũng có thể là ngủ) và đặt giờ hoạt động cho Windows Update.
+
+**Sau khi mở lại:** đợi 1–2 phút rồi chạy `make -C infra prod-preflight`; phải đạt hết, gồm các dòng đường hầm và "bộ canh tunnel đang bật". Trang lên chậm quá 3 phút có thể sinh một thư báo hỏng rồi một thư đã thông; đó là bình thường.
+
+**Trước khi tắt máy, tắt WSL hoặc chạy `wsl --shutdown`:** chạy `make -C infra prod-active-sessions` và xem lịch Phiên thi; không tắt khi đang hoặc sắp có Phiên thi.
 
 ## 5. Quên mật khẩu Quản trị viên
 
