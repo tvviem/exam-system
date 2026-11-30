@@ -43,7 +43,7 @@ Mỗi dòng ✓ là đạt, ⚠ là nên xem, ✗ là không đạt (lệnh tho�
 ## Trước 1 giờ
 
 - [ ] **Bật máy ít nhất 60 phút trước giờ thi và mở Ubuntu** (đừng trông vào việc tự mở). Mất điện hay Windows khởi động lại thì mở Ubuntu lại.
-- [ ] healthchecks.io: đổi việc `exam-site` sang **Period 5 phút, Grace 5 phút** ([khoi-phuc.md mục 3.3](./khoi-phuc.md)); kiểm thư báo vào được điện thoại.
+- [ ] Điện thoại của người vận hành nhận được thư của healthchecks.io (việc `exam-site`, [khoi-phuc.md mục 3.3](./khoi-phuc.md)).
 - [ ] **(máy)** Các dòng **tunnel** của `prod-preflight` là ✓ (giao thức `http2`, đủ 4 kết nối, bộ canh đang bật).
 - [ ] Có sẵn đường mạng dự phòng (điện thoại phát 4G) và biết cách chuyển máy sang đó.
 - [ ] `make -C infra prod-preflight` chạy lại: **máy kiểm đạt hết**.
@@ -80,7 +80,6 @@ Mỗi dòng ✓ là đạt, ⚠ là nên xem, ✗ là không đạt (lệnh tho�
 
 ## Sau thi
 
-- [ ] healthchecks.io: đổi việc `exam-site` về **Period 365 ngày** (để tắt máy không bị báo).
 - [ ] Người ra đề **Công bố** kết quả: kiểm trong vòng 10 phút có bản **sau Công bố** mới (`prod-backup-status`, dòng "Bản sau Công bố").
 - [ ] Mở màn hình **Sao lưu dữ liệu**: không có dải đỏ, bản đêm còn mới.
 - [ ] Nếu đã bật hai bản api: `make -C infra prod-scale N=1` khi hết Phiên thi.

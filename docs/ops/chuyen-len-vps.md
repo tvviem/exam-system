@@ -125,12 +125,15 @@ Các bước (tham chiếu: tài liệu "Cloudflare Tunnel", mục "Create a loc
    ```yaml
    tunnel: <TUNNEL_ID>
    credentials-file: /etc/cloudflared/<TUNNEL_ID>.json
+   protocol: http2
    ingress:
      - hostname: exam.plotrackerbluni.site
        service: http://127.0.0.1:8180
      - service: http_status:404
    ```
    Chép file credentials sang `/etc/cloudflared/` (`sudo cp`, quyền `600`, chủ sở hữu `root`).
+
+   Giữ `protocol: http2` (đi bằng TCP): ngày 30/11/2026 đường QUIC (UDP) đứt giữa giờ thi ([trien-khai.md mục 2](./trien-khai.md)). Chỉ bỏ khi tự kiểm của cloudflared trên mạng mới (`journalctl -u cloudflared -b | grep precheck`) báo UDP đạt ổn định nhiều ngày.
 4. Kiểm cấu hình và cài làm dịch vụ systemd (chạy từ lúc khởi động):
    ```bash
    cloudflared tunnel ingress validate
@@ -287,6 +290,8 @@ Công cụ và cách dùng: [khoi-phuc.md](./khoi-phuc.md). Trên máy mới là
 
 ## 9. Việc vận hành khác đi khi chạy 24/7
 
+- **Bộ canh đường vào công khai** ([trien-khai.md mục 2](./trien-khai.md)): cài trên máy mới bằng `sudo bash infra/scripts/exam-tunnel-watch.sh install`, đặt `HC_SITE_URL` trong `/etc/exam-tunnel-watch.conf` bằng địa chỉ ping **mới**, tạm dừng việc `exam-site` của laptop. Chỉ khi đổi tên miền, cổng hoặc tên dịch vụ đường hầm mới cần thêm `PUBLIC_URL`, `LOCAL_URL`, `SERVICE`.
+- Việc `exam-site` mới đặt **Period 2 phút, Grace 3 phút** và để nguyên ([khoi-phuc.md mục 3.3](./khoi-phuc.md)): máy lẽ ra luôn bật nên im lặng là sự cố thật.
 - "Máy tắt là bình thường" (Q353) **không còn đúng**: healthchecks.io phải báo **ngay** khi mất tín hiệu "còn sống", và chuông "bản sao lưu cũ hơn 26 giờ" là sự cố thật. Cập nhật cách báo theo đó.
 - Hẹn giờ sao lưu 02:00 chạy đúng giờ mỗi đêm; lớp "chạy bù khi bật máy" vẫn giữ để phòng máy khởi động lại.
 - Thử một lần **khởi động lại máy** (`sudo reboot`, lúc không có Phiên thi): sau vài phút, `systemctl --user status exam-prod.service` là `active (exited)`, `make -C infra prod-status` thấy đủ container, `/api/health` ok, runner Idle, tunnel `active`. Đây là bài thử "tự dựng lại" thay cho `wsl --shutdown` ở WSL.
@@ -319,6 +324,7 @@ Danh sách để không bỏ sót khi làm; chưa sửa vì hiện còn chạy �
 - [ ] Runner mới Idle; đã thử bấm workflow 3 lần; runner cũ đã gỡ (mục 6)
 - [ ] Cắt chuyển lúc không có Phiên thi; đối chiếu số dòng khớp; đổi DNS; kiểm từ mạng ngoài và Socket.IO (mục 7)
 - [ ] Khởi động lại máy thử một lần; mọi thứ tự lên (mục 9)
+- [ ] Đường hầm có `protocol: http2`; bộ canh đã cài, việc `exam-site` mới ở chu kỳ 2 phút / 3 phút, `prod-preflight` không còn cảnh báo đường hầm (mục 5, 9)
 - [ ] Healthchecks mới, mã cũ đã đóng; timer sao lưu chạy; một bản khôi phục thử thành công trên máy mới (mục 8)
 - [ ] Giữ WSL (pod dừng, dữ liệu nguyên) hai tuần rồi mới dọn
 - [ ] Cập nhật tài liệu theo thực tế; viết ADR mới thay ADR-0006 (mục 10)
