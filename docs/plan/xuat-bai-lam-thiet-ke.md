@@ -1,6 +1,6 @@
 # Xuất bài làm của Người dự thi
 
-**Trạng thái: `accepted`** (29/11/2026, chủ dự án đồng ý Q560–Q566). Đã merge lát E0 (#201) và Q565 (#202), chưa lên prod. Tiếp theo: E1 (Phiếu kết quả, hộp Xuất), kèm Q566.
+**Trạng thái: `accepted`** (29/11/2026, chủ dự án đồng ý Q560–Q566). Đã merge lát E0 (#201) và Q565 (#202), chưa lên prod. **E1 đã làm xong (1/12/2026): Phiếu kết quả, hộp "Xuất Phiếu kết quả" và Q566** (mục 13). Tiếp theo: E2 (Bản in bài làm).
 
 Người ra đề cần lưu trữ bài làm sau khi Công bố kết quả. Hiện chỉ xuất được Excel điểm (*Tổng hợp* và *Chi tiết*); [xuất Bộ đề](xuat-bo-de-thiet-ke.md) mục 13 đã để việc in bài làm ra ngoài phạm vi.
 
@@ -209,3 +209,18 @@ Mỗi lát một PR, viết bài kiểm trước.
 |---|---|---|
 | **Q565** | Hình trong câu không hiện khi xem lại: Người dự thi chỉ được tải hình khi Lượt đang làm (Q219), màn xem lại lại gọi đường của Người ra đề nên bị từ chối. Mở thêm quyền? | Thêm đường ảnh cho kết quả: chỉ khi đã Công bố, Phiên thi cho xem lại đề, người hỏi có trong Danh sách, và hình thuộc câu trong bố cục Lượt được tính. PR riêng ngay sau E0 |
 | **Q566** | Xem lại và bản xuất có hiện nhãn Mã đề, tên và hướng dẫn của Phần, hướng dẫn chung không? | Có, đúng chỗ như lúc làm bài; làm cùng E1 |
+
+## 13. E1 đã làm (1/12/2026)
+
+- **Máy chủ:** `grading/person-results.service.ts` (mô-đun dựng kết quả, dùng chung với màn Kết quả của Người dự thi), `result-sheet.ts` (vẽ Phiếu bằng `pdfkit`), `result-sheets.service.ts` (quyền, zip, Excel, Nhật ký thao tác); đường `POST /api/sessions/:id/results/sheets`. Không migration, không thư viện mới.
+- **Giao diện:** nút **Xuất Phiếu kết quả** ở trang Kết quả (chỉ chủ Phiên thi; vô hiệu trước Công bố), ô chọn từng người, hộp Xuất nhớ loại tệp và phần hiển thị. Vì chưa có Bản in bài làm nên hộp chưa có mục "Loại" và mang tên Phiếu; E2 đổi thành "Xuất bài làm".
+- **Q566:** màn xem lại hiện "Mã đề của bạn", mục "Hướng dẫn làm bài", tên Phần trên mỗi câu và hướng dẫn Phần ở câu đầu của Phần. Bài đối chiếu `grading-review-fidelity.int.test.ts` so cả các phần này với đề đã nhận.
+- **Khác thiết kế:** (1) đề trên 22 câu chia bảng hai cột để 40 câu vừa một trang; nếu có câu mà cột "Đã chọn" không đủ chỗ (chùm nhiều Mệnh đề) thì dùng một cột, không cắt chữ; (2) bị Hủy kết quả thì Phiếu luôn ghi, kể cả khi tắt phần Mức xử lý.
+- **Số đo** (máy phát triển, 500 người, đề 40 câu chọn một, gồm đọc cơ sở dữ liệu; `result-sheets-bench.int.test.ts`):
+
+| Việc | Đo được | Yêu cầu khác chậm nhất trong lúc đó | Ngân sách |
+|---|---|---|---|
+| Phiếu 50 người, một PDF | 0,4 giây (0,1 MB) | 105 ms | dưới 2 giây |
+| Phiếu 500 người, một PDF | 1,8–2,1 giây (1,1 MB) | 53 ms | dưới 10 giây |
+| Phiếu 500 người, zip | 16 giây (11,6 MB) | 185 ms | dưới 40 giây |
+

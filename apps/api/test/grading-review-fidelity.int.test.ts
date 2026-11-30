@@ -27,7 +27,21 @@ type ViewItem = {
   stem: unknown;
   payload: unknown;
 };
-type View = { sections: { items: ViewItem[] }[] };
+type View = {
+  exam: { instructions: unknown };
+  variant: { label: string } | string | null;
+  sections: { id: string; title: string | null; instructions: unknown; items: ViewItem[] }[];
+};
+/** Mã đề, hướng dẫn chung, tên và hướng dẫn của Phần cùng các câu thuộc Phần (Q566). */
+const frameOf = (view: View) => ({
+  variant: typeof view.variant === 'string' ? view.variant : (view.variant?.label ?? null),
+  instructions: view.exam.instructions,
+  sections: view.sections.map((section) => ({
+    title: section.title,
+    instructions: section.instructions,
+    nos: section.items.map((item) => item.no),
+  })),
+});
 /** Phần của một câu mà Người dự thi nhìn thấy. */
 const shownOf = (
   item: { no: number; type: string; points: number },
@@ -76,11 +90,13 @@ async function runSession(session: Record<string, unknown>) {
   /** Đề đã nhận của từng người theo số Lượt. */
   const received: Record<string, ReturnType<typeof shownOf>[][]> = {};
   const takers: Record<string, Taker> = {};
+  const frames: Record<string, ReturnType<typeof frameOf>[]> = {};
   for (const [index, name] of NAMES.entries()) {
     const taker = await Taker.signIn(t, name);
     takers[name] = taker;
     await taker.join('AB3K9X');
     received[name] = [];
+    frames[name] = [];
     for (const attemptNo of [1, 2]) {
       const started = await taker.call('POST', `/take/sessions/${sessionId}/start`);
       expect(started.statusCode, started.body).toBe(200);
@@ -89,6 +105,7 @@ async function runSession(session: Record<string, unknown>) {
       ).json() as View;
       const items = view.sections.flatMap((section) => section.items);
       received[name]?.push(items.map((item) => shownOf(item, item)));
+      frames[name]?.push(frameOf(view));
       // Hai người đầu đạt điểm ở Lượt 1, hai người sau ở Lượt 2, để cả hai trường hợp Lượt được tính đều xảy ra
       if (attemptNo === (index < 2 ? 1 : 2)) {
         await taker.call('PUT', `/take/attempts/${started.json().attempt.id}/responses`, {
@@ -105,7 +122,7 @@ async function runSession(session: Record<string, unknown>) {
   await api('GET', `/sessions/${sessionId}/results`);
   const released = await api('POST', `/sessions/${sessionId}/release`, { appealPeriodDays: 0 });
   expect(released.statusCode, released.body).toBe(200);
-  return { sessionId, received, takers };
+  return { sessionId, received, takers, frames };
 }
 
 describe('xem lại giống hệt đề đã nhận', () => {
@@ -115,7 +132,7 @@ describe('xem lại giống hệt đề đã nhận', () => {
   ])(
     '%s: đúng bộ câu, số câu, thứ tự, Phương án và nội dung của Lượt được tính',
     async (_label, session) => {
-      const { sessionId, received, takers } = await runSession(session);
+      const { sessionId, received, takers, frames } = await runSession(session);
       const counted: number[] = [];
       for (const name of NAMES) {
         const result = (
@@ -131,6 +148,26 @@ describe('xem lại giống hệt đề đã nhận', () => {
           }) => shownOf(item, item.review),
         );
         expect(reviewed, name).toEqual(received[name]?.[result.countedAttemptNo - 1]);
+        const frame = frames[name]?.[result.countedAttemptNo - 1];
+        expect(
+          {
+            variant: result.variant,
+            instructions: result.guide.instructions,
+            sections: result.guide.sections.map(
+              (section: { id: string; title: string | null; instructions: unknown }) => ({
+                title: section.title,
+                instructions: section.instructions,
+                nos: result.items
+                  .filter(
+                    (item: { review: { sectionId: string } }) =>
+                      item.review.sectionId === section.id,
+                  )
+                  .map((item: { no: number }) => item.no),
+              }),
+            ),
+          },
+          name,
+        ).toEqual(frame);
       }
       expect(counted).toEqual([1, 1, 2, 2]);
       // Bài kiểm chỉ có nghĩa khi đề thật sự khác nhau giữa người này với người kia

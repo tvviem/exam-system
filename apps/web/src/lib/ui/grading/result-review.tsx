@@ -8,7 +8,7 @@ import {
   useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { MyResultItem } from '../../grading';
+import type { MyResultGuide, MyResultItem } from '../../grading';
 import {
   countVerdicts,
   indexOfNo,
@@ -18,6 +18,7 @@ import {
   type ReviewVerdict,
   stepIndex,
 } from '../../result-review';
+import { hasRichText } from '../../take/one-mode';
 import { buttonClass, Dialog } from '..';
 import { RichTextView } from '../rich-text-view';
 
@@ -75,7 +76,10 @@ export function ResultReview({
   onCurrentNo,
   extra,
   marked,
+  guide,
 }: {
+  /** Tên và hướng dẫn của Phần, khi được xem lại đề (Q566). */
+  guide?: MyResultGuide;
   items: MyResultItem[];
   /** Số câu đang xem (đưa lên địa chỉ để tải lại hay Back vẫn giữ chỗ). */
   currentNo?: number;
@@ -240,6 +244,8 @@ export function ResultReview({
             {t('myResult.position', { current: index + 1, total: items.length })}
           </p>
         </header>
+
+        <SectionHead items={items} index={index} guide={guide} />
 
         <div
           data-testid="result-banner"
@@ -533,5 +539,33 @@ function ReadOnlyChoices({ item }: { item: MyResultItem }) {
       </ul>
       {chosen.size === 0 && <p className="text-sm text-fg-muted">{t('myResult.notAnswered')}</p>}
     </>
+  );
+}
+
+/** Tên Phần trên mỗi câu; hướng dẫn của Phần hiện ở câu đầu của Phần, như lúc làm bài. */
+function SectionHead({
+  items,
+  index,
+  guide,
+}: {
+  items: MyResultItem[];
+  index: number;
+  guide?: MyResultGuide;
+}) {
+  const sectionId = items[index]?.review?.sectionId;
+  const section = guide?.sections.find((found) => found.id === sectionId);
+  if (!section) return null;
+  const first = items[index - 1]?.review?.sectionId !== sectionId;
+  const instructions = first && hasRichText(section.instructions);
+  if (!section.title && !instructions) return null;
+  return (
+    <div className="flex flex-col gap-1">
+      {section.title && <p className="text-sm font-semibold">{section.title}</p>}
+      {instructions && (
+        <div className="text-sm text-fg-muted">
+          <RichTextView doc={section.instructions} />
+        </div>
+      )}
+    </div>
   );
 }

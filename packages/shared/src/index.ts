@@ -12,6 +12,7 @@ export * from './pagination.js';
 export * from './paper.js';
 export * from './question.js';
 export * from './realtime.js';
+export * from './result-sheet.js';
 export * from './rich-text.js';
 export * from './session.js';
 export * from './tag-filter.js';

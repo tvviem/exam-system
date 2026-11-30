@@ -2298,5 +2298,91 @@
     "isAdmin": false,
     "mustChangePassword": false,
     "roleTags": ["candidate"]
+  },
+  {
+    "username": "e2e-pkq-gv-desktop",
+    "fullName": "Giảng viên Phiếu desktop",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["examiner"]
+  },
+  {
+    "username": "e2e-pkq-sv1-desktop",
+    "fullName": "Trần Làm Bài desktop",
+    "code": "PKQ-D-001",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["candidate"]
+  },
+  {
+    "username": "e2e-pkq-sv2-desktop",
+    "fullName": "Lê Vắng Mặt desktop",
+    "code": "PKQ-D-002",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["candidate"]
+  },
+  {
+    "username": "e2e-pkq-gv-mobile",
+    "fullName": "Giảng viên Phiếu mobile",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["examiner"]
+  },
+  {
+    "username": "e2e-pkq-sv1-mobile",
+    "fullName": "Trần Làm Bài mobile",
+    "code": "PKQ-M-001",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["candidate"]
+  },
+  {
+    "username": "e2e-pkq-sv2-mobile",
+    "fullName": "Lê Vắng Mặt mobile",
+    "code": "PKQ-M-002",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["candidate"]
+  },
+  {
+    "username": "e2e-rvf-gv-desktop",
+    "fullName": "Giảng viên Khung xem lại desktop",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["examiner"]
+  },
+  {
+    "username": "e2e-rvf-sv-desktop",
+    "fullName": "Sinh viên Khung xem lại desktop",
+    "code": "RVF-D-001",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["candidate"]
+  },
+  {
+    "username": "e2e-rvf-gv-mobile",
+    "fullName": "Giảng viên Khung xem lại mobile",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["examiner"]
+  },
+  {
+    "username": "e2e-rvf-sv-mobile",
+    "fullName": "Sinh viên Khung xem lại mobile",
+    "code": "RVF-M-001",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["candidate"]
   }
 ]

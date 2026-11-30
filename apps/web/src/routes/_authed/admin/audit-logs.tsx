@@ -10,6 +10,7 @@ import { EmptyState, FilterChip, ListSkeleton, Pagination } from '../../../lib/u
 
 // Hành động đã có ở lát cắt 1 và 6 (ops.*, do exam-ctl.sh ghi khi deploy); thêm vào đây (và vi.json) khi có hành động mới.
 const ACTIONS = [
+  'session.export_result_sheets',
   'user.update',
   'user.lock',
   'user.unlock',

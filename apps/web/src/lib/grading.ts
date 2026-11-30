@@ -322,7 +322,18 @@ export interface MyResultItem {
   verdict: Exclude<Verdict, 'pending'>;
   cluster?: { correct: number; total: number };
   essay?: { answer: string; feedback: string | null };
-  review?: { stem: RichText; payload: Record<string, unknown>; answer: unknown };
+  review?: {
+    stem: RichText;
+    payload: Record<string, unknown>;
+    answer: unknown;
+    sectionId: string;
+  };
+}
+
+/** Hướng dẫn chung và các Phần của bài, như lúc làm bài (Q566). */
+export interface MyResultGuide {
+  instructions: RichText;
+  sections: { id: string; title: string | null; instructions: RichText }[];
 }
 
 export interface MyResult {
@@ -351,6 +362,10 @@ export interface MyResult {
     percent: number | null;
   }[];
   items: MyResultItem[];
+  /** Nhãn Mã đề (chỉ khi Phiên thi có từ hai Mã đề). */
+  variant: string | null;
+  /** Chỉ có khi được xem lại đề. */
+  guide?: MyResultGuide;
 }
 
 export const myResultQuery = (sessionId: string) =>

@@ -50,6 +50,8 @@ export interface GradingSessions {
     sessionId: string,
     executor?: GradingSessionExecutor,
   ): Promise<{ userId: string; classLabel: string | null; variantLabel: string | null }[]>;
+  /** Nhãn Mã đề của một người (chỉ khi Phiên thi có từ hai Mã đề, Q474); `null` nếu không có. */
+  variantLabelOf(sessionId: string, userId: string): Promise<string | null>;
   isInRoster(
     sessionId: string,
     userId: string,

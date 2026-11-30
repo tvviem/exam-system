@@ -38,6 +38,7 @@ import { AppealsPanel } from './appeals-panel';
 import { DelegateDialog } from './delegate-dialog';
 import { KeyCorrectionDialog } from './key-correction-dialog';
 import { PRIMARY_ACTION_LAYOUT, ReleasePanel, SECONDARY_ACTION_COMPACT } from './release-panel';
+import { ResultSheetsDialog } from './result-sheets-dialog';
 
 // Màn Kết quả của một Phiên thi (docs/plan/slice-5.md, PR 5b): bảng người, Thống kê câu, Vi phạm kèm Mức xử lý, chi tiết từng
 // người, Chấm ẩn tên và Ủy quyền chấm. Dùng cho chủ Phiên thi (tab) và người được Ủy quyền (đường dẫn riêng).
@@ -56,6 +57,8 @@ export function ResultsScreen({ sessionId }: { sessionId: string }) {
   const results = useQuery(resultsQuery(sessionId));
   const [tab, setTab] = useState('people');
   const [delegating, setDelegating] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const blind = useMutation({
     mutationFn: (next: boolean) => setBlind(sessionId, next),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['grading', sessionId] }),
@@ -94,6 +97,7 @@ export function ResultsScreen({ sessionId }: { sessionId: string }) {
           data={data}
           primary={primary}
           onOpenAppeals={() => setTab('appeals')}
+          onExportSheets={data.role === 'owner' ? () => setExporting(true) : undefined}
           leading={
             <>
               <Link
@@ -166,7 +170,16 @@ export function ResultsScreen({ sessionId }: { sessionId: string }) {
           {
             id: 'people',
             label: t('grading.results.people'),
-            content: <PeopleList sessionId={sessionId} rows={data.people} />,
+            content: (
+              <PeopleList
+                sessionId={sessionId}
+                rows={data.people}
+                // Chọn người chỉ để xuất Phiếu: chủ Phiên thi, sau Công bố.
+                selection={
+                  data.role === 'owner' && released ? { selected, setSelected } : undefined
+                }
+              />
+            ),
           },
           {
             id: 'stats',
@@ -203,6 +216,15 @@ export function ResultsScreen({ sessionId }: { sessionId: string }) {
           },
         ]}
       />
+      {exporting && (
+        <ResultSheetsDialog
+          sessionId={sessionId}
+          withResult={data.people.filter((p) => p.attemptCount > 0).length}
+          withoutResult={data.people.filter((p) => p.attemptCount === 0).length}
+          selected={data.people.map((p) => p.userId).filter((id) => selected.has(id))}
+          onClose={() => setExporting(false)}
+        />
+      )}
       {data.role === 'owner' && (
         <DelegateDialog
           sessionId={sessionId}
@@ -214,7 +236,15 @@ export function ResultsScreen({ sessionId }: { sessionId: string }) {
   );
 }
 
-function PeopleList({ sessionId, rows }: { sessionId: string; rows: ResultRow[] }) {
+function PeopleList({
+  sessionId,
+  rows,
+  selection,
+}: {
+  sessionId: string;
+  rows: ResultRow[];
+  selection?: { selected: Set<string>; setSelected: (next: Set<string>) => void };
+}) {
   const { t } = useTranslation();
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
@@ -276,6 +306,45 @@ function PeopleList({ sessionId, rows }: { sessionId: string; rows: ResultRow[] 
     },
     { key: 'note', header: t('grading.col.note'), cell: (r) => <Notes row={r} /> },
   ];
+  const toggle = (userId: string) => {
+    const next = new Set(selection?.selected);
+    if (!next.delete(userId)) next.add(userId);
+    selection?.setSelected(next);
+  };
+  const allShown = shown.length > 0 && shown.every((row) => selection?.selected.has(row.userId));
+  /** Chọn hay bỏ mọi người đang hiện (theo ô tìm và bộ lọc); người đang ẩn giữ nguyên. */
+  const toggleShown = () => {
+    const next = new Set(selection?.selected);
+    for (const row of shown) {
+      if (allShown) next.delete(row.userId);
+      else next.add(row.userId);
+    }
+    selection?.setSelected(next);
+  };
+  const boxClass =
+    'inline-flex size-12 shrink-0 cursor-pointer items-center justify-center pointer-fine:size-9';
+  const checkbox = (row: ResultRow) => (
+    <label className={boxClass}>
+      <input
+        type="checkbox"
+        className="size-5"
+        checked={selection?.selected.has(row.userId) ?? false}
+        aria-label={t('grading.sheets.selectPerson', { name: row.fullName })}
+        onChange={() => toggle(row.userId)}
+      />
+    </label>
+  );
+  const selectAll = (
+    <label className={boxClass}>
+      <input
+        type="checkbox"
+        className="size-5"
+        checked={allShown}
+        aria-label={t('grading.sheets.selectShown')}
+        onChange={toggleShown}
+      />
+    </label>
+  );
   return (
     <div className="flex flex-col gap-3">
       <div className="grid gap-3 sm:grid-cols-[minmax(0,20rem)_1fr] sm:items-end">
@@ -308,34 +377,48 @@ function PeopleList({ sessionId, rows }: { sessionId: string; rows: ResultRow[] 
       {shown.length === 0 ? (
         <EmptyState>{t('grading.results.empty')}</EmptyState>
       ) : (
-        <DataList
-          items={shown}
-          rowKey={(r) => r.userId}
-          columns={columns}
-          card={(r) => (
-            <button
-              type="button"
-              onClick={() => setOpenId(r.userId)}
-              data-testid="person-card"
-              className="flex min-h-12 w-full cursor-pointer flex-col gap-1 rounded-xl border border-border bg-surface p-5 text-left shadow-sm hover:bg-bg"
-            >
-              <span className="font-semibold">{r.fullName}</span>
-              <span className="text-sm text-fg-muted">
-                {[r.code, r.classLabel].filter(Boolean).join(' · ')}
-              </span>
-              {r.state !== 'no_attempt' && (
-                <span className="tabular-nums">
-                  {t('grading.results.cardScore', {
-                    raw: scoreText(r, 'raw'),
-                    max: fmt(r.maxScore),
-                    scaled: scoreText(r, 'scaled'),
-                  })}
-                </span>
-              )}
-              <Notes row={r} />
-            </button>
+        <>
+          {selection && (
+            // Dưới 768 px không có hàng tiêu đề nên ô chọn mọi người nằm phía trên.
+            <div className="flex items-center gap-1 text-sm md:hidden">
+              {selectAll}
+              <span aria-hidden>{t('grading.sheets.selectShown')}</span>
+            </div>
           )}
-        />
+          <DataList
+            items={shown}
+            rowKey={(r) => r.userId}
+            columns={columns}
+            selectionHeader={selection ? selectAll : undefined}
+            selectionCell={selection ? checkbox : undefined}
+            card={(r) => (
+              <div className="flex items-start gap-1">
+                {selection && checkbox(r)}
+                <button
+                  type="button"
+                  onClick={() => setOpenId(r.userId)}
+                  data-testid="person-card"
+                  className="flex min-h-12 min-w-0 flex-1 cursor-pointer flex-col gap-1 rounded-xl border border-border bg-surface p-5 text-left shadow-sm hover:bg-bg"
+                >
+                  <span className="font-semibold">{r.fullName}</span>
+                  <span className="text-sm text-fg-muted">
+                    {[r.code, r.classLabel].filter(Boolean).join(' · ')}
+                  </span>
+                  {r.state !== 'no_attempt' && (
+                    <span className="tabular-nums">
+                      {t('grading.results.cardScore', {
+                        raw: scoreText(r, 'raw'),
+                        max: fmt(r.maxScore),
+                        scaled: scoreText(r, 'scaled'),
+                      })}
+                    </span>
+                  )}
+                  <Notes row={r} />
+                </button>
+              </div>
+            )}
+          />
+        </>
       )}
       {openId && (
         <PersonDialog sessionId={sessionId} userId={openId} onClose={() => setOpenId(null)} />

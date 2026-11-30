@@ -156,3 +156,86 @@ export async function setViewMode(page: Page, mode: 'Từng câu' | 'Cả đề'
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
 }
+
+const doc = (...paragraphs: string[]) => ({
+  type: 'doc',
+  content: paragraphs.map((text) => ({ type: 'paragraph', content: [{ type: 'text', text }] })),
+});
+
+/** Bộ đề 6 câu, hai Phần có tên và hướng dẫn, Phiên thi dùng chung hai Mã đề (mỗi Mã đề rút một nửa mỗi Phần nếu có). */
+export async function seedVariantSession(
+  examiner: Page,
+  p: string,
+  code: string,
+  candidateCode: string,
+  sessionOverrides: Record<string, unknown> = {},
+) {
+  const headers = { origin: ORIGIN };
+  const post = async (url: string, data: unknown) => {
+    const res = await examiner.request.post(url, { headers, data });
+    expect(res.ok(), await res.text()).toBe(true);
+    return res.json();
+  };
+  const topic = await post('/api/topics', { name: `Chủ đề từng câu ${p}` });
+  const ids: string[] = [];
+  for (let n = 1; n <= 6; n++) {
+    const q = await post('/api/questions', {
+      type: 'single_choice',
+      topicId: topic.id,
+      stem: doc(
+        `Câu hỏi số ${n}: trong các phát biểu sau về hàm số bậc ba trên tập số thực, phát biểu nào là đúng khi xét tính đơn điệu và cực trị của nó trên toàn bộ tập xác định?`,
+      ),
+      defaultPoints: 1,
+      tags: [],
+      payload: {
+        options: ['a', 'b', 'c', 'd'].map((id, i) => ({
+          id,
+          content: doc(`Phương án ${'ABCD'[i]} của câu ${n}`),
+        })),
+        key: ['b'],
+        shuffleOptions: false,
+      },
+    });
+    ids.push(q.id);
+  }
+  const exam = await post('/api/exams', { title: `Đề từng câu ${p}` });
+  const items = (from: number, to: number) =>
+    ids.slice(from, to).map((questionId) => ({ questionId, points: 1 }));
+  const saved = await examiner.request.put(`/api/exams/${exam.id}`, {
+    headers,
+    data: {
+      title: `Đề từng câu ${p}`,
+      instructions: doc('Thời gian làm bài ba mươi phút.', 'Không được dùng tài liệu.'),
+      version: exam.version,
+      sections: [
+        {
+          id: exam.sections[0].id,
+          title: 'Phần I. Trắc nghiệm',
+          instructions: doc('Hướng dẫn riêng của Phần một: chọn đáp án đúng nhất.'),
+          items: items(0, 4),
+        },
+        {
+          title: 'Phần II. Củng cố',
+          instructions: doc('Hướng dẫn riêng của Phần hai: đọc kỹ từng phương án.'),
+          items: items(4, 6),
+        },
+      ],
+    },
+  });
+  expect(saved.ok(), await saved.text()).toBe(true);
+  await post(`/api/exams/${exam.id}/publish`, { version: (await saved.json()).version });
+  const now = Date.now();
+  const session = await post('/api/sessions', {
+    examId: exam.id,
+    title: `Ca từng câu ${p}`,
+    opensAt: new Date(now - 10 * 60_000).toISOString(),
+    closesAt: new Date(now + 4 * 3_600_000).toISOString(),
+    durationMinutes: 30,
+    accessCode: code,
+    drawScope: 'shared',
+    variantCount: 2,
+    ...sessionOverrides,
+  });
+  await post(`/api/sessions/${session.id}/roster`, { codes: [candidateCode] });
+  return session.id as string;
+}

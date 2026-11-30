@@ -7,7 +7,7 @@ import type {
 } from '../../common/grading-sessions';
 import { escapeLike } from '../../common/sql-like';
 import { type Database, DB } from '../../db/db.module';
-import { sessionRoster, sessionSectionDraws, sessions } from './session.schema';
+import { sessionRoster, sessionSectionDraws, sessions, sessionVariants } from './session.schema';
 import { SessionVariantsService } from './session-variants.service';
 
 const toInfo = (
@@ -126,6 +126,19 @@ export class GradingSessionsService implements GradingSessions {
       ...member,
       variantLabel: byUser.get(member.userId)?.label ?? null,
     }));
+  }
+
+  async variantLabelOf(sessionId: string, userId: string) {
+    const variants = await this.db
+      .select({ id: sessionVariants.id, label: sessionVariants.label })
+      .from(sessionVariants)
+      .where(eq(sessionVariants.sessionId, sessionId));
+    if (variants.length < 2) return null;
+    const [member] = await this.db
+      .select({ variantId: sessionRoster.variantId })
+      .from(sessionRoster)
+      .where(and(eq(sessionRoster.sessionId, sessionId), eq(sessionRoster.userId, userId)));
+    return variants.find((variant) => variant.id === member?.variantId)?.label ?? null;
   }
 
   async isInRoster(sessionId: string, userId: string, executor: GradingSessionExecutor = this.db) {
