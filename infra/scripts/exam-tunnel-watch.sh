@@ -38,6 +38,29 @@ healthy() { # địa chỉ gốc
   [[ "$(curl -fsS -m 8 "$1/api/health" 2>/dev/null || true)" == *'"status":"ok"'* ]]
 }
 
+# Như `healthy` nhưng khi không đạt thì đặt WHY để ghi nhật ký (30/11/2026: hai lượt hỏng lẻ không tra lại được).
+WHY=""
+probe() { # địa chỉ gốc
+  local out stats body code lookup connect total error detail
+  out="$(curl -s -m 8 -w '\n%{http_code}|%{time_namelookup}|%{time_connect}|%{time_total}|%{errormsg}' "$1/api/health" 2>/dev/null || true)"
+  stats="${out##*$'\n'}"
+  body="${out%$'\n'*}"
+  IFS='|' read -r code lookup connect total error <<<"$stats"
+  [[ "$code" != 2?? || "$body" != *'"status":"ok"'* ]] || return 0
+  if [ -n "$error" ]; then
+    detail="$error"
+  else
+    detail="mã HTTP $code"
+    if [[ "$body" =~ error\ code:\ [0-9]+ ]]; then
+      detail="$detail (${BASH_REMATCH[0]})"
+    elif [[ "$code" == 2?? ]]; then
+      detail="$detail nhưng trả lời không ok"
+    fi
+  fi
+  WHY="$detail; tra tên ${lookup}s, nối ${connect}s, tổng ${total}s"
+  return 1
+}
+
 report() { # "" hoặc /fail, nội dung. Báo hỏng không bao giờ làm hỏng việc canh.
   local url
   url="$(setting HC_SITE_URL "")"
@@ -56,7 +79,7 @@ cmd_run() {
   cooldown="$(setting COOLDOWN_SECONDS 600)"
   mkdir -p "$STATE_DIR"
 
-  if healthy "$public"; then
+  if probe "$public"; then
     [ "$(count down)" -lt "$alert_after" ] || echo "Địa chỉ công khai đã trả ok trở lại sau $(count down) lượt hỏng."
     echo 0 >"$STATE_DIR/down"
     echo 0 >"$STATE_DIR/stuck"
@@ -71,7 +94,7 @@ cmd_run() {
   if healthy "$local_url"; then app="khỏe"; else app="không khỏe"; fi
   if [ "$app" = khỏe ] || [ "$ready" = 0 ]; then stuck=$(($(count stuck) + 1)); else stuck=0; fi
   echo "$stuck" >"$STATE_DIR/stuck"
-  echo "Địa chỉ công khai không trả ok (lượt $down). Ứng dụng trong máy: $app. Kết nối tunnel sẵn sàng: ${ready:-không hỏi được}."
+  echo "Địa chỉ công khai không trả ok (lượt $down): $WHY. Ứng dụng trong máy: $app. Kết nối tunnel sẵn sàng: ${ready:-không hỏi được}."
 
   if [ "$stuck" -ge "$restart_after" ]; then
     now="$(date +%s)"
@@ -90,7 +113,7 @@ cmd_run() {
   fi
 
   [ "$down" -lt "$alert_after" ] ||
-    report /fail "không trả ok $down lượt; ứng dụng trong máy $app; kết nối tunnel ${ready:-không rõ}"
+    report /fail "không trả ok $down lượt ($WHY); ứng dụng trong máy $app; kết nối tunnel ${ready:-không rõ}"
   return 0
 }
 

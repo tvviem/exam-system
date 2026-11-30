@@ -106,9 +106,9 @@ Mỗi phút bộ canh gọi địa chỉ công khai:
 | Hỏng 3 phút liền, **và** ứng dụng trong máy vẫn khỏe hoặc tunnel còn 0 kết nối | khởi động lại `cloudflared`; không lặp lại trong 10 phút |
 | `cloudflared` đã được dừng có chủ ý (`systemctl stop`) | không tự bật |
 
-**Đặt thư báo (healthchecks.io):** tạo một việc theo dõi tên `exam-site`, chép địa chỉ ping, rồi `sudo nano /etc/exam-tunnel-watch.conf` và thêm dòng `HC_SITE_URL=<địa chỉ ping>` (không cần khởi động lại). Chọn chu kỳ theo [khoi-phuc.md mục 3.3](./khoi-phuc.md).
+**Đặt thư báo (healthchecks.io):** tạo một việc theo dõi tên `exam-site`, chép địa chỉ ping, rồi `sudo nano /etc/exam-tunnel-watch.conf` và thêm dòng `HC_SITE_URL=<địa chỉ ping>` (không cần khởi động lại). Chu kỳ theo loại máy: xem [khoi-phuc.md mục 3.3](./khoi-phuc.md).
 
-Kiểm: `systemctl list-timers exam-tunnel-watch.timer`; nhật ký: `journalctl -u exam-tunnel-watch -n 20` (lượt thông suốt không ghi dòng nào của script). Tắt tạm khi bảo trì đường vào: `sudo systemctl stop exam-tunnel-watch.timer`; gỡ: `sudo bash infra/scripts/exam-tunnel-watch.sh uninstall`.
+Kiểm: `systemctl list-timers exam-tunnel-watch.timer`; nhật ký: `journalctl -u exam-tunnel-watch -n 20` (lượt thông suốt không ghi dòng nào của script; lượt hỏng ghi lý do: lỗi của curl như hết giờ tra tên, hoặc mã HTTP và mã lỗi của Cloudflare, kèm thời gian tra tên, nối và tổng; xem riêng: `journalctl -u exam-tunnel-watch --since yesterday | grep lượt`). Tắt tạm khi bảo trì đường vào: `sudo systemctl stop exam-tunnel-watch.timer`; gỡ: `sudo bash infra/scripts/exam-tunnel-watch.sh uninstall`.
 
 Nếu Cloudflare chặn: trong mục Security của tên miền, **tắt Bot Fight Mode và Under Attack Mode trong giờ thi** và không đặt giới hạn tần suất theo IP cho `/api/*` (hàng trăm người cùng một IP của trường dễ bị coi là bot).
 

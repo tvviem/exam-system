@@ -89,16 +89,16 @@ Sổ kết quả đầy đủ: `~/.local/state/exam-prod/backup-runs.jsonl` (m�
 | `exam-backup-nightly` | 1 ngày | 3 ngày | dump đạt, dãy WAL liền, archive khỏe, đã đẩy sang ổ chép **và** R2 | một trong các điều đó không đạt |
 | `exam-restore-test` | 35 ngày | 7 ngày | cả 4 bước thử khôi phục đạt | có bước lỗi |
 
-**Việc theo dõi thứ ba: `exam-site` (địa chỉ công khai, thêm 30/11/2026).** Do bộ canh ở [trien-khai.md mục 2](./trien-khai.md) gửi, địa chỉ đặt ở `/etc/exam-tunnel-watch.conf` (không phải `backup.env`). Đây là tín hiệu "còn sống" mà Q358 để dành cho máy chủ 24/7; nay bật sớm vì sự cố 30/11 chỉ được phát hiện sau 8 phút. Bộ canh báo `/fail` khi địa chỉ công khai hỏng 3 phút, còn healthchecks tự báo "im lặng" khi không nhận được gì (máy tắt hoặc mất mạng cả máy). Chọn chu kỳ để không báo giả mỗi lần tắt máy:
+**Việc theo dõi thứ ba: `exam-site` (địa chỉ công khai, thêm 30/11/2026).** Do bộ canh ở [trien-khai.md mục 2](./trien-khai.md) gửi, địa chỉ đặt ở `/etc/exam-tunnel-watch.conf` (không phải `backup.env`). Đây là tín hiệu "còn sống" mà Q358 để dành cho máy chủ 24/7; phần báo lỗi được bật sớm vì sự cố 30/11 chỉ được phát hiện sau 8 phút. Bộ canh báo `/fail` khi địa chỉ công khai hỏng 3 phút (có thư ngay, không phụ thuộc chu kỳ); healthchecks tự báo "im lặng" sau Period cộng Grace khi không nhận được gì (máy tắt hoặc mất mạng cả máy). **Đặt một lần theo loại máy, không đổi qua lại trước mỗi kỳ thi:**
 
-| Lúc nào | Period | Grace | Bắt được |
+| Máy | Period | Grace | Bắt được |
 |---|---|---|---|
-| Ngày thường (khuyên dùng) | 365 ngày | 1 giờ | đường hầm hoặc ứng dụng hỏng khi máy còn mạng (đúng ca 30/11); **không** kêu khi tắt máy |
-| Ngày thi: đổi trước 60 phút, thi xong đổi lại | 5 phút | 5 phút | thêm cả mất mạng cả máy, mất điện, máy ngủ |
+| Laptop (hiện nay) | 365 ngày | 1 giờ | đường hầm hoặc ứng dụng hỏng khi máy còn mạng (đúng ca 30/11); **không** kêu khi tắt máy. Máy tắt hoặc mất mạng cả máy thì **không có thư** (chấp nhận: trong giờ thi có người ngồi cạnh máy và người dự thi báo ngay) |
+| Máy chạy 24/7 | 2 phút | 3 phút | thêm cả mất điện, mất mạng, máy treo: có thư sau khoảng 5 phút |
 
 Hai kiểu thư báo: **lỗi** (script chạy và báo `/fail`, kèm lý do ngắn trong nội dung thư) và **im lặng** (quá hạn trễ không có tín hiệu: máy tắt lâu, hoặc script/timer hỏng). Nhận thư "im lặng" thì **mở WSL**, chạy `prod-backup-status`, xem timer có chạy không (`systemctl --user list-timers 'exam-backup-*'`), xem `journalctl --user -u exam-backup-nightly.service -n 50`.
 
-Khi chuyển sang máy chủ chạy 24/7 thì để việc `exam-site` luôn ở chu kỳ ngắn (Q358).
+Khi chuyển sang máy chủ chạy 24/7 thì đổi `exam-site` sang chu kỳ ngắn ở bảng trên (Q358).
 
 ### 3.4 Các lệnh chạy tay
 
