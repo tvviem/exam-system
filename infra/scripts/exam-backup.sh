@@ -214,7 +214,7 @@ hc_ping() {
 # conmon của chúng sống mãi) mà thừa hưởng fd 9 thì GIỮ KHÓA VĨNH VIỄN, mọi việc sao lưu sau đó bị "bỏ qua êm".
 # Vì vậy mọi lệnh khởi động container trong file này đều đóng fd 9 (9>&-).
 # Một việc nặng tại một thời điểm (Q353).
-# - quiet (push, release: chạy mỗi 1 đến 5 phút): không lấy được khóa thì bỏ qua êm, lần chạy kế tiếp sẽ lo.
+# - quiet (push: chạy mỗi phút): không lấy được khóa thì bỏ qua êm, lần chạy kế tiếp sẽ lo.
 # - các việc còn lại (bản đêm, bản nền, dump, thử khôi phục...): CHỜ khóa tối đa EXAM_LOCK_WAIT_SECONDS (mặc định 600 giây).
 #   Lý do: bản đêm hẹn 02:00 bị systemd gom vào đúng giây việc push mỗi phút đang giữ khóa, bỏ qua thì không có lần thử
 #   lại nên hai đêm liền không có bản đêm. Việc nhẹ giữ khóa chỉ vài giây nên chờ là đủ. Chờ quá hạn thì bỏ qua và GHI sổ.
@@ -808,26 +808,39 @@ archive_health() {
 }
 
 # ---------- Sau mỗi lần Công bố (Q360) ----------
+# Giờ Công bố mới nhất sau mốc đã xử lý (rỗng: không có gì mới).
+release_after_mark() { # file mốc
+  local last
+  last="$(cat "$1")"
+  case "$last" in *[!0-9:.+\ -]*) die "Mốc trong $1 hỏng: $last (xóa file để khởi tạo lại)." ;; esac
+  psql_scalar "SELECT max(at) FROM audit_logs WHERE action = 'session.released' AND at > '$last'::timestamptz" || {
+    run_log release fail "không hỏi được audit_logs"
+    return 1
+  }
+}
+
 # Timer chạy mỗi 5 phút, hỏi audit_logs có dòng `session.released` mới (ghi cùng giao dịch với việc Công bố, nên không
 # thể Công bố mà thiếu dòng này) thì chạy một bản dump loại `publish`. Nhiều lần Công bố dồn lại chỉ cần một bản.
 # Không sửa ứng dụng. Mốc đã xử lý nhớ trong $STATE_DIR/release-last; lần đầu chỉ ghi mốc, không dump ngược quá khứ.
 cmd_release_check() {
-  local file="$STATE_DIR/release-last" last latest
+  local file="$STATE_DIR/release-last" latest
   pod_exists 2>/dev/null && pg_running || return 0 # máy mới mở, pod chưa lên: lần sau
   report_flush || true # chèn bù các dòng chưa vào bảng backup_runs (cơ sở dữ liệu vừa lên, hoặc bảng vừa có)
-  take_lock release quiet
+  # Hỏi TRƯỚC khi lấy khóa: gần như mọi lần chạy không có gì mới nên không đụng khóa.
+  if [ -s "$file" ]; then
+    latest="$(release_after_mark "$file")" || return 1
+    [ -n "$latest" ] || return 0
+  fi
+  # Có việc phải làm thì CHỜ khóa: timer này và timer đẩy file hẹn cùng giây, bỏ lượt êm thì có thể thua mãi
+  # (30/11/2026: Công bố 10:00 đến 15:22 vẫn chưa có bản sao lưu). Chờ ngắn hơn chu kỳ 5 phút và giới hạn của service.
+  EXAM_LOCK_WAIT_SECONDS="${EXAM_LOCK_WAIT_SECONDS:-240}" take_lock release
   if [ ! -s "$file" ]; then
     mkdir -p "$STATE_DIR"
     psql_scalar "SELECT coalesce(max(at), now()) FROM audit_logs WHERE action = 'session.released'" >"$file"
     run_log release ok "khởi tạo mốc Công bố: $(cat "$file")"
     return 0
   fi
-  last="$(cat "$file")"
-  case "$last" in *[!0-9:.+\ -]*) die "Mốc trong $file hỏng: $last (xóa file để khởi tạo lại)." ;; esac
-  latest="$(psql_scalar "SELECT max(at) FROM audit_logs WHERE action = 'session.released' AND at > '$last'::timestamptz")" || {
-    run_log release fail "không hỏi được audit_logs"
-    return 1
-  }
+  latest="$(release_after_mark "$file")" || return 1 # hỏi lại: lúc chờ khóa có thể đã có lượt khác xử lý
   [ -n "$latest" ] || return 0
   say "Có Công bố mới (lúc $latest): sao lưu ngay."
   if make_dump publish; then
@@ -1641,6 +1654,62 @@ preflight_redis() {
   fi
 }
 
+# Các dòng của preflight về đường hầm Cloudflare (sự cố 30/11/2026); dùng `pf` của cmd_preflight.
+preflight_tunnel() {
+  local config ready_url protocol="" transport=UDP ready log run failed
+  config="${PREFLIGHT_TUNNEL_CONFIG:-/etc/cloudflared/config.yml}"
+  ready_url="${PREFLIGHT_TUNNEL_READY_URL:-http://127.0.0.1:20241/ready}"
+  if [ -r "$config" ]; then
+    protocol="$(sed -n 's/^protocol:[[:space:]]*\([a-z0-9]*\).*/\1/p' "$config" | head -n 1)"
+    case "$protocol" in
+      http2)
+        transport=TCP
+        pf ok "tunnel dùng giao thức http2 (TCP)"
+        ;;
+      '') pf warn "tunnel không đặt giao thức (tự chọn, thường là QUIC đi bằng UDP): nên đặt protocol: http2 trong $config (docs/ops/trien-khai.md mục 2)" ;;
+      *) pf warn "tunnel dùng giao thức $protocol (UDP, đã đứt giữa giờ thi ngày 30/11/2026): nên đặt protocol: http2 trong $config" ;;
+    esac
+  else
+    pf warn "không đọc được cấu hình tunnel $config"
+  fi
+
+  # Không dùng curl -f: khi mất hết kết nối, tunnel trả 503 kèm số 0.
+  ready="$(curl -sS -m 5 "$ready_url" 2>/dev/null | sed -n 's/.*"readyConnections":[[:space:]]*\([0-9]*\).*/\1/p' || true)"
+  case "$ready" in
+    '') pf warn "không hỏi được số kết nối của tunnel ($ready_url)" ;;
+    0) pf fail "tunnel còn 0/4 kết nối: người dự thi không vào được; sudo systemctl restart cloudflared" ;;
+    [123]) pf warn "tunnel chỉ có $ready/4 kết nối" ;;
+    *) pf ok "tunnel đủ $ready/4 kết nối" ;;
+  esac
+
+  # cloudflared tự kiểm mạng mỗi lần khởi động; chỉ xét lần gần nhất.
+  log="$(journalctl -u cloudflared -b --no-pager -o cat 2>/dev/null | grep -E 'precheck (component|complete)' || true)"
+  run="$(printf '%s\n' "$log" | sed -n 's/.*precheck complete.*run_id=\([^ ]*\).*/\1/p' | tail -n 1)"
+  if [ -z "$run" ]; then
+    pf info "không thấy kết quả tự kiểm của tunnel từ lúc bật máy (journalctl -u cloudflared)"
+  else
+    failed="$(printf '%s\n' "$log" | grep -F "run_id=$run " | grep -F 'status=fail' |
+      sed -n 's/.*component="\([A-Z]*\) Connectivity".*/\1/p' | sort -u | tr '\n' ' ' || true)"
+    if [[ "$failed" == *"$transport"* ]]; then
+      if [ "$transport" = UDP ]; then
+        pf fail "tự kiểm tunnel: UDP không thông mà tunnel đang đi bằng UDP"
+      else
+        pf warn "tự kiểm tunnel: TCP không thông, đường đang dùng không ổn định (kiểm mạng của máy)"
+      fi
+    elif [ -n "$failed" ]; then
+      pf info "tự kiểm tunnel: ${failed% } không thông (không ảnh hưởng khi dùng ${protocol:-giao thức khác})"
+    else
+      pf ok "tự kiểm gần nhất của tunnel đạt"
+    fi
+  fi
+
+  if [ "$(systemctl is-active exam-tunnel-watch.timer 2>/dev/null || true)" = active ]; then
+    pf ok "bộ canh tunnel đang bật"
+  else
+    pf warn "chưa bật bộ canh tunnel (tự khởi động lại và báo qua thư): sudo bash infra/scripts/exam-tunnel-watch.sh install"
+  fi
+}
+
 cmd_preflight() {
   local fails=0 warns=0 f hrs days n out health c pid gaps ready1 ready2 admins issues free rt_ok rt_at url local_ver pub
   pf() {
@@ -1690,6 +1759,8 @@ cmd_preflight() {
   else
     pf info "bỏ qua địa chỉ công khai (stage $EXAM_STAGE)"
   fi
+  # Chỉ pod thật đi qua tunnel; PREFLIGHT_TUNNEL=1 để thử trên pod khác.
+  if [ "${PREFLIGHT_TUNNEL:-$([ "$EXAM_STAGE" = prod ] && echo 1 || echo 0)}" = 1 ]; then preflight_tunnel; fi
   out="$(cmd_active_sessions 2>&1 || true)"
   pf info "${out:-không đọc được số Phiên thi}"
   admins="$(psql_scalar "SELECT count(*) FROM users WHERE is_admin AND status = 'active' AND removed_at IS NULL" 2>/dev/null || echo 0)"

@@ -42,6 +42,10 @@ Mỗi dòng ✓ là đạt, ⚠ là nên xem, ✗ là không đạt (lệnh tho�
 
 ## Trước 1 giờ
 
+- [ ] **Bật máy ít nhất 60 phút trước giờ thi và mở Ubuntu** (đừng trông vào việc tự mở). Mất điện hay Windows khởi động lại thì mở Ubuntu lại.
+- [ ] healthchecks.io: đổi việc `exam-site` sang **Period 5 phút, Grace 5 phút** ([khoi-phuc.md mục 3.3](./khoi-phuc.md)); kiểm thư báo vào được điện thoại.
+- [ ] **(máy)** Các dòng **tunnel** của `prod-preflight` là ✓ (giao thức `http2`, đủ 4 kết nối, bộ canh đang bật).
+- [ ] Có sẵn đường mạng dự phòng (điện thoại phát 4G) và biết cách chuyển máy sang đó.
 - [ ] `make -C infra prod-preflight` chạy lại: **máy kiểm đạt hết**.
 - [ ] **(máy)** `make -C infra prod-active-sessions` hiện đúng Phiên thi dự kiến (không thừa, không thiếu).
 - [ ] **(máy)** Địa chỉ công khai (https://exam.plotrackerbluni.site) trả ok và đúng bản đang chạy.
@@ -54,11 +58,29 @@ Mỗi dòng ✓ là đạt, ⚠ là nên xem, ✗ là không đạt (lệnh tho�
 
 - [ ] **Không** deploy, `prod-stop`, `prod-down`, `prod-scale`, `enable-archiving`, và **không** `wsl --shutdown` hay đóng nắp laptop.
 - [ ] Có người ngồi cạnh máy; laptop cắm sạc.
-- [ ] Màn hình **Theo dõi** của Người ra đề mở; nếu thấy "mất kết nối" hàng loạt, kiểm `prod-status` và địa chỉ công khai trước, đừng khởi động lại vội.
+- [ ] Màn hình **Theo dõi** của Người ra đề mở; nếu thấy "Mất kết nối" hàng loạt, làm theo mục **Mất kết nối giữa giờ thi** dưới đây, đừng khởi động lại máy.
 - [ ] Máy nặng bất thường: **đừng** chạy việc nặng (thử khôi phục, bản nền). Các việc đó tự hoãn khi có Phiên thi đang diễn ra.
+
+## Mất kết nối giữa giờ thi
+
+**1. Báo ngay cho phòng thi:** "Giữ nguyên trang, **không tải lại, không đóng trình duyệt**, cứ làm bài tiếp. Câu trả lời còn giữ trên máy và tự gửi khi có mạng lại. Chưa bấm Nộp bài được thì đợi." (Màn làm bài hiện "Mất kết nối (N câu chưa lưu)".)
+
+**2. Người vận hành tìm chỗ hỏng** (trên máy chủ):
+
+| Lệnh | Kết quả | Nghĩa là | Làm gì |
+|---|---|---|---|
+| `curl -s http://127.0.0.1:8180/api/health` | không trả `ok` | ứng dụng hỏng | `make -C infra prod-status`, `prod-logs C=api` |
+| `curl -s http://127.0.0.1:20241/ready` | `readyConnections` là 0 hoặc không trả lời | đường hầm đứt | `sudo systemctl restart cloudflared` (bộ canh tự làm sau 3 phút) |
+| `curl -s https://exam.plotrackerbluni.site/api/health` | không trả `ok` dù hai lệnh trên đạt | mạng của máy, DNS hoặc Cloudflare | kiểm mạng; chuyển sang 4G dự phòng rồi khởi động lại `cloudflared` |
+| (cả ba đạt) | máy chủ ổn | mạng của phòng thi | cho đổi sang Wi-Fi khác hoặc 4G |
+
+**3. Khi trang thông lại,** Người ra đề mở **Theo dõi**, đợi mọi người hết "Mất kết nối", rồi quyết **Cộng giờ cả phòng…** (ghi lý do) nếu thời gian làm bài bị ảnh hưởng. Cộng **trước khi hết hạn nộp**: chỉ cộng được cho Lượt còn đang làm. Câu làm lúc mất mạng chỉ được nhận nếu gửi lên trước hạn nộp (cộng 30 giây ân hạn).
+
+**4. Sau giờ thi:** kiểm số bài đã nộp và số câu đã trả lời; ghi lại giờ bắt đầu, giờ thông lại, nhật ký `journalctl -u cloudflared -u exam-tunnel-watch`.
 
 ## Sau thi
 
+- [ ] healthchecks.io: đổi việc `exam-site` về **Period 365 ngày** (để tắt máy không bị báo).
 - [ ] Người ra đề **Công bố** kết quả: kiểm trong vòng 10 phút có bản **sau Công bố** mới (`prod-backup-status`, dòng "Bản sau Công bố").
 - [ ] Mở màn hình **Sao lưu dữ liệu**: không có dải đỏ, bản đêm còn mới.
 - [ ] Nếu đã bật hai bản api: `make -C infra prod-scale N=1` khi hết Phiên thi.
@@ -76,4 +98,5 @@ Mỗi dòng ✓ là đạt, ⚠ là nên xem, ✗ là không đạt (lệnh tho�
 | ✗ chỉ 1 Quản trị viên | tạo người thứ hai trước khi mở Phiên thi |
 | ✗ thư chờ gửi quá 48 giờ, hoặc chưa cấu hình gửi thư mà đã có thư bị bỏ qua | xem [gui-thu.md](./gui-thu.md) mục 6 và 8 |
 | ✗ conmon CHẾT | khôi phục theo [trien-khai.md](./trien-khai.md) mục "Lỗi thường gặp" (dòng 502 và `Stopping`), lúc không có Phiên thi |
+| ✗ tunnel còn 0/4 kết nối hoặc UDP không thông | `sudo systemctl restart cloudflared`; kiểm `protocol: http2` ([trien-khai.md](./trien-khai.md) mục 2) |
 | ✗ địa chỉ công khai không trả ok | kiểm Cloudflare tunnel ([trien-khai.md](./trien-khai.md) mục 2); hệ thống trong máy vẫn chạy |

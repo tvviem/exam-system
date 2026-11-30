@@ -51,8 +51,12 @@ jobs:
           CONTAINER_RUNTIME: docker
         run: bash infra/containers/test-nginx-xff.sh
 
-      - name: Preflight Redis memory check
-        run: bash infra/scripts/test-preflight-redis.sh
+      - name: Operations scripts (backup after release, tunnel watch, pre-exam checks)
+        run: |
+          bash infra/scripts/test-preflight-redis.sh
+          bash infra/scripts/test-preflight-tunnel.sh
+          bash infra/scripts/test-release-check.sh
+          bash infra/scripts/test-tunnel-watch.sh
 
   integration:
     name: Integration · e2e · migration drift

@@ -1,0 +1,168 @@
+#!/usr/bin/env bash
+# Canh đường vào công khai của prod (docs/ops/trien-khai.md, mục "Canh đường vào công khai"). Chạy mỗi phút bằng root.
+#
+#   exam-tunnel-watch.sh run         Một lượt canh: gọi địa chỉ công khai, báo healthchecks, khởi động lại tunnel nếu kẹt
+#   exam-tunnel-watch.sh install     Cài (hoặc cập nhật) vào /usr/local/sbin cùng timer systemd rồi bật; giữ cấu hình đã có
+#   exam-tunnel-watch.sh uninstall   Tắt timer và gỡ; giữ file cấu hình
+#
+# Sinh ra sau sự cố 30/11/2026: cả 4 kết nối tunnel đứt giữa giờ thi, cloudflared không tự nối lại và không ai được báo.
+#   - Địa chỉ công khai trả ok: báo "còn sống" cho healthchecks (nếu đã đặt HC_SITE_URL).
+#   - Hỏng ALERT_AFTER lượt liền: báo /fail (healthchecks gửi thư).
+#   - Hỏng RESTART_AFTER lượt liền VÀ lỗi nằm ở đường hầm (ứng dụng trong máy vẫn khỏe, hoặc tunnel không còn kết nối
+#     nào): khởi động lại cloudflared, cách nhau ít nhất COOLDOWN_SECONDS. Dịch vụ đã được dừng có chủ ý thì không bật.
+#
+# Chạy bằng root nên timer dùng BẢN CHÉP ở /usr/local/sbin (chỉ root sửa được), không trỏ vào cây mã nguồn; sửa script
+# trong repo xong phải chạy lại `install`. File cấu hình chỉ được ĐỌC từng dòng TÊN=giá trị, không được thực thi.
+set -uo pipefail
+
+ROOT="${TUNNEL_WATCH_ROOT:-}" # chỉ dùng khi thử: cài vào thư mục giả
+CONF="${TUNNEL_WATCH_CONF:-$ROOT/etc/exam-tunnel-watch.conf}"
+STATE_DIR="${TUNNEL_WATCH_STATE:-${STATE_DIRECTORY:-/var/lib/exam-tunnel-watch}}"
+BIN="/usr/local/sbin/exam-tunnel-watch"
+UNIT="exam-tunnel-watch"
+
+setting() { # tên, mặc định
+  local value=""
+  [ ! -r "$CONF" ] || value="$(sed -n "s/^$1=//p" "$CONF" | tail -n 1 | tr -d '\r')"
+  printf '%s' "${value:-$2}"
+}
+
+count() { # tên file đếm -> số hiện tại
+  local n
+  n="$(cat "$STATE_DIR/$1" 2>/dev/null || true)"
+  [[ "$n" =~ ^[0-9]+$ ]] || n=0
+  printf '%s' "$n"
+}
+
+healthy() { # địa chỉ gốc
+  [[ "$(curl -fsS -m 8 "$1/api/health" 2>/dev/null || true)" == *'"status":"ok"'* ]]
+}
+
+report() { # "" hoặc /fail, nội dung. Báo hỏng không bao giờ làm hỏng việc canh.
+  local url
+  url="$(setting HC_SITE_URL "")"
+  [ -n "$url" ] || return 0
+  curl -fsS -m 10 --retry 2 --retry-delay 2 -o /dev/null --data-raw "$2" "$url$1" 2>/dev/null || true
+}
+
+cmd_run() {
+  local public local_url ready_url service restart_after alert_after cooldown down stuck ready app state now last
+  public="$(setting PUBLIC_URL https://exam.plotrackerbluni.site)"
+  local_url="$(setting LOCAL_URL http://127.0.0.1:8180)"
+  ready_url="$(setting READY_URL http://127.0.0.1:20241/ready)"
+  service="$(setting SERVICE cloudflared)"
+  restart_after="$(setting RESTART_AFTER 3)"
+  alert_after="$(setting ALERT_AFTER 3)"
+  cooldown="$(setting COOLDOWN_SECONDS 600)"
+  mkdir -p "$STATE_DIR"
+
+  if healthy "$public"; then
+    [ "$(count down)" -lt "$alert_after" ] || echo "Địa chỉ công khai đã trả ok trở lại sau $(count down) lượt hỏng."
+    echo 0 >"$STATE_DIR/down"
+    echo 0 >"$STATE_DIR/stuck"
+    report "" "ok"
+    return 0
+  fi
+
+  down=$(($(count down) + 1))
+  echo "$down" >"$STATE_DIR/down"
+  # curl không dùng -f: tunnel trả 503 kèm số kết nối 0 khi mất hết kết nối.
+  ready="$(curl -sS -m 5 "$ready_url" 2>/dev/null | sed -n 's/.*"readyConnections":[[:space:]]*\([0-9]*\).*/\1/p')"
+  if healthy "$local_url"; then app="khỏe"; else app="không khỏe"; fi
+  if [ "$app" = khỏe ] || [ "$ready" = 0 ]; then stuck=$(($(count stuck) + 1)); else stuck=0; fi
+  echo "$stuck" >"$STATE_DIR/stuck"
+  echo "Địa chỉ công khai không trả ok (lượt $down). Ứng dụng trong máy: $app. Kết nối tunnel sẵn sàng: ${ready:-không hỏi được}."
+
+  if [ "$stuck" -ge "$restart_after" ]; then
+    now="$(date +%s)"
+    last="$(count last-restart)"
+    if [ $((now - last)) -ge "$cooldown" ]; then
+      state="$(systemctl is-active "$service" 2>/dev/null || true)"
+      if [ "$state" = inactive ]; then
+        echo "Dịch vụ $service đang được dừng có chủ ý: không tự bật."
+      else
+        echo "Khởi động lại $service."
+        echo "$now" >"$STATE_DIR/last-restart"
+        echo 0 >"$STATE_DIR/stuck"
+        systemctl restart "$service" || echo "Khởi động lại $service không được."
+      fi
+    fi
+  fi
+
+  [ "$down" -lt "$alert_after" ] ||
+    report /fail "không trả ok $down lượt; ứng dụng trong máy $app; kết nối tunnel ${ready:-không rõ}"
+  return 0
+}
+
+require_root() {
+  [ -n "$ROOT" ] || [ "$(id -u)" = 0 ] || {
+    echo "Cần quyền root: sudo bash $0 $1" >&2
+    exit 1
+  }
+}
+
+cmd_install() {
+  require_root install
+  local units="$ROOT/etc/systemd/system"
+  mkdir -p "$ROOT/usr/local/sbin" "$units"
+  install -m 755 "$(readlink -f "${BASH_SOURCE[0]}")" "$ROOT$BIN"
+  if [ ! -e "$CONF" ]; then
+    (umask 077 && cat >"$CONF" <<'CONF'
+# Cấu hình canh đường vào công khai. Mỗi dòng TÊN=giá trị, không dấu nháy. Bỏ dấu # để đổi mặc định.
+# Địa chỉ ping của việc theo dõi trên healthchecks.io (để trống thì chỉ tự phục hồi, không ai được báo):
+#HC_SITE_URL=
+#PUBLIC_URL=https://exam.plotrackerbluni.site
+#LOCAL_URL=http://127.0.0.1:8180
+#READY_URL=http://127.0.0.1:20241/ready
+#SERVICE=cloudflared
+#ALERT_AFTER=3
+#RESTART_AFTER=3
+#COOLDOWN_SECONDS=600
+CONF
+    )
+  fi
+  cat >"$units/$UNIT.service" <<SERVICE
+[Unit]
+Description=exam-system: canh đường vào công khai và tunnel
+
+[Service]
+Type=oneshot
+ExecStart=$BIN run
+StateDirectory=$UNIT
+TimeoutStartSec=120
+SERVICE
+  cat >"$units/$UNIT.timer" <<TIMER
+[Unit]
+Description=exam-system: canh đường vào công khai mỗi phút
+
+[Timer]
+OnBootSec=2min
+OnCalendar=minutely
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target
+TIMER
+  systemctl daemon-reload
+  systemctl enable --now "$UNIT.timer"
+  echo "Đã cài $BIN và bật $UNIT.timer. Cấu hình: $CONF (đặt HC_SITE_URL để được báo qua thư)."
+  echo "Xem nhật ký: journalctl -u $UNIT -n 20"
+}
+
+cmd_uninstall() {
+  require_root uninstall
+  systemctl disable --now "$UNIT.timer" || true
+  rm -f "$ROOT$BIN" "$ROOT/etc/systemd/system/$UNIT.service" "$ROOT/etc/systemd/system/$UNIT.timer"
+  systemctl daemon-reload
+  echo "Đã gỡ. File cấu hình $CONF được giữ lại."
+}
+
+case "${1:-}" in
+  run) cmd_run ;;
+  install) cmd_install ;;
+  uninstall) cmd_uninstall ;;
+  *)
+    sed -n '2,6p' "$0" | sed 's/^# \{0,1\}//' >&2
+    exit 2
+    ;;
+esac

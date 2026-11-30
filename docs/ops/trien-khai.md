@@ -68,7 +68,11 @@ sudo cp /etc/cloudflared/config.yml /etc/cloudflared/config.yml.bak     # để 
 sudo nano /etc/cloudflared/config.yml
 ```
 
-Thêm quy tắc **trước** dòng `- service: http_status:404`:
+Thêm dòng `protocol: http2` ở **cấp ngoài cùng** của file (cùng cấp với `tunnel:`), và quy tắc dưới đây **trước** dòng `- service: http_status:404`:
+
+```yaml
+protocol: http2
+```
 
 ```yaml
   - hostname: exam.plotrackerbluni.site
@@ -84,6 +88,27 @@ curl -s https://exam.plotrackerbluni.site/api/health
 ```
 
 Quay lui nếu lỗi: `sudo cp /etc/cloudflared/config.yml.bak /etc/cloudflared/config.yml && sudo systemctl restart cloudflared`.
+
+**Vì sao đặt `protocol: http2`.** Mặc định cloudflared nối bằng QUIC (đi bằng UDP). Ngày 30/11/2026 cả 4 kết nối QUIC đứt cùng lúc giữa giờ thi, cloudflared không tự chuyển sang TCP và trang không vào được khoảng 10 phút trong khi hệ thống trong máy vẫn khỏe. `http2` đi bằng TCP. Giữ dòng này; đổi lại chỉ khi mạng của máy đã đổi và tự kiểm của cloudflared (`journalctl -u cloudflared -b | grep precheck`) báo UDP đạt ổn định. Trang demo dùng chung tunnel nên cũng đi theo cấu hình này.
+
+**Bước 4b: bật bộ canh đường vào công khai** (một lần; sau khi sửa script trong repo thì chạy lại):
+
+```bash
+sudo bash infra/scripts/exam-tunnel-watch.sh install
+```
+
+Mỗi phút bộ canh gọi địa chỉ công khai:
+
+| Tình huống | Bộ canh làm gì |
+|---|---|
+| Trả ok | báo "còn sống" cho healthchecks (nếu đã đặt địa chỉ) |
+| Hỏng 3 phút liền | báo lỗi cho healthchecks, healthchecks gửi thư |
+| Hỏng 3 phút liền, **và** ứng dụng trong máy vẫn khỏe hoặc tunnel còn 0 kết nối | khởi động lại `cloudflared`; không lặp lại trong 10 phút |
+| `cloudflared` đã được dừng có chủ ý (`systemctl stop`) | không tự bật |
+
+**Đặt thư báo (healthchecks.io):** tạo một việc theo dõi tên `exam-site`, chép địa chỉ ping, rồi `sudo nano /etc/exam-tunnel-watch.conf` và thêm dòng `HC_SITE_URL=<địa chỉ ping>` (không cần khởi động lại). Chọn chu kỳ theo [khoi-phuc.md mục 3.3](./khoi-phuc.md).
+
+Kiểm: `systemctl list-timers exam-tunnel-watch.timer`; nhật ký: `journalctl -u exam-tunnel-watch -n 20` (lượt thông suốt không ghi dòng nào của script). Tắt tạm khi bảo trì đường vào: `sudo systemctl stop exam-tunnel-watch.timer`; gỡ: `sudo bash infra/scripts/exam-tunnel-watch.sh uninstall`.
 
 Nếu Cloudflare chặn: trong mục Security của tên miền, **tắt Bot Fight Mode và Under Attack Mode trong giờ thi** và không đặt giới hạn tần suất theo IP cho `/api/*` (hàng trăm người cùng một IP của trường dễ bị coi là bot).
 
@@ -330,6 +355,7 @@ Thử quy trình deploy đủ bước (không đụng dữ liệu thật): `EXAM
 | Workflow báo "Commit … không nằm trong nhánh main" | Chỉ deploy được commit của `main`; dán mã đúng hoặc để trống ô mã |
 | "Không sao lưu được trước deploy nên dừng" | Hệ thống đang chạy chưa bị đụng. Kiểm chỗ đĩa (`df -h ~`, `du -sh ~/exam-prod-backups`) và `make -C infra prod-status`; xử lý xong thì bấm lại. Khẩn cấp thì điền lý do ép |
 | Summary ⚠️ "Địa chỉ công khai chưa trả lời" | Hệ thống trong máy chạy tốt; lỗi nằm ở đường ra ngoài: kiểm tunnel (`systemctl status cloudflared`, `/etc/cloudflared/config.yml` có host `exam.…`), rồi `curl -fsS https://<tên miền>/api/health` |
+| Trang công khai không vào được (mã 530 hoặc 1033) trong khi `curl -s http://127.0.0.1:8180/api/health` vẫn ok | Đường hầm đứt. Xem số kết nối: `curl -s http://127.0.0.1:20241/ready`; nhật ký: `journalctl -u cloudflared -n 50`. Khởi động lại: `sudo systemctl restart cloudflared` (bộ canh ở mục 2 tự làm sau 3 phút). Vẫn lỗi: kiểm mạng của máy, dòng `protocol: http2` trong `/etc/cloudflared/config.yml`, đổi sang đường mạng khác (dây mạng hoặc 4G) rồi khởi động lại |
 | Summary 🛑 "Lùi … cũng lỗi" | `make -C infra prod-status`, `prod-logs C=api`, `C=postgres`. Thường do PostgreSQL hoặc Redis chết: `podman pod restart prod-exam`. Dữ liệu còn nguyên; bản sao lưu trước deploy nằm ở `~/exam-prod-backups` |
 | Trang trả 502, `prod-status` thấy container ở trạng thái `Stopping` (hoặc `podman rm` báo `container state improper`) | Container mất người giám sát (`conmon` chết). Khôi phục: `podman rm -f -t 5 prod-exam-api prod-exam-worker prod-exam-web` (không đụng PostgreSQL, Redis và volume), rồi `make -C infra prod-up TAG=<bản tốt>` (tag đang chạy xem ở `cat ~/.local/state/exam-prod/tag`). Nguyên nhân đã sửa ở PR 6b.1 (runner GitHub giết `conmon`), xem `docs/plan/slice-6.md` |
 | `prod-backup-status` ghi CHƯA/LỖI, hoặc nhận thư "im lặng" từ healthchecks | Xem [khoi-phuc.md mục 3](./khoi-phuc.md): timer có chạy không (`systemctl --user list-timers 'exam-backup-*'`), `journalctl --user -u exam-backup-nightly.service -n 50`, sổ `backup-runs.jsonl` |
