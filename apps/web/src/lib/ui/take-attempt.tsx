@@ -16,7 +16,6 @@ import {
   type LucideIcon,
   Timer,
   TriangleAlert,
-  Type,
 } from 'lucide-react';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -56,10 +55,11 @@ import { BusyNotice, Button, buttonClass, Dialog, ErrorMessage, PrimaryButton, S
 import { MediaSourceContext } from './illustration-image';
 import { preloadFormulas } from './math-view';
 import { RichTextView } from './rich-text-view';
-import { TakePrefsDialog } from './take-prefs';
+import { TakePrefsDialog, ViewSwitch } from './take-prefs';
 import { TakeQuestion } from './take-question';
 import { StopScreen } from './take-screens';
 import { ThemeSwitcher } from './theme-switcher';
+import { Tooltip } from './tooltip';
 
 // Màn làm bài (Q240–Q244). Câu trả lời nằm ở trạng thái cục bộ, được lưu lên server qua hàng đợi (use-saver);
 // đồng hồ chỉ hiển thị giờ server tính (use-countdown).
@@ -416,7 +416,7 @@ function AttemptScreen({
 }) {
   const { t } = useTranslation();
   const items = useMemo(() => content.sections.flatMap((section) => section.items), [content]);
-  const { prefs, update: updatePrefs, mode } = usePrefs();
+  const { prefs, update: updatePrefs, mode, wide } = usePrefs();
   const [current, setCurrent] = useState(0);
   const [gridOpen, setGridOpen] = useState(false);
   // Bộ lọc của bảng chọn câu (Q281): chỉ hiện câu chưa làm, làm dở hay đánh dấu để rà soát nhanh trước khi nộp.
@@ -490,6 +490,23 @@ function AttemptScreen({
     // Chế độ "Từng câu": hiệu ứng bên dưới cuộn tới đầu câu hỏi mới ngay sau khi đổi câu.
   };
 
+  /** Đổi cách xem hay cỡ chữ. Đổi giữa "Cả đề" và "Từng câu" thì giữ đúng câu đang xem (architecture.md mục 7). */
+  const scrollBackTo = useRef<string | null>(null);
+  const changePrefs = (change: Parameters<typeof updatePrefs>[0]) => {
+    if (change.viewMode && change.viewMode !== mode) {
+      if (mode === 'all') setCurrent(topVisibleIndex());
+      // Câu đầu thì để nguyên đầu trang, còn thấy hướng dẫn làm bài
+      else scrollBackTo.current = current > 0 ? (items[current]?.itemId ?? null) : null;
+    }
+    updatePrefs(change);
+  };
+  useEffect(() => {
+    if (mode !== 'all' || !scrollBackTo.current) return;
+    const target = scrollBackTo.current;
+    scrollBackTo.current = null;
+    document.getElementById(`item-${target}`)?.scrollIntoView({ block: 'start' });
+  }, [mode]);
+
   // Chế độ "Từng câu": mỗi lần đổi câu (Câu tiếp, Câu trước, nhảy từ bảng câu) cuộn ngay tới đầu câu hỏi, sát dưới thanh đầu
   // (đầu khối Phần nếu vừa sang Phần mới), và đưa con trỏ về tiêu đề "Câu n" cho trình đọc màn hình. Không cuộn lúc mở màn hình.
   const firstRender = useRef(true);
@@ -554,15 +571,21 @@ function AttemptScreen({
             </span>
           )}
           <div className="ml-auto flex items-center gap-1">
-            <button
-              type="button"
-              aria-haspopup="dialog"
-              aria-label={t('take.prefs.open')}
-              onClick={() => setPrefsOpen(true)}
-              className="inline-flex size-12 cursor-pointer items-center justify-center rounded-lg text-fg-muted hover:bg-primary-soft hover:text-fg"
-            >
-              <Type aria-hidden className="size-5" />
-            </button>
+            {wide && <ViewSwitch mode={mode} onChange={(viewMode) => changePrefs({ viewMode })} />}
+            <Tooltip text={t('take.prefs.hint')}>
+              {(describedBy) => (
+                <button
+                  type="button"
+                  aria-haspopup="dialog"
+                  aria-label={t('take.prefs.open')}
+                  aria-describedby={describedBy}
+                  onClick={() => setPrefsOpen(true)}
+                  className="inline-flex size-12 cursor-pointer items-center justify-center rounded-lg text-base font-semibold text-fg-muted hover:bg-primary-soft hover:text-fg"
+                >
+                  Aa
+                </button>
+              )}
+            </Tooltip>
             <Button variant="primary" onClick={onFinish ?? (() => setSubmitOpen(true))}>
               {finishLabel ?? t('take.submit')}
             </Button>
@@ -900,7 +923,7 @@ function AttemptScreen({
         onClose={() => setPrefsOpen(false)}
         prefs={prefs}
         mode={mode}
-        onChange={updatePrefs}
+        onChange={changePrefs}
       >
         <ThemeSwitcher />
       </TakePrefsDialog>

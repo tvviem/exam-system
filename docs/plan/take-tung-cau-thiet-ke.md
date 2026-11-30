@@ -11,7 +11,7 @@
 1. **Thanh đầu (dính):** giờ, trạng thái lưu, chip **"Đề N"** (chỉ khi Phiên thi có từ hai Mã đề; tên truy cập "Mã đề của bạn: Đề N"), Aa, Nộp bài. Bỏ băng Mã đề trên đầu đề.
 2. **Thanh dưới (dính):** nút bảng câu ghi **"Câu 2/6"** (dòng 1) và "Đã làm 1/6 câu" (dòng 2) kèm ‹ ›; tên truy cập vẫn nêu đủ tiến độ và số câu còn lại. Chế độ Cả đề giữ hai dòng cũ.
 3. **Trên thẻ câu hỏi chỉ còn một dòng:** tên Phần và nút **ⓘ Hướng dẫn**. Hộp "Hướng dẫn làm bài" gồm hướng dẫn chung và hướng dẫn của Phần đang làm. Hướng dẫn của Phần hiện sẵn dưới dòng đó **chỉ ở câu đầu tiên của Phần**.
-4. **Bỏ hàng chuyển chế độ;** chuyển trong bảng Aa, mục **"Cách xem đề"**. Chế độ Cả đề giữ hướng dẫn ở đầu trang (và nay hiện cả hướng dẫn của từng Phần, trước đây bị bỏ sót).
+4. **Bỏ hàng chuyển chế độ;** chuyển trong bảng Aa, mục **"Cách xem đề"**. Chế độ Cả đề giữ hướng dẫn ở đầu trang (và nay hiện cả hướng dẫn của từng Phần, trước đây bị bỏ sót). *Cập nhật 1/12/2026 (Q567, [ui-design.md](../ui-design.md) 4.1): màn rộng từ 900 px có lại nút gạt, đặt **trong thanh đầu** nên không tốn chỗ của câu hỏi; điện thoại giữ như trên.*
 5. **Cuộn:** Câu tiếp, Câu trước hay nhảy từ bảng câu thì trang cuộn ngay (không hiệu ứng) tới đầu thẻ câu hỏi, sát dưới thanh đầu (`scroll-margin-top` bằng chiều cao thanh đầu); tới đầu khối Phần nếu vừa sang Phần có tên hoặc hướng dẫn. Con trỏ về tiêu đề "Câu n" (`tabindex="-1"`) cho trình đọc màn hình. Chọn đáp án không làm trang nhảy.
 
 Kết quả đo: ở 412×915 thẻ câu hỏi hiện trọn cả bốn phương án ngay dưới thanh đầu sau mỗi lần chuyển câu.

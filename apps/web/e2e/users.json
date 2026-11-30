@@ -2264,5 +2264,39 @@
     "isAdmin": false,
     "mustChangePassword": false,
     "roleTags": ["candidate"]
+  },
+  {
+    "username": "e2e-xcd-gv-desktop",
+    "fullName": "Giảng viên Cách xem đề desktop",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["examiner"]
+  },
+  {
+    "username": "e2e-xcd-sv-desktop",
+    "fullName": "Sinh viên Cách xem đề desktop",
+    "code": "XCD-D-001",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["candidate"]
+  },
+  {
+    "username": "e2e-xcd-gv-mobile",
+    "fullName": "Giảng viên Cách xem đề mobile",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["examiner"]
+  },
+  {
+    "username": "e2e-xcd-sv-mobile",
+    "fullName": "Sinh viên Cách xem đề mobile",
+    "code": "XCD-M-001",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["candidate"]
   }
 ]

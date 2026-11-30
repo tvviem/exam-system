@@ -3,6 +3,35 @@ import { useTranslation } from 'react-i18next';
 import { FONT_SCALES, type Prefs } from '../take/prefs';
 import { Dialog } from '.';
 
+/** Nút gạt "Từng câu | Cả đề" ở thanh đầu màn rộng; điện thoại đổi trong bảng "Hiển thị" để câu hỏi còn chỗ (Q567). */
+export function ViewSwitch({
+  mode,
+  onChange,
+}: {
+  mode: 'one' | 'all';
+  onChange: (mode: 'one' | 'all') => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <fieldset className="mr-1 inline-flex shrink-0 rounded-lg border border-border">
+      <legend className="sr-only">{t('take.mode.label')}</legend>
+      {(['one', 'all'] as const).map((value) => (
+        <button
+          key={value}
+          type="button"
+          aria-pressed={mode === value}
+          onClick={() => onChange(value)}
+          className={`min-h-12 cursor-pointer whitespace-nowrap rounded-md px-3 text-sm font-medium ${
+            mode === value ? 'bg-primary-soft text-on-primary-soft' : 'text-fg-muted hover:text-fg'
+          }`}
+        >
+          {t(`take.mode.${value}`)}
+        </button>
+      ))}
+    </fieldset>
+  );
+}
+
 /** Bảng "Hiển thị" (nút Aa): cỡ chữ, kiểu chữ, giao diện sáng/tối. Chỉ đổi cách hiện, không đổi nội dung đề. */
 export function TakePrefsDialog({
   open,
