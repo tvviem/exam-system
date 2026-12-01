@@ -1,5 +1,6 @@
 import type { QuestionType } from '@exam/shared';
 import type { ContentItem, ExamContentData } from '../../common/exam-content';
+import { SCHOOL } from '../../common/school';
 import type { PaperHeading, PaperSpec } from './paper-document';
 import { plainText } from './rich-text';
 
@@ -20,7 +21,6 @@ export interface PaperRequest {
   blocks?: PaperSpec['blocks'];
 }
 
-const SCHOOL = 'Trường Đại học Bạc Liêu';
 const DEFAULT_TITLE = 'THI KẾT THÚC HỌC PHẦN';
 const DEFAULT_EXAM_CODE = 'đề chuẩn';
 const TIME_ZONE = 'Asia/Ho_Chi_Minh';

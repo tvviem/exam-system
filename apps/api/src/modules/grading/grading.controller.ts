@@ -2,6 +2,7 @@ import {
   blindGradingSchema,
   penaltySchema,
   releaseSchema,
+  resultSheetsRequestSchema,
   reviewAfterReleaseSchema,
   saveGradeSchema,
 } from '@exam/shared';
@@ -25,6 +26,7 @@ import { DelegationService } from './delegation.service';
 import { ManualGradingService } from './manual-grading.service';
 import { PenaltiesService } from './penalties.service';
 import { ReleaseService } from './release.service';
+import { ResultSheetsService } from './result-sheets.service';
 import { ResultsService } from './results.service';
 import { ResultsExportService, XLSX_CONTENT_TYPE } from './results-export.service';
 
@@ -41,6 +43,7 @@ export class GradingController {
     private readonly delegation: DelegationService,
     private readonly releases: ReleaseService,
     private readonly exporter: ResultsExportService,
+    private readonly sheets: ResultSheetsService,
   ) {}
 
   @Get('grading/delegated-sessions')
@@ -156,6 +159,25 @@ export class GradingController {
       sessionId,
       reviewAfterReleaseSchema.parse(body ?? {}).reviewAfterRelease,
     );
+  }
+
+  @Post('sessions/:sessionId/results/sheets')
+  @HttpCode(200)
+  async exportSheets(
+    @Param('sessionId', uuid()) sessionId: string,
+    @Body() body: unknown,
+    @CurrentActor() actor: Actor,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    const { file, filename, contentType } = await this.sheets.export(
+      actor,
+      sessionId,
+      resultSheetsRequestSchema.parse(body ?? {}),
+    );
+    reply
+      .header('content-type', contentType)
+      .header('content-disposition', `attachment; filename="${filename}"`);
+    return file;
   }
 
   @Get('sessions/:sessionId/results.xlsx')

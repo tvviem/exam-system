@@ -176,7 +176,7 @@ export interface ExportedPaper {
 }
 
 /** Gửi một yêu cầu xuất tệp; trả tệp và cảnh báo, lỗi thì ném `ApiError` như `apiFetch`. */
-async function postForFile(
+export async function postForFile(
   url: string,
   body: unknown,
   fallbackName: string,

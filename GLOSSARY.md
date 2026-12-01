@@ -366,6 +366,14 @@ _Avoid_: sửa đề, cập nhật đáp án
 Hành động của Người ra đề cho phép Người dự thi xem Kết quả. Người dự thi thấy điểm từng câu và biết câu nào chưa đúng hoàn toàn, nhưng không bao giờ thấy Đáp án đúng, cũng không biết Phương án hay Mệnh đề nào sai.
 _Avoid_: xuất điểm
 
+**Phiếu kết quả** (`ResultSheet`):
+Tệp cho một Người dự thi gồm điểm và, với từng câu của Lượt được tính, điều họ đã chọn, kết luận và điểm; không có nội dung câu hỏi và không có Đáp án đúng. Chỉ chủ Phiên thi xuất được, sau Công bố, để lưu trữ và cho Người dự thi ký.
+_Avoid_: bảng điểm, phiếu điểm
+
+**Bản in bài làm** (`AttemptPrint`):
+Bản lưu trữ đầy đủ Lượt được tính của một Người dự thi, có nội dung câu hỏi đúng như họ đã thấy, không có Đáp án đúng. Chỉ chủ Phiên thi in được, sau Công bố.
+_Avoid_: xuất đề, in đáp án
+
 **Phúc khảo** (`Appeal`):
 Yêu cầu của Người dự thi, có kèm lý do, đề nghị Người ra đề xem xét lại điểm một Câu trả lời hoặc Mức xử lý. Mỗi đối tượng chỉ được Phúc khảo một lần, và điểm sau khi xem xét lại có thể tăng hoặc giảm.
 _Avoid_: khiếu nại, regrade

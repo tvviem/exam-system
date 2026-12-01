@@ -23,8 +23,10 @@ import { KeyCorrectionsService } from './key-corrections.service';
 import { KeyRecorrectService } from './key-recorrect.service';
 import { ManualGradingService } from './manual-grading.service';
 import { PenaltiesService } from './penalties.service';
+import { PersonResultsService } from './person-results.service';
 import { ReleaseService } from './release.service';
 import { ResultMediaService } from './result-media.service';
+import { ResultSheetsService } from './result-sheets.service';
 import { ResultsService } from './results.service';
 import { ResultsExportService } from './results-export.service';
 
@@ -54,6 +56,8 @@ import { ResultsExportService } from './results-export.service';
     GradingStatusService,
     ReleaseService,
     CandidateResultService,
+    PersonResultsService,
+    ResultSheetsService,
     ResultsExportService,
     ResultMediaService,
     AppealsService,

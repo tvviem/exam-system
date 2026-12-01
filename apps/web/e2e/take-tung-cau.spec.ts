@@ -1,82 +1,8 @@
 import { expect, type Page, test } from '@playwright/test';
-import { examinerPage, ORIGIN, overflow, setViewMode, signIn } from './take-support';
+import { examinerPage, overflow, seedVariantSession, setViewMode, signIn } from './take-support';
 
 // Chế độ "Từng câu" lấy câu hỏi làm trung tâm (docs/plan/take-tung-cau-thiet-ke.md): bấm Câu tiếp hay Câu trước thì câu hỏi mới nằm
 // ngay dưới thanh đầu, không phải cuộn lại; hướng dẫn gọn lại; Mã đề ở thanh đầu; chuyển chế độ trong bảng Aa.
-
-const headers = { origin: ORIGIN };
-const doc = (...paragraphs: string[]) => ({
-  type: 'doc',
-  content: paragraphs.map((text) => ({ type: 'paragraph', content: [{ type: 'text', text }] })),
-});
-
-async function seed(examiner: Page, p: string, code: string, candidateCode: string) {
-  const post = async (url: string, data: unknown) => {
-    const res = await examiner.request.post(url, { headers, data });
-    expect(res.ok(), await res.text()).toBe(true);
-    return res.json();
-  };
-  const topic = await post('/api/topics', { name: `Chủ đề từng câu ${p}` });
-  const ids: string[] = [];
-  for (let n = 1; n <= 6; n++) {
-    const q = await post('/api/questions', {
-      type: 'single_choice',
-      topicId: topic.id,
-      stem: doc(
-        `Câu hỏi số ${n}: trong các phát biểu sau về hàm số bậc ba trên tập số thực, phát biểu nào là đúng khi xét tính đơn điệu và cực trị của nó trên toàn bộ tập xác định?`,
-      ),
-      defaultPoints: 1,
-      tags: [],
-      payload: {
-        options: ['a', 'b', 'c', 'd'].map((id, i) => ({
-          id,
-          content: doc(`Phương án ${'ABCD'[i]} của câu ${n}`),
-        })),
-        key: ['b'],
-        shuffleOptions: false,
-      },
-    });
-    ids.push(q.id);
-  }
-  const exam = await post('/api/exams', { title: `Đề từng câu ${p}` });
-  const items = (from: number, to: number) =>
-    ids.slice(from, to).map((questionId) => ({ questionId, points: 1 }));
-  const saved = await examiner.request.put(`/api/exams/${exam.id}`, {
-    headers,
-    data: {
-      title: `Đề từng câu ${p}`,
-      instructions: doc('Thời gian làm bài ba mươi phút.', 'Không được dùng tài liệu.'),
-      version: exam.version,
-      sections: [
-        {
-          id: exam.sections[0].id,
-          title: 'Phần I. Trắc nghiệm',
-          instructions: doc('Hướng dẫn riêng của Phần một: chọn đáp án đúng nhất.'),
-          items: items(0, 4),
-        },
-        {
-          title: 'Phần II. Củng cố',
-          instructions: doc('Hướng dẫn riêng của Phần hai: đọc kỹ từng phương án.'),
-          items: items(4, 6),
-        },
-      ],
-    },
-  });
-  expect(saved.ok(), await saved.text()).toBe(true);
-  await post(`/api/exams/${exam.id}/publish`, { version: (await saved.json()).version });
-  const now = Date.now();
-  const session = await post('/api/sessions', {
-    examId: exam.id,
-    title: `Ca từng câu ${p}`,
-    opensAt: new Date(now - 10 * 60_000).toISOString(),
-    closesAt: new Date(now + 4 * 3_600_000).toISOString(),
-    durationMinutes: 30,
-    accessCode: code,
-    drawScope: 'shared',
-    variantCount: 2,
-  });
-  await post(`/api/sessions/${session.id}/roster`, { codes: [candidateCode] });
-}
 
 /** Khoảng cách từ đáy thanh đầu tới đỉnh phần tử (px, dương là nằm dưới thanh đầu). */
 async function belowHeader(page: Page, target: ReturnType<Page['locator']>) {
@@ -107,7 +33,7 @@ test('Từng câu: bấm Câu tiếp, Câu trước thì câu hỏi mới nằm 
   const tag = p === 'desktop' ? 'D' : 'M';
   const code = `TCQ${tag}${runId(testInfo)}A`;
   const examiner = await examinerPage(browser, `e2e-tcq-gv-${p}`);
-  await seed(examiner, `${p}-${runId(testInfo)}`, code, `TCQ-${tag}-001`);
+  await seedVariantSession(examiner, `${p}-${runId(testInfo)}`, code, `TCQ-${tag}-001`);
   // Khung nhìn thấp để trang đủ dài mà cuộn (đề thật thường dài hơn một màn hình)
   await page.setViewportSize({ width: p === 'mobile' ? 412 : 1280, height: 600 });
   await start(page, p, tag, code);
@@ -205,7 +131,7 @@ test('Chuyển chế độ trong bảng Aa và nhớ lựa chọn; "Cả đề" 
   const tag = p === 'desktop' ? 'D' : 'M';
   const code = `TCQ${tag}${runId(testInfo)}B`;
   const examiner = await examinerPage(browser, `e2e-tcq-gv-${p}`);
-  await seed(examiner, `${p}-${runId(testInfo)}b`, code, `TCQ-${tag}-001`);
+  await seedVariantSession(examiner, `${p}-${runId(testInfo)}b`, code, `TCQ-${tag}-001`);
   await page.setViewportSize({ width: 360, height: 640 });
   await start(page, p, tag, code);
 

@@ -8,9 +8,11 @@ import { errorMessage } from '../../errors';
 import { formatDateTime } from '../../format';
 import { type MyResult, myResultQuery } from '../../grading';
 import { reviewMediaUrl } from '../../illustrations';
+import { hasRichText } from '../../take/one-mode';
 import { ErrorMessage } from '..';
 import { ListSkeleton } from '../admin';
 import { MediaSourceContext } from '../illustration-image';
+import { RichTextView } from '../rich-text-view';
 import { AppealBox, AppealSummary, MyAppealsList } from './appeal-box';
 import { BAND_STYLE } from './result-band';
 import { ResultReview } from './result-review';
@@ -97,6 +99,11 @@ export function ResultView({
             <Icon aria-hidden className="size-4" />
             {t(`myResult.band.${band}`)}
           </p>
+          {data.variant && (
+            <p className="text-sm font-medium">
+              {t('take.variant.yours', { label: data.variant })}
+            </p>
+          )}
           <dl className="flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-fg-muted">
             <div className="flex gap-1.5">
               <dt>{t('myResult.raw')}</dt>
@@ -145,7 +152,18 @@ export function ResultView({
 
       {/* Hình trong câu đi qua đường của Kết quả (Q565): đường của Người ra đề từ chối Người dự thi. */}
       <MediaSourceContext.Provider value={(id, side) => reviewMediaUrl(sessionId, id, side)}>
+        {data.guide && hasRichText(data.guide.instructions) && (
+          <details className="rounded-xl border border-border bg-surface px-3">
+            <summary className="flex min-h-12 cursor-pointer items-center text-sm font-semibold">
+              {t('take.instructions')}
+            </summary>
+            <div className="pb-3 text-sm">
+              <RichTextView doc={data.guide.instructions} />
+            </div>
+          </details>
+        )}
         <ResultReview
+          guide={data.guide}
           items={data.items}
           currentNo={onCurrentNo ? currentNo : localNo}
           onCurrentNo={onCurrentNo ?? setLocalNo}

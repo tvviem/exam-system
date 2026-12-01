@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { CalendarPlus, CircleCheck, Download, Send } from 'lucide-react';
+import { CalendarPlus, CircleCheck, Download, FileText, Send } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from '../../api';
@@ -25,6 +25,7 @@ export function ReleasePanel({
   primary,
   leading,
   onOpenAppeals,
+  onExportSheets,
 }: {
   sessionId: string;
   data: ResultsData;
@@ -34,6 +35,8 @@ export function ReleasePanel({
   leading?: ReactNode;
   /** Mở tab Phúc khảo của màn Kết quả. */
   onOpenAppeals?: () => void;
+  /** Mở hộp "Xuất Phiếu kết quả"; chỉ chủ Phiên thi mới có (Q541). */
+  onExportSheets?: () => void;
 }) {
   const { t } = useTranslation();
   const toast = useToast();
@@ -131,7 +134,23 @@ export function ReleasePanel({
           <Download aria-hidden className="size-4 max-sm:hidden" />
           {t('grading.release.export')}
         </a>
+        {onExportSheets && (
+          <Button
+            className={SECONDARY_ACTION_COMPACT}
+            disabled={!released}
+            aria-describedby={released ? undefined : 'sheets-after-release'}
+            onClick={onExportSheets}
+          >
+            <FileText aria-hidden className="size-4 max-sm:hidden" />
+            {t('grading.sheets.open')}
+          </Button>
+        )}
       </div>
+      {onExportSheets && !released && (
+        <p id="sheets-after-release" className="text-sm text-fg-muted">
+          {t('grading.sheets.afterRelease')}
+        </p>
+      )}
 
       {!released && !release.ready && (
         <ul className="list-disc pl-5 text-sm text-fg-muted">
