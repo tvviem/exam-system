@@ -58,41 +58,23 @@ jobs:
           bash infra/scripts/test-release-check.sh
           bash infra/scripts/test-tunnel-watch.sh
 
+  # Test tích hợp và test trình duyệt chạy ở các việc song song (mỗi việc một pod riêng): nối tiếp trong một việc thì mất
+  # 20 đến 28 phút, sát giới hạn.
   integration:
-    name: Integration · e2e · migration drift
+    name: Integration · migration drift
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 20
     env:
       PODMAN: sudo podman
       DATABASE_URL: postgres://exam:exam@127.0.0.1:5435/exam
       REDIS_URL: redis://127.0.0.1:6382/0
       TEST_DATABASE_URL: postgres://exam:exam@127.0.0.1:5435/exam_test
       TEST_REDIS_URL: redis://127.0.0.1:6382/15
-      E2E_DATABASE_URL: postgres://exam:exam@127.0.0.1:5435/exam_e2e
-      E2E_REDIS_URL: redis://127.0.0.1:6382/14
       LOG_LEVEL: warn
     steps:
       - uses: actions/checkout@v7
 
-      - uses: pnpm/action-setup@v6
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-
-      - name: Start pod ci-exam
-        run: |
-          sudo mount --make-rshared /
-          make -C infra ci-up
-
-      - run: pnpm install --frozen-lockfile
-
-      - name: Build
-        run: pnpm build
-
-      - name: Wait for PostgreSQL and Redis
-        run: make -C infra ci-wait
+      - uses: ./.github/actions/ci-stack
 
       - name: Migrate
         run: pnpm db:migrate
@@ -108,17 +90,41 @@ jobs:
       - name: Integration tests
         run: pnpm test:integration
 
+      - name: Stop pod ci-exam
+        if: always()
+        run: make -C infra ci-down
+
+  e2e:
+    name: E2E ${{ matrix.shard }}/3 (desktop + mobile)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      # Một phần đỏ thì các phần còn lại vẫn chạy hết, để thấy đủ lỗi trong một lượt.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    env:
+      PODMAN: sudo podman
+      E2E_DATABASE_URL: postgres://exam:exam@127.0.0.1:5435/exam_e2e
+      E2E_REDIS_URL: redis://127.0.0.1:6382/14
+      LOG_LEVEL: warn
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/ci-stack
+
       - name: Install Playwright browser
         working-directory: apps/web
         run: pnpm exec playwright install --with-deps chromium
 
-      - name: E2E tests (desktop + mobile)
-        run: pnpm test:e2e
+      - name: E2E tests
+        working-directory: apps/web
+        run: pnpm exec playwright test --shard=${{ matrix.shard }}/3
 
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: e2e-report
+          name: e2e-report-${{ matrix.shard }}
           path: apps/web/playwright-report
           retention-days: 7
 
@@ -128,7 +134,7 @@ jobs:
 
   images:
     name: Image ${{ matrix.image }}${{ github.event_name == 'push' && ' · push GHCR' || '' }}
-    needs: [check, integration]
+    needs: [check, integration, e2e]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
