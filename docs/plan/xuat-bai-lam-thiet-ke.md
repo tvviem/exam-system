@@ -1,6 +1,6 @@
 # Xuất bài làm của Người dự thi
 
-**Trạng thái: `accepted`** (29/11/2026, chủ dự án đồng ý Q560–Q566). Đã merge lát E0 (#201) và Q565 (#202), chưa lên prod. **E1 đã làm xong (1/12/2026): Phiếu kết quả, hộp "Xuất Phiếu kết quả" và Q566** (mục 13). Tiếp theo: E2 (Bản in bài làm).
+**Trạng thái: `accepted`** (29/11/2026, chủ dự án đồng ý Q560–Q566). Đã merge lát E0 (#201) và Q565 (#202), chưa lên prod. **E1 đã làm xong và phát hành (0.10.0): Phiếu kết quả và Q566** (mục 13). **E2 đã làm xong (1/12/2026): Bản in bài làm** (mục 14). Còn E3.
 
 Người ra đề cần lưu trữ bài làm sau khi Công bố kết quả. Hiện chỉ xuất được Excel điểm (*Tổng hợp* và *Chi tiết*); [xuất Bộ đề](xuat-bo-de-thiet-ke.md) mục 13 đã để việc in bài làm ra ngoài phạm vi.
 
@@ -225,4 +225,12 @@ Phát hành ở bản `0.10.0` (deploy 1/12/2026). Chưa thử tay trên prod l�
 | Phiếu 50 người, một PDF | 0,4 giây (0,1 MB) | 105 ms | dưới 2 giây |
 | Phiếu 500 người, một PDF | 1,8–2,1 giây (1,1 MB) | 53 ms | dưới 10 giây |
 | Phiếu 500 người, zip | 16 giây (11,6 MB) | 185 ms | dưới 40 giây |
+
+## 14. E2 đã làm (1/12/2026)
+
+- **Máy chủ:** `grading/attempt-prints.service.ts`, đường `POST /api/sessions/:id/results/attempt-prints` (1 đến 10 người); phạm vi người dùng chung với Phiếu ở `export-people.service.ts`. Đề dựng bằng **cùng hàm với màn làm bài** (`buildAttemptSections`, qua `GradingSource.papersOf`). Không migration, không thư viện mới.
+- **Giao diện:** hộp đổi thành **"Xuất bài làm"** có mục Loại; trang `/examiner/sessions/:id/print` mở ở thẻ mới, không có khung ứng dụng, luôn giao diện sáng. Phần hiển thị và bản **Gọn** nhớ trên thiết bị.
+- **Công thức quá rộng:** thu nhỏ tối đa còn 75 %; rộng hơn nữa thì **xuống dòng** giữa các đoạn của công thức (thu nhỏ nữa không đọc được).
+- **Khác thiết kế:** tên tệp trình duyệt gợi ý là `ban-in-<tên Phiên thi>-<Mã định danh>` (nhiều người thì bỏ Mã định danh), vì Phiên thi không có "mã Phiên thi" riêng ngoài Mã vào thi; số trang đánh theo cả tệp ("Trang x / y").
+- **Số đo** (máy phát triển): dữ liệu 10 người, đề 40 câu: 87 ms (0,26 MB); mở bản in 2 người có hình và công thức: 1,2–1,8 giây. **Chưa đo** mở bản in 10 người đề 40 câu có nhiều hình, và chưa thử in ra giấy; Firefox, Safari chưa thử.
 

@@ -1,0 +1,69 @@
+/* Bản in bài làm: tờ trên màn hình rộng đúng bằng vùng in của khổ A4, nên đo trên màn hình khớp khi in. */
+@page {
+  size: A4;
+  margin: 12mm;
+
+  @bottom-right {
+    content: "Trang " counter(page) " / " counter(pages);
+    font-size: 8pt;
+  }
+}
+
+.print-paper {
+  width: max-content;
+  margin: 0 auto 1.5rem;
+  padding: 12mm;
+  background: #fff;
+  color: #000;
+  box-shadow: 0 1px 8px rgb(0 0 0 / 0.15);
+}
+
+.print-sheet {
+  width: 186mm;
+  font-size: 10.5pt;
+  line-height: 1.45;
+}
+
+.print-image {
+  max-height: 85mm;
+}
+
+.print-compact .print-image {
+  max-height: 55mm;
+}
+
+/* Câu ngắn đi trọn trên một trang; câu dài hơn một trang thì trình duyệt vẫn ngắt. */
+.print-item {
+  break-inside: avoid-page;
+}
+
+/* Công thức quá rộng: ngắt giữa các đoạn của KaTeX (sau dấu quan hệ, phép toán). */
+.print-sheet .print-wrap .katex,
+.print-sheet .print-wrap .katex-display > .katex {
+  white-space: normal;
+}
+
+@media print {
+  body {
+    background: #fff;
+  }
+
+  .print-toolbar {
+    display: none;
+  }
+
+  .print-paper {
+    width: auto;
+    margin: 0;
+    padding: 0;
+    box-shadow: none;
+  }
+
+  .print-sheet + .print-sheet {
+    break-before: page;
+  }
+
+  .print-sheet [data-math] {
+    overflow: visible;
+  }
+}

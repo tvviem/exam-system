@@ -1,4 +1,5 @@
 import {
+  attemptPrintsRequestSchema,
   blindGradingSchema,
   penaltySchema,
   releaseSchema,
@@ -22,6 +23,7 @@ import type { FastifyReply } from 'fastify';
 import type { Actor } from '../../common/actor';
 import { CurrentActor, CurrentUser, RequireTag } from '../identity/auth/auth.decorators';
 import type { AuthenticatedUser } from '../identity/auth/auth.types';
+import { AttemptPrintsService } from './attempt-prints.service';
 import { DelegationService } from './delegation.service';
 import { ManualGradingService } from './manual-grading.service';
 import { PenaltiesService } from './penalties.service';
@@ -44,6 +46,7 @@ export class GradingController {
     private readonly releases: ReleaseService,
     private readonly exporter: ResultsExportService,
     private readonly sheets: ResultSheetsService,
+    private readonly prints: AttemptPrintsService,
   ) {}
 
   @Get('grading/delegated-sessions')
@@ -178,6 +181,16 @@ export class GradingController {
       .header('content-type', contentType)
       .header('content-disposition', `attachment; filename="${filename}"`);
     return file;
+  }
+
+  @Post('sessions/:sessionId/results/attempt-prints')
+  @HttpCode(200)
+  attemptPrints(
+    @Param('sessionId', uuid()) sessionId: string,
+    @Body() body: unknown,
+    @CurrentActor() actor: Actor,
+  ) {
+    return this.prints.view(actor, sessionId, attemptPrintsRequestSchema.parse(body ?? {}));
   }
 
   @Get('sessions/:sessionId/results.xlsx')

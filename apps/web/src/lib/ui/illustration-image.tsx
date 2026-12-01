@@ -12,6 +12,11 @@ import { Dialog } from '.';
 export type MediaSource = (id: string, side: (typeof ILLUSTRATION_VARIANT_SIDES)[number]) => string;
 export const MediaSourceContext = createContext<MediaSource>(mediaUrl);
 
+/**
+ * Bản in bài làm: hình tải ngay (không tải lười), không bấm phóng to, một cỡ 960 px; trang in chờ mọi hình rồi mới cho in.
+ */
+export const PrintImagesContext = createContext(false);
+
 // Hình minh họa trong nội dung Câu hỏi (Q141): tải lười, trình duyệt chọn cỡ vừa màn hình, chạm để phóng to.
 
 const SIZES = '(min-width: 768px) 640px, 100vw';
@@ -21,12 +26,27 @@ export function IllustrationPicture({ id, alt }: { id: string; alt: string }) {
   const { t } = useTranslation();
   const [broken, setBroken] = useState(false);
   const source = useContext(MediaSourceContext);
+  const print = useContext(PrintImagesContext);
   if (broken) {
     return (
-      <span className="inline-flex min-h-24 items-center gap-2 rounded-lg border border-dashed border-border-strong px-3 text-sm text-fg-muted">
+      <span
+        data-print-broken={print || undefined}
+        className="inline-flex min-h-24 items-center gap-2 rounded-lg border border-dashed border-border-strong px-3 text-sm text-fg-muted"
+      >
         <ImageOff aria-hidden className="size-5" />
         {t('illustration.unavailable')}
       </span>
+    );
+  }
+  if (print) {
+    return (
+      <img
+        data-print-image
+        src={source(id, 960)}
+        alt={alt}
+        onError={() => setBroken(true)}
+        className="print-image block h-auto w-auto max-w-full object-contain"
+      />
     );
   }
   return (
@@ -48,6 +68,13 @@ export function IllustrationFigure({ id, alt }: { id: string; alt: string }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const source = useContext(MediaSourceContext);
+  if (useContext(PrintImagesContext)) {
+    return (
+      <figure className="my-1">
+        <IllustrationPicture id={id} alt={alt} />
+      </figure>
+    );
+  }
   return (
     <figure className="my-1">
       <button

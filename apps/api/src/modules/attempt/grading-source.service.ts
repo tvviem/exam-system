@@ -1,9 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, count, desc, eq, gte, inArray } from 'drizzle-orm';
+import type { ExamContentData } from '../../common/exam-content';
 import type { GradableAttempt, GradingExecutor, GradingSource } from '../../common/grading-source';
 import { SESSION_ENTRY, type SessionEntry } from '../../common/session-entry';
 import { type Database, DB } from '../../db/db.module';
 import { attempts, responses, type StoredLayout } from './attempt.schema';
+import { buildAttemptSections } from './attempt-view';
 
 /** Các câu trong bố cục của Lượt; `null` nếu không có bố cục hợp lệ. */
 function itemIdsOfLayout(layout: StoredLayout | null | undefined): string[] | null {
@@ -26,6 +28,39 @@ export class GradingSourceService implements GradingSource {
     @Inject(DB) private readonly db: Database,
     @Inject(SESSION_ENTRY) private readonly entry: SessionEntry,
   ) {}
+
+  async papersOf(attemptIds: string[], content: ExamContentData) {
+    if (attemptIds.length === 0) return new Map();
+    const rows = await this.db
+      .select({ id: attempts.id, layout: attempts.layout })
+      .from(attempts)
+      .where(and(inArray(attempts.id, attemptIds), eq(attempts.status, 'submitted')));
+    return new Map(
+      rows.flatMap((row) => {
+        if (!row.layout?.sections) return [];
+        const sections = buildAttemptSections({
+          content,
+          layout: row.layout,
+          responses: new Map(),
+          showScoringRules: false,
+        });
+        const shown = sections.map(({ id, title, instructions, items }) => ({
+          id,
+          title,
+          instructions,
+          items: items.map(({ itemId, no, points, type, stem, payload }) => ({
+            itemId,
+            no,
+            points,
+            type,
+            stem,
+            payload,
+          })),
+        }));
+        return [[row.id, shown] as const];
+      }),
+    );
+  }
 
   async loadSubmitted(
     attemptIds: string[],
