@@ -263,6 +263,7 @@ Màn kết quả cho bạn biết:
 - **Điểm quy đổi thang 10**, điểm thô trên điểm tối đa (ví dụ 1,5/23,5) và mức đạt.
 - **Kết quả từng câu**: mỗi câu là một chấm màu (**Đúng**, **Một phần**, **Sai**, **Bỏ trống**).
 - Số lượt **Phúc khảo** bạn được gửi và đã dùng.
+- **Mã đề của bạn** (khi Phiên thi có nhiều Mã đề). Nếu được xem lại đề, bạn còn thấy **Hướng dẫn làm bài**, tên Phần ở mỗi câu và hướng dẫn của Phần ở câu đầu, như lúc làm bài.
 
 ![Kết quả của tôi](anh:nguoi-du-thi/20-ket-qua-cua-toi)
 

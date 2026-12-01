@@ -508,7 +508,7 @@ Khi hết giờ thi, chọn **Đóng cửa vào thi…**: không ai vào thêm �
 
 Vào tab **Kết quả** (hoặc nút **Xem Kết quả**). Câu **trắc nghiệm** (Chọn một, Chọn nhiều, Chùm đúng/sai) được **chấm tự động** trong vài giây sau khi nộp. Câu **Tự luận** do bạn chấm.
 
-Đầu trang có các nút: **Chấm tự luận (n)**, **Chấm ẩn tên**, **Ủy quyền chấm**, **Công bố kết quả**, **Xuất Excel**. Mỗi lúc **một nút được nhấn mạnh**: chính là việc nên làm tiếp.
+Đầu trang có các nút: **Chấm tự luận (n)**, **Chấm ẩn tên**, **Ủy quyền chấm**, **Công bố kết quả**, **Xuất Excel**, **Xuất Phiếu kết quả** (bấm được sau Công bố). Mỗi lúc **một nút được nhấn mạnh**: chính là việc nên làm tiếp.
 
 ![Trang Kết quả trước khi chấm](anh:nguoi-ra-de/71-ket-qua-truoc-cham)
 
@@ -564,7 +564,20 @@ Khi hết bài tự luận chờ chấm, không còn lượt đang làm, và Phi
 
 Bấm **Xuất Excel** để tải bảng điểm (có cột **Mã đề**, **Điểm thô**, **Điểm tối đa**, **Điểm sau Mức xử lý** và **Điểm quy đổi (thang 10)**).
 
-### 7.5. Xử lý Phúc khảo
+### 7.5. Xuất Phiếu kết quả
+
+Sau khi Công bố, **chủ Phiên thi** tải được **Phiếu kết quả** để lưu trữ và cho người dự thi ký. Mỗi người một Phiếu: điểm và, từng câu, điều họ đã chọn (đúng chữ cái họ thấy lúc làm bài), kết luận, điểm; câu tự luận có bài viết và nhận xét. Phiếu **không có nội dung câu hỏi và không có đáp án đúng**.
+
+1. Ở trang **Kết quả**, nếu chỉ cần vài người thì tick ô trước tên họ.
+2. Bấm **Xuất Phiếu kết quả**.
+3. Chọn **Cả phòng** hoặc **Đã chọn trong bảng**.
+4. Chọn **Một tệp PDF** (mỗi người bắt đầu trang mới) hoặc **Zip, mỗi người một tệp** (kèm Excel liệt kê cả người không làm bài).
+5. Nếu cần, sửa **Đơn vị ở đầu trang** (để trống thì lấy Đơn vị của bạn) và mở **Phần hiển thị** để tắt bớt. Họ tên, điểm, kết luận và điểm từng câu luôn có.
+6. Bấm **Tải Phiếu về**.
+
+> **Lưu ý:** nếu còn Thời hạn Phúc khảo, Phiếu ghi "Kết quả tại thời điểm xuất, chưa Chốt"; điểm đổi sau đó thì tệp đã tải **không tự cập nhật**, hãy tải lại sau khi Chốt. Người được Ủy quyền chấm không có nút này.
+
+### 7.6. Xử lý Phúc khảo
 
 Khi có người gửi Phúc khảo, chuông thông báo báo "Có Phúc khảo mới" và nút **Xử lý Phúc khảo (n)** được nhấn mạnh. Tab **Phúc khảo** liệt kê các yêu cầu.
 
@@ -578,7 +591,7 @@ Bấm **Xử lý Phúc khảo**: mỗi màn một yêu cầu, gồm lý do, câu
 - Hết hạn mà còn Phúc khảo chưa xử lý: hệ thống **không tự bác**, chỉ nhắc bạn mỗi ngày.
 - Hết hạn và hết Phúc khảo thì Phiên thi tự **Chốt**: điểm không đổi nữa.
 
-### 7.6. Ủy quyền chấm
+### 7.7. Ủy quyền chấm
 
 Khi bạn gặp sự cố (ốm, mất liên lạc), **bạn (chủ Phiên thi) hoặc Quản trị viên** có thể **Ủy quyền chấm** cho một Người ra đề khác (người này không có tên trong Danh sách dự thi). Người được ủy quyền được chấm Tự luận, quyết Mức xử lý, Công bố, xử lý Phúc khảo và xuất Excel. Họ **không** sửa hay Hủy Phiên thi, không Đính chính đáp án và không xem Theo dõi trực tiếp. Mọi thao tác đều ghi vào nhật ký.
 

@@ -131,6 +131,7 @@ gh release create v0.1.1 --verify-tag --title "BLUni Exam 0.1.1" --notes-file gh
 - **Ô mật khẩu xem được, Thiết bị quen, đợt tăng cường bảo mật và sửa lỗi đầy bộ nhớ là `0.9.0` (MINOR)** (chủ dự án chốt 29/11/2026): thêm tính năng, đổi hành vi người dùng thấy (quyền hỗ trợ tài khoản, Mã vào thi từ 6 ký tự), thêm cookie và dữ liệu tạm trong Redis; không migration, không biến môi trường mới.
 - **Sửa chữ tiếng Việt trong công thức và các lỗi vận hành nhỏ là `0.9.1` (PATCH)** (chủ dự án chốt 29/11/2026): chỉ sửa lỗi; không migration, không biến môi trường mới, không việc làm tay.
 - **Sửa thứ tự Phương án và hình khi xem lại bài sau Công bố là `0.9.2` (PATCH)** (chủ dự án chốt 30/11/2026): chỉ sửa lỗi (thêm một đường API đọc hình cho đúng màn đã có); không migration, không biến môi trường mới, không việc làm tay.
+- **Phiếu kết quả, khung đề ở màn xem lại, nút gạt cách xem trên máy tính và bộ canh đường vào là `0.10.0` (MINOR)** (chủ dự án yêu cầu phát hành 1/12/2026): thêm tính năng và một đường API, đổi giao diện; có việc làm tay trên máy chủ (cài lại lịch sao lưu, cài bộ canh); không migration, không biến môi trường mới.
 
 ## 8. Các bản đã phát hành và cách lùi
 
@@ -154,5 +155,6 @@ gh release create v0.1.1 --verify-tag --title "BLUni Exam 0.1.1" --notes-file gh
 | `v0.9.0` | 29/11/2026 | `5a880940246a7d7dbbafe9ea8e69558bfa8ced18` | `v0.8.0` | không migration. **Nên lùi về `cf7d8c9cc980f15d24339653cb7bad196e9e7c98`** (chưa gắn tag) thay vì `v0.8.0`: `v0.8.0` làm đầy bộ nhớ Redis trở lại. Lùi thì mất Thiết bị quen, quyền hỗ trợ mới và tiêu đề bảo vệ; trình duyệt đã nhận HSTS vẫn buộc HTTPS 30 ngày. Giữa hai tag prod đã chạy `51a58d5` và `cf7d8c9` ngày 29/11 |
 | `v0.9.1` | 29/11/2026 | `e0f270e69ff5fb3708b00716fc2c4f114da33527` | `v0.9.0` | không migration; lùi an toàn (chữ Việt trong công thức lại lệch dấu, tệp trên 1 MB lại bị chặn). Giữa hai tag prod đã chạy commit trung gian `500bd0b` từ 29/11 |
 | `v0.9.2` | 30/11/2026 | `0893f211b914c0aa398d7d3663c3676b3f7da0bc` | `v0.9.1` | không migration; lùi an toàn (xem lại bài lại xếp Phương án theo thứ tự gốc và không hiện hình) |
+| `v0.10.0` | 1/12/2026 | `6a007e69513f2ab926e7a07aaaffa41977d32fba` | `v0.9.2` | không migration; lùi an toàn (mất Phiếu kết quả, nút gạt cách xem, nhãn Mã đề và Phần ở màn xem lại; dòng Nhật ký thao tác của việc xuất Phiếu hiện mã thay cho tên). Bộ canh và lịch sao lưu đã cài trên máy chủ không bị ảnh hưởng |
 
 **Cách lùi:** Actions → **Deploy (bấm tay)** → Run workflow, điền **mã commit đầy đủ** của bản muốn lùi vào ô *Mã commit* (workflow từ chối nếu mã không thuộc `main` hoặc ảnh không còn trên máy; ảnh của 3 bản gần nhất được giữ sẵn), duyệt **Approve and deploy**. Chỉ lùi mã ứng dụng, không lùi dữ liệu. Chi tiết và bảng đọc Summary: [trien-khai.md](./trien-khai.md) mục "Deploy bằng GitHub". Tag không bao giờ bị dời hay xóa; tên ảnh luôn là `ghcr.io/tvviem/exam-api:<mã commit>` và `ghcr.io/tvviem/exam-web:<mã commit>`.

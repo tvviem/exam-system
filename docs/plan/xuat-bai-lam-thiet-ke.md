@@ -212,6 +212,8 @@ Mỗi lát một PR, viết bài kiểm trước.
 
 ## 13. E1 đã làm (1/12/2026)
 
+Phát hành ở bản `0.10.0` (deploy 1/12/2026). Chưa thử tay trên prod lúc phát hành.
+
 - **Máy chủ:** `grading/person-results.service.ts` (mô-đun dựng kết quả, dùng chung với màn Kết quả của Người dự thi), `result-sheet.ts` (vẽ Phiếu bằng `pdfkit`), `result-sheets.service.ts` (quyền, zip, Excel, Nhật ký thao tác); đường `POST /api/sessions/:id/results/sheets`. Không migration, không thư viện mới.
 - **Giao diện:** nút **Xuất Phiếu kết quả** ở trang Kết quả (chỉ chủ Phiên thi; vô hiệu trước Công bố), ô chọn từng người, hộp Xuất nhớ loại tệp và phần hiển thị. Vì chưa có Bản in bài làm nên hộp chưa có mục "Loại" và mang tên Phiếu; E2 đổi thành "Xuất bài làm".
 - **Q566:** màn xem lại hiện "Mã đề của bạn", mục "Hướng dẫn làm bài", tên Phần trên mỗi câu và hướng dẫn Phần ở câu đầu của Phần. Bài đối chiếu `grading-review-fidelity.int.test.ts` so cả các phần này với đề đã nhận.
