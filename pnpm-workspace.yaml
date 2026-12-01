@@ -10,3 +10,5 @@ allowBuilds:
 overrides:
   # Vá lỗi bảo mật GHSA-v775-f652-7rv6 của engine.io (đi kèm socket.io). Bỏ dòng này khi socket.io tự kéo bản đã vá.
   "engine.io@<6.6.12": 6.6.12
+  # Vá lỗi bảo mật GHSA-37g9-w4hg-h9qr của ws (đi kèm engine.io và socket.io; công bố 2/12/2026). Bỏ dòng này khi chúng tự kéo bản đã vá.
+  "ws@<8.23.0": 8.23.0
