@@ -5,12 +5,14 @@ import { NotificationsModule } from '../notifications/notifications.module';
 import { AppealFinalizeService } from './appeal-finalize.service';
 import { AppealsController, CandidateAppealsController } from './appeals.controller';
 import { AppealsService } from './appeals.service';
+import { AttemptPrintsService } from './attempt-prints.service';
 import { AutogradeService } from './autograde.service';
 import { CandidateAppealsService } from './candidate-appeals.service';
 import { CandidateResultController } from './candidate-result.controller';
 import { CandidateResultService } from './candidate-result.service';
 import { DelegationService } from './delegation.service';
 import { EffectiveContentService } from './effective-content.service';
+import { ExportPeopleService } from './export-people.service';
 import { GradingController } from './grading.controller';
 import { GradingJobs } from './grading.jobs';
 import { GradingAccessService } from './grading-access.service';
@@ -57,6 +59,8 @@ import { ResultsExportService } from './results-export.service';
     ReleaseService,
     CandidateResultService,
     PersonResultsService,
+    ExportPeopleService,
+    AttemptPrintsService,
     ResultSheetsService,
     ResultsExportService,
     ResultMediaService,

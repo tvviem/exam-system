@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { type Download, expect, type Page, test } from '@playwright/test';
 import { examinerPage, ORIGIN, overflow, seedOpenSession, signIn } from './take-support';
 
-// Hộp "Xuất Phiếu kết quả" ở trang Kết quả (docs/plan/xuat-bai-lam-thiet-ke.md mục 3).
+// Hộp "Xuất bài làm" (loại Phiếu kết quả) ở trang Kết quả (docs/plan/xuat-bai-lam-thiet-ke.md mục 3).
 
 const headers = { origin: ORIGIN };
 
@@ -51,9 +51,9 @@ test('chủ Phiên thi tải Phiếu kết quả sau Công bố: cả phòng, ng
 
   // Chưa Công bố: nút vô hiệu và nói vì sao
   await examiner.goto(`/examiner/sessions/${sessionId}?tab=results`);
-  const open = examiner.getByRole('button', { name: 'Xuất Phiếu kết quả' });
+  const open = examiner.getByRole('button', { name: 'Xuất bài làm' });
   await expect(open).toBeDisabled();
-  await expect(examiner.getByText('Xuất Phiếu được sau khi Công bố kết quả.')).toBeVisible();
+  await expect(examiner.getByText('Xuất bài làm được sau khi Công bố kết quả.')).toBeVisible();
   await expect(examiner.getByRole('checkbox', { name: /^Chọn / })).toHaveCount(0);
 
   await examiner.request.get(`/api/sessions/${sessionId}/results`);
@@ -73,7 +73,8 @@ test('chủ Phiên thi tải Phiếu kết quả sau Công bố: cả phòng, ng
 
   // Cả phòng, một PDF
   await open.click();
-  const dialog = examiner.getByRole('dialog', { name: 'Xuất Phiếu kết quả' });
+  const dialog = examiner.getByRole('dialog', { name: 'Xuất bài làm' });
+  await expect(dialog.getByRole('radio', { name: /^Phiếu kết quả/ })).toBeChecked();
   await expect(dialog.getByRole('radio', { name: 'Cả phòng (1 có bài, 1 không)' })).toBeChecked();
   await expect(dialog.getByRole('radio', { name: 'Đã chọn trong bảng (0)' })).toBeDisabled();
   await expect(dialog.getByRole('radio', { name: 'Một tệp PDF' })).toBeChecked();

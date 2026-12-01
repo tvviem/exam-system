@@ -109,5 +109,17 @@ describe.skipIf(!process.env.GRADING_BENCH)('đo xuất Phiếu kết quả', ()
     await measure('Phiếu 50 người, một PDF', { file: 'pdf', userIds: first50 }, 2_000);
     await measure(`Phiếu ${N} người, một PDF`, { file: 'pdf' }, 10_000);
     await measure(`Phiếu ${N} người, zip`, { file: 'zip' }, 40_000);
+
+    // Dữ liệu trang Bản in bài làm cho 10 người (tối đa một lần).
+    const from = performance.now();
+    const prints = await api('POST', `/sessions/${session.id}/results/attempt-prints`, {
+      userIds: first50.slice(0, 10),
+    });
+    const ms = performance.now() - from;
+    expect(prints.statusCode, prints.body.slice(0, 200)).toBe(200);
+    console.log(
+      `[đo] dữ liệu bản in 10 người: ${ms.toFixed(0)} ms, ${(prints.body.length / 1e6).toFixed(2)} MB`,
+    );
+    expect(ms).toBeLessThan(500);
   });
 });

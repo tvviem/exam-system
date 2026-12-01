@@ -1,4 +1,5 @@
 import type { Database, Transaction } from '../db/db.module';
+import type { ExamContentData } from './exam-content';
 
 /**
  * Cổng "Lượt đã nộp để chấm" (Q285): `grading` đọc bài làm qua cổng này, không đọc bảng của `attempt`. `attempt` cài đặt, nối
@@ -25,7 +26,30 @@ export interface GradableAttempt {
   responses: Map<string, unknown>;
 }
 
+/** Đề của một Lượt đúng như Người dự thi đã nhận: thứ tự Phần và câu, hoán vị Phương án; không có Đáp án đúng. */
+export interface AttemptPaperSection {
+  id: string;
+  title: string | null;
+  instructions: unknown;
+  items: {
+    itemId: string;
+    no: number;
+    points: number;
+    type: 'single_choice' | 'multiple_choice' | 'true_false_cluster' | 'essay';
+    stem: unknown;
+    payload: unknown;
+  }[];
+}
+
 export interface GradingSource {
+  /**
+   * Dựng đề của các Lượt đã nộp bằng **cùng hàm với màn làm bài** từ nội dung Bộ đề `content`. Lượt không có bố cục hợp lệ
+   * vắng trong kết quả.
+   */
+  papersOf(
+    attemptIds: string[],
+    content: ExamContentData,
+  ): Promise<Map<string, AttemptPaperSection[]>>;
   /**
    * Chỉ trả các Lượt đã nộp (id không tồn tại hoặc còn đang làm thì vắng). `lock: true` (trong giao dịch) khóa các dòng Lượt
    * `FOR SHARE` theo thứ tự `id`: Hoàn tác Buộc nộp phải chờ giao dịch chấm xong, nên không có điểm cũ đè lên bài đã mở lại.

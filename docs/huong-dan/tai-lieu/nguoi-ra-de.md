@@ -508,7 +508,7 @@ Khi hết giờ thi, chọn **Đóng cửa vào thi…**: không ai vào thêm �
 
 Vào tab **Kết quả** (hoặc nút **Xem Kết quả**). Câu **trắc nghiệm** (Chọn một, Chọn nhiều, Chùm đúng/sai) được **chấm tự động** trong vài giây sau khi nộp. Câu **Tự luận** do bạn chấm.
 
-Đầu trang có các nút: **Chấm tự luận (n)**, **Chấm ẩn tên**, **Ủy quyền chấm**, **Công bố kết quả**, **Xuất Excel**, **Xuất Phiếu kết quả** (bấm được sau Công bố). Mỗi lúc **một nút được nhấn mạnh**: chính là việc nên làm tiếp.
+Đầu trang có các nút: **Chấm tự luận (n)**, **Chấm ẩn tên**, **Ủy quyền chấm**, **Công bố kết quả**, **Xuất Excel**, **Xuất bài làm** (bấm được sau Công bố). Mỗi lúc **một nút được nhấn mạnh**: chính là việc nên làm tiếp.
 
 ![Trang Kết quả trước khi chấm](anh:nguoi-ra-de/71-ket-qua-truoc-cham)
 
@@ -564,18 +564,36 @@ Khi hết bài tự luận chờ chấm, không còn lượt đang làm, và Phi
 
 Bấm **Xuất Excel** để tải bảng điểm (có cột **Mã đề**, **Điểm thô**, **Điểm tối đa**, **Điểm sau Mức xử lý** và **Điểm quy đổi (thang 10)**).
 
-### 7.5. Xuất Phiếu kết quả
+### 7.5. Xuất bài làm (Phiếu kết quả và Bản in bài làm)
 
-Sau khi Công bố, **chủ Phiên thi** tải được **Phiếu kết quả** để lưu trữ và cho người dự thi ký. Mỗi người một Phiếu: điểm và, từng câu, điều họ đã chọn (đúng chữ cái họ thấy lúc làm bài), kết luận, điểm; câu tự luận có bài viết và nhận xét. Phiếu **không có nội dung câu hỏi và không có đáp án đúng**.
+Sau khi Công bố, **chủ Phiên thi** lưu trữ được bài làm. Người được Ủy quyền chấm không có nút này. Có hai loại:
+
+| | **Phiếu kết quả** | **Bản in bài làm** |
+|---|---|---|
+| Nội dung | Điểm; từng câu: điều đã chọn, kết luận, điểm; bài tự luận và nhận xét | Như Phiếu, kèm **đủ nội dung câu hỏi** đúng thứ tự và chữ cái người đó đã thấy |
+| Số người mỗi lần | Một, nhiều hoặc cả phòng | 1 đến 10 |
+| Cách nhận tệp | Tải PDF, hoặc zip mỗi người một tệp (kèm Excel) | Mở trang in, chọn **Lưu dưới dạng PDF** |
+
+Cả hai **không có đáp án đúng**.
+
+**Tải Phiếu kết quả**
 
 1. Ở trang **Kết quả**, nếu chỉ cần vài người thì tick ô trước tên họ.
-2. Bấm **Xuất Phiếu kết quả**.
-3. Chọn **Cả phòng** hoặc **Đã chọn trong bảng**.
-4. Chọn **Một tệp PDF** (mỗi người bắt đầu trang mới) hoặc **Zip, mỗi người một tệp** (kèm Excel liệt kê cả người không làm bài).
-5. Nếu cần, sửa **Đơn vị ở đầu trang** (để trống thì lấy Đơn vị của bạn) và mở **Phần hiển thị** để tắt bớt. Họ tên, điểm, kết luận và điểm từng câu luôn có.
-6. Bấm **Tải Phiếu về**.
+2. Bấm **Xuất bài làm**, loại **Phiếu kết quả**.
+3. Chọn **Cả phòng** hoặc **Đã chọn trong bảng**; chọn **Một tệp PDF** (mỗi người bắt đầu trang mới) hoặc **Zip, mỗi người một tệp** (kèm Excel liệt kê cả người không làm bài).
+4. Nếu cần, sửa **Đơn vị ở đầu trang** và mở **Phần hiển thị** để tắt bớt. Họ tên, điểm, kết luận và điểm từng câu luôn có.
+5. Bấm **Tải Phiếu về**.
 
-> **Lưu ý:** nếu còn Thời hạn Phúc khảo, Phiếu ghi "Kết quả tại thời điểm xuất, chưa Chốt"; điểm đổi sau đó thì tệp đã tải **không tự cập nhật**, hãy tải lại sau khi Chốt. Người được Ủy quyền chấm không có nút này.
+**In bài làm** (dùng máy tính, trình duyệt Chrome hoặc Edge)
+
+1. Tick tối đa **10 người** ở bảng.
+2. Bấm **Xuất bài làm**, chọn loại **Bản in bài làm**. Bật **Gọn** nếu muốn tiết kiệm giấy.
+3. Bấm **Mở bản in**: trang in mở ở thẻ mới. Đợi nút **In / Lưu PDF** sáng lên (trang chờ đủ hình và công thức).
+4. Bấm nút đó; trong hộp In chọn máy in hoặc **Lưu dưới dạng PDF**, khổ **A4**.
+
+Báo "Chưa tải được hình" thì bấm **Tải lại**; hệ thống không cho in ra tệp thiếu hình. Bản in có nội dung câu hỏi: **bạn tự giữ tệp**; muốn cho người dự thi ký thì dùng Phiếu kết quả.
+
+> **Lưu ý:** nếu còn Thời hạn Phúc khảo, tệp ghi "Kết quả tại thời điểm xuất, chưa Chốt"; điểm đổi sau đó thì tệp đã tải **không tự cập nhật**, hãy xuất lại sau khi Chốt. Mỗi lần xuất được ghi vào Nhật ký thao tác.
 
 ### 7.6. Xử lý Phúc khảo
 

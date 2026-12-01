@@ -2384,5 +2384,57 @@
     "isAdmin": false,
     "mustChangePassword": false,
     "roleTags": ["candidate"]
+  },
+  {
+    "username": "e2e-bil-gv-desktop",
+    "fullName": "Giảng viên Bản in desktop",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["examiner"]
+  },
+  {
+    "username": "e2e-bil-sv1-desktop",
+    "fullName": "Trần In Một desktop",
+    "code": "BIL-D-001",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["candidate"]
+  },
+  {
+    "username": "e2e-bil-sv2-desktop",
+    "fullName": "Lê In Hai desktop",
+    "code": "BIL-D-002",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["candidate"]
+  },
+  {
+    "username": "e2e-bil-gv-mobile",
+    "fullName": "Giảng viên Bản in mobile",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["examiner"]
+  },
+  {
+    "username": "e2e-bil-sv1-mobile",
+    "fullName": "Trần In Một mobile",
+    "code": "BIL-M-001",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["candidate"]
+  },
+  {
+    "username": "e2e-bil-sv2-mobile",
+    "fullName": "Lê In Hai mobile",
+    "code": "BIL-M-002",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["candidate"]
   }
 ]
