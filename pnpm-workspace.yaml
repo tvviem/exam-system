@@ -6,3 +6,7 @@ allowBuilds:
   "@swc/core": true
   esbuild: true
   msgpackr-extract: false
+
+overrides:
+  # Vá lỗi bảo mật GHSA-v775-f652-7rv6 của engine.io (đi kèm socket.io). Bỏ dòng này khi socket.io tự kéo bản đã vá.
+  "engine.io@<6.6.12": 6.6.12
