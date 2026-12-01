@@ -211,3 +211,16 @@ Mọi số đều dưới ngân sách phản hồi (1 giây, xuất zip 3 giây)
 
 Cùng lần chạy, mục "gợi ý người khi gõ tên rất phổ biến" đo 1.022 ms (ngưỡng 500 ms, đã ghi chưa đạt ở mục Quy mô lớn) và "lưu câu trả lời chậm nhất giữa 40 lượt tìm" 97 ms (ngưỡng 100 ms); hai đường này không đổi mã ở bản 0.7.0 và chưa đo lại.
 
+## Xuất bài làm (đo 1/12/2026, bản 0.11.0)
+
+Máy phát triển, dữ liệu giả, đề 40 câu; bản in có 8 câu hình 960 px và nhiều công thức.
+
+| Việc | Đo được | Ngưỡng đặt ra |
+|---|---|---|
+| Phiếu kết quả 500 người: một PDF; zip | 2 giây; 16 giây | 10 giây; 40 giây |
+| Yêu cầu khác của api phải chờ lâu nhất trong lúc đó | 235 ms | 300 ms |
+| Dữ liệu bản in 10 người | 87 ms | 500 ms |
+| Mở bản in 1 người; 10 người (trên trình duyệt) | 1 giây; 4,2 giây | 2 giây; 10 giây |
+
+Đo lại: `GRADING_BENCH=1 pnpm --filter @exam/api exec vitest run --project integration test/result-sheets-bench.int.test.ts --silent=false` và, ở `apps/web`, `PRINT_BENCH=1 pnpm exec playwright test attempt-print-bench --project=desktop`.
+

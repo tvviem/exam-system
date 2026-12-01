@@ -1,6 +1,6 @@
 # Xuất bài làm của Người dự thi
 
-**Trạng thái: `accepted`** (29/11/2026, chủ dự án đồng ý Q560–Q566). Đã merge lát E0 (#201) và Q565 (#202), chưa lên prod. **E1 đã làm xong và phát hành (0.10.0): Phiếu kết quả và Q566** (mục 13). **E2 đã làm xong (1/12/2026): Bản in bài làm** (mục 14). Còn E3.
+**Trạng thái: `accepted`** (29/11/2026, chủ dự án đồng ý Q560–Q566). **Đã làm xong cả E0–E3** (1/12/2026): E1 và Q566 phát hành ở `0.10.0` (mục 13), E2 Bản in bài làm ở `0.11.0` (mục 14), E3 hướng dẫn, checklist và đo quy mô (mục 15).
 
 Người ra đề cần lưu trữ bài làm sau khi Công bố kết quả. Hiện chỉ xuất được Excel điểm (*Tổng hợp* và *Chi tiết*); [xuất Bộ đề](xuat-bo-de-thiet-ke.md) mục 13 đã để việc in bài làm ra ngoài phạm vi.
 
@@ -233,4 +233,25 @@ Phát hành ở bản `0.10.0` (deploy 1/12/2026). Chưa thử tay trên prod l�
 - **Công thức quá rộng:** thu nhỏ tối đa còn 75 %; rộng hơn nữa thì **xuống dòng** giữa các đoạn của công thức (thu nhỏ nữa không đọc được).
 - **Khác thiết kế:** tên tệp trình duyệt gợi ý là `ban-in-<tên Phiên thi>-<Mã định danh>` (nhiều người thì bỏ Mã định danh), vì Phiên thi không có "mã Phiên thi" riêng ngoài Mã vào thi; số trang đánh theo cả tệp ("Trang x / y").
 - **Số đo** (máy phát triển): dữ liệu 10 người, đề 40 câu: 87 ms (0,26 MB); mở bản in 2 người có hình và công thức: 1,2–1,8 giây. **Chưa đo** mở bản in 10 người đề 40 câu có nhiều hình, và chưa thử in ra giấy; Firefox, Safari chưa thử.
+
+## 15. E3 (1/12/2026): hướng dẫn, checklist, đo quy mô
+
+- **Hướng dẫn Người ra đề:** mục 7.5 "Xuất bài làm" và các dòng mới ở mục 8 (Hỏi đáp).
+- **Checklist:** mục "Sau thi" thêm việc lưu trữ bài làm.
+- **Phát hành:** E2 ở bản `0.11.0`; chủ dự án đã mở Bản in cho 10 người trên prod, xử lý khá nhanh. Chưa ghi nhận in ra giấy.
+- **Số đo đầy đủ** (máy phát triển; đề 40 câu, 8 câu có hình 960 px, nhiều công thức):
+
+| Việc | Đo được | Ngân sách (mục 7) |
+|---|---|---|
+| Phiếu 50 người, một PDF | 0,4 giây (0,1 MB) | dưới 2 giây |
+| Phiếu 500 người, một PDF | 1,8–2,1 giây (1,1 MB) | dưới 10 giây |
+| Phiếu 500 người, zip | 16 giây (11,6 MB) | dưới 40 giây |
+| Dữ liệu bản in 10 người từ api | 87 ms (0,26 MB) | dưới 500 ms |
+| Mở bản in 1 người | 0,9–1,0 giây | dưới 2 giây |
+| Mở bản in 10 người | 4,2 giây | dưới 10 giây |
+| Trình duyệt tạo PDF 10 người | 6,8 giây; 170 trang; 3,2 MB | chưa đặt ngân sách |
+
+Một người, đề kiểu này, in ra khoảng **17 trang** (bản thử ước 11–15): bật **Gọn** nếu muốn tiết kiệm giấy. Bài đo: `result-sheets-bench.int.test.ts` (`GRADING_BENCH=1`) và `attempt-print-bench.spec.ts` (`PRINT_BENCH=1`; dữ liệu trả thay cho api, hình thật).
+
+**Còn lại, chưa làm:** thử Firefox và Safari; đề có hình chụp nặng (tệp PDF lớn hơn đáng kể, xem mục 7); dựng lại tệp Word hướng dẫn.
 
