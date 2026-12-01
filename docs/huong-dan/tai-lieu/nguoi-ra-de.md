@@ -628,6 +628,11 @@ Khi bạn gặp sự cố (ốm, mất liên lạc), **bạn (chủ Phiên thi) 
 | Buộc nộp nhầm | **Hoàn tác Buộc nộp** trong 10 phút. |
 | Không bấm được Công bố | Đọc lý do dưới nút: còn bài tự luận chưa chấm, còn lượt đang làm, hoặc chưa Đóng cửa vào thi. |
 | Phát hiện nhập sai đáp án | **Đính chính đáp án** ở tab Thống kê câu. |
+| Nút **Xuất bài làm** bị mờ | Phiên thi chưa **Công bố** kết quả. Người được Ủy quyền chấm không có nút này. |
+| Không bấm được **Mở bản in** | Chưa tick ai, hoặc tick quá 10 người: bớt người rồi mở lại hộp. |
+| Bấm Mở bản in mà không thấy trang mới | Trình duyệt chặn cửa sổ mới: cho phép trang này mở cửa sổ (biểu tượng ở thanh địa chỉ) rồi bấm lại. |
+| Nút **In / Lưu PDF** không sáng, báo "Chưa tải được hình" | Bấm **Tải lại**; vẫn lỗi thì kiểm mạng. Hệ thống không cho in ra tệp thiếu hình. |
+| Bản in mất khung đánh dấu hay lệch lề | Dùng Chrome hoặc Edge, khổ **A4**, tỷ lệ **Mặc định** (không chọn "Vừa trang"). |
 | Không lưu được Phiên thi nhiều Mã đề | Các Mã đề phải **cùng tổng điểm**: dùng **Đặt điểm nhanh** để cho các câu cùng điểm, hoặc để Phần lấy đủ 100 %. |
 
 ## 9. Phụ lục

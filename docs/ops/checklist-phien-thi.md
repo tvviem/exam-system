@@ -89,6 +89,7 @@ Xem bộ canh đã thấy gì và đã làm gì: `journalctl -u exam-tunnel-watc
 ## Sau thi
 
 - [ ] Người ra đề **Công bố** kết quả: kiểm trong vòng 10 phút có bản **sau Công bố** mới (`prod-backup-status`, dòng "Bản sau Công bố").
+- [ ] **(Người ra đề)** Lưu trữ bài làm sau khi **Chốt** (hết Thời hạn Phúc khảo, tệp không đổi nữa): **Xuất bài làm → Phiếu kết quả** cả phòng; cần bản có nội dung câu hỏi thì **Bản in bài làm** từng đợt 10 người ([hướng dẫn mục 7.5](../huong-dan/tai-lieu/nguoi-ra-de.md)). Tự giữ tệp ở nơi chỉ bạn truy cập.
 - [ ] Mở màn hình **Sao lưu dữ liệu**: không có dải đỏ, bản đêm còn mới.
 - [ ] Nếu đã bật hai bản api: `make -C infra prod-scale N=1` khi hết Phiên thi.
 - [ ] Ghi nhanh số liệu thật (số người, sự cố, thời gian chậm nhất) vào sổ vận hành để lần sau so sánh ([hieu-nang.md](../hieu-nang.md)).
