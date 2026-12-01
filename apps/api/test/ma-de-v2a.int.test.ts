@@ -72,11 +72,15 @@ const addToRoster = async (sessionId: string, n: number): Promise<string[]> => {
   expect(res.statusCode, res.body).toBe(200);
   return ids;
 };
-/** Mã đề (số thứ tự) của từng người trong Danh sách; `null` nếu chưa gán. */
+/**
+ * Mã đề (số thứ tự) của từng người trong Danh sách; `null` nếu chưa gán. Xếp theo mã người: không có ORDER BY thì thứ tự
+ * hàng đổi sau mỗi lần UPDATE (Rút lại) và bài so hai lần đọc đỏ ngẫu nhiên.
+ */
 const assignment = async (sessionId: string): Promise<Map<string, number | null>> => {
   const rows = await sql<{ user_id: string; number: number | null }>(
     `select r.user_id, v.number from session_roster r
-       left join session_variants v on v.id = r.variant_id where r.session_id = $1`,
+       left join session_variants v on v.id = r.variant_id where r.session_id = $1
+       order by r.user_id`,
     [sessionId],
   );
   return new Map(rows.map((r) => [r.user_id, r.number]));
