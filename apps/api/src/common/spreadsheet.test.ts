@@ -1,4 +1,5 @@
 import ExcelJS from 'exceljs';
+import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
 import { readTable, readWorkbook } from './spreadsheet';
 
@@ -51,5 +52,34 @@ describe('đọc file nhập chuẩn hóa chữ Việt về NFC', () => {
     );
     expect(table.header[0]).toBe('Họ tên');
     expect(table.records[0]?.cells[0]).toBe(NFC);
+  });
+});
+
+// exceljs chỉ dùng thư viện `uuid` khi ghi định dạng có điều kiện kiểu mở rộng (thanh dữ liệu). `uuid` bị ghim sang bản đã
+// vá lỗi bảo mật (pnpm-workspace.yaml), nên giữ một bài chạy đúng đường đó.
+describe('thư viện Excel với bản uuid đã ghim', () => {
+  it('ghi thanh dữ liệu rồi đọc lại được', async () => {
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet('Điểm');
+    sheet.addRow([1]);
+    sheet.addRow([9]);
+    sheet.addConditionalFormatting({
+      ref: 'A1:A2',
+      rules: [
+        {
+          type: 'dataBar',
+          priority: 1,
+          cfvo: [{ type: 'min' }, { type: 'max' }],
+        } as unknown as ExcelJS.ConditionalFormattingRule,
+      ],
+    });
+    const file = Buffer.from(await workbook.xlsx.writeBuffer());
+    // Mã `x14:id` trong tệp là thứ `uuid` sinh ra: có nó nghĩa là đường dùng thư viện đã chạy
+    const parts = await JSZip.loadAsync(file);
+    const xml = await parts.file('xl/worksheets/sheet1.xml')?.async('string');
+    expect(xml).toMatch(/\{[0-9A-F]{8}-[0-9A-F]{4}-4[0-9A-F]{3}-[0-9A-F]{4}-[0-9A-F]{12}\}/);
+    const read = new ExcelJS.Workbook();
+    await read.xlsx.load(file as unknown as Parameters<typeof read.xlsx.load>[0]);
+    expect(read.getWorksheet('Điểm')?.getCell('A2').value).toBe(9);
   });
 });
