@@ -18,7 +18,7 @@ Người mới clone repo chạy được các lệnh trong mục "Bắt đầu 
 | packages | `shared`: schema Zod của response health. `scoring`: còn rỗng, chờ lát cắt 5 |
 | infra | `infra/Makefile`: `dev-up`, `dev-down`, `ci-up`, `ci-wait`, `ci-down`, `stop`, `logs`, `psql`, `redis-cli` (`STAGE=dev\|ci`) |
 | Container | `infra/containers/api.Containerfile` (api và worker dùng chung image, 281 MB trước khi tinh gọn), `web.Containerfile` + `nginx.conf` (SPA, proxy `/api`, `/ws`, cache `/assets`) |
-| CI | `.github/workflows/ci.yml`, gồm 3 job: **check** (lint, typecheck, unit, `pnpm audit`), **integration** (pod `ci-exam`, migrate, kiểm tra migration drift, integration, e2e Playwright desktop + Pixel 7) và **images** (build api và web; khi push lên `main` thì đẩy lên `ghcr.io/tvviem/exam-{api,web}:<sha>`) |
+| CI | `.github/workflows/ci.yml`, gồm 3 job: **check** (lint, typecheck, unit, `pnpm audit`), **integration** (pod `ci-exam`, migrate, kiểm tra migration drift, integration, e2e Playwright desktop + Pixel 7) và **images** (build api và web; khi push lên `main` thì đẩy lên `ghcr.io/tvviem/exam-{api,web}:<sha>`). *Cập nhật 1/12/2026:* test trình duyệt tách thành việc **e2e** chạy song song 3 phần (`--shard`), bước dựng môi trường dùng chung ở `.github/actions/ci-stack`; nối tiếp trong một việc thì mất 20 đến 28 phút trên giới hạn 35 |
 
 Đã chạy trên máy và đều xanh:
 - Unit test và integration test.

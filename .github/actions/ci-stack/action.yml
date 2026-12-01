@@ -1,0 +1,29 @@
+name: Dựng môi trường thử
+description: Cài phụ thuộc, build và chạy pod ci-exam (PostgreSQL, Redis) cho test tích hợp và test trình duyệt.
+
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v6
+
+    - uses: actions/setup-node@v7
+      with:
+        node-version-file: .nvmrc
+        cache: pnpm
+
+    - name: Start pod ci-exam
+      shell: bash
+      run: |
+        sudo mount --make-rshared /
+        make -C infra ci-up
+
+    - shell: bash
+      run: pnpm install --frozen-lockfile
+
+    - name: Build
+      shell: bash
+      run: pnpm build
+
+    - name: Wait for PostgreSQL and Redis
+      shell: bash
+      run: make -C infra ci-wait
