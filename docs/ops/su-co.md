@@ -22,9 +22,9 @@ Ghi các lần hệ thống thật không phục vụ được hoặc suýt mấ
 - **Đã chắc chắn:** trong khoảng này bộ phân giải tên miền của WSL bị hết giờ chờ, khiến cả bộ canh lẫn `cloudflared` không tra được tên.
 - **Có cơ sở, chưa kiểm chứng:** ban đầu tunnel còn 4/4 kết nối; chính việc khởi động lại lúc 08:43 làm tunnel không dựng lại được (vì chưa tra được tên), nên một lỗi chỉ ở phía máy có thể đã thành mất đường vào thật. Chưa có số đo từ bên ngoài cho 08:41–08:43.
 - **Chưa xác định:** vì sao bộ phân giải lỗi đúng lúc này và vì sao tự hết lúc 10:01. Lần ghi nhận trước có dấu hiệu cùng loại (01/12 lúc 03:41, trang không vào được khoảng 3 phút, bộ canh khởi động lại thì lên lại).
-- **Chưa đối chiếu:** có Phiên thi nào trong khoảng 08:41–10:01 hay không.
+- **Ảnh hưởng:** chủ dự án cho biết buổi sáng hôm đó chỉ có Phiên thi thử (chạy thử chức năng), không có Phiên thi thật. Chưa đối chiếu từng lượt truy cập trong khoảng 08:41–10:01.
 
-### Việc nên làm (chưa làm, cần duyệt thiết kế trước)
+### Việc để làm sau (chủ dự án chốt 2/12/2026: chưa sửa ngay, chỉ ghi nhận; cần duyệt thiết kế trước khi làm)
 
 | Việc | Lý do |
 |---|---|
