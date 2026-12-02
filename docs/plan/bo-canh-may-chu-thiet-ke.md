@@ -134,7 +134,7 @@ Chủ dự án đồng ý cả bảng (2/12/2026); cột cuối là phương án
 
 | Bước | Nội dung | Phụ thuộc |
 |---|---|---|
-| W1 | Bảng khởi động lại, khởi động lại không chờ, ân hạn; test các ca tương ứng | Q568 |
+| W1 | **Đã làm, PR #220 (2/12/2026):** bảng khởi động lại, khởi động lại không chờ; test 26 ca. Ân hạn sau khi thức dậy chuyển sang W2 (cần phát hiện khoảng ngừng) | Q568 |
 | W2 | Điểm sống, phát hiện khoảng ngừng, đối chiếu Windows, `history.jsonl`, giữ vòng, bản chép; test | Q569, Q570 |
 | W3 | `prod-history`, dòng `prod-preflight`; cập nhật trien-khai.md, khoi-phuc.md, checklist | Q573 |
 | W4 | Báo thư sau khi thức dậy | Q572 |
