@@ -107,7 +107,19 @@ Mỗi phút bộ canh gọi địa chỉ công khai:
 | Hỏng 3 phút liền, tunnel còn 1 đến 3 kết nối, máy tra được tên miền Cloudflare | khởi động lại `cloudflared` |
 | Hỏng 10 phút liền, tunnel đủ 4 kết nối, máy tra được tên miền, ứng dụng khỏe (ca "530 kéo dài") | khởi động lại `cloudflared` |
 | Tunnel còn kết nối **mà máy không tra được tên miền** (máy ngủ, mạng chập chờn) | **không** khởi động lại (khởi động lại lúc đó cũng không lên); chỉ báo thư. Ghi dòng "Không khởi động lại" vào nhật ký |
+| Máy vừa thức dậy sau một khoảng ngừng quá 3 phút | đếm lại các lượt hỏng; **3 phút ân hạn** không khởi động lại; ghi một dòng vào lịch sử (bên dưới) |
 | `cloudflared` đã được dừng có chủ ý (`systemctl stop`) | không tự bật |
+
+**Lịch sử máy ngừng** (thiết kế: [bo-canh-may-chu-thiet-ke.md](../plan/bo-canh-may-chu-thiet-ke.md)). Bộ canh không ghi được lúc máy tắt hay ngủ, nên mỗi lượt nó ghi một "điểm sống" (giờ và `boot_id`); khi một lượt đến muộn quá 3 phút thì dựng lại khoảng ngừng và hỏi nhật ký Windows (chỉ đọc) xem do đâu. Kết quả nằm ở `/var/lib/exam-tunnel-watch/history.jsonl` (mỗi dòng một sự kiện, giữ vòng 12 tệp 1 MB), **chỉ trên máy, không đưa vào repo**:
+
+| `loai` | Khi nào | Trường chính |
+|---|---|---|
+| `ngung` | máy tắt, ngủ, mất điện hoặc Ubuntu khởi động lại | `tu`, `den`, `phut`, `nguyen_nhan` (`tat-may`, `ngu`, `mat-dien`, `khoi-dong-lai`, `khong-ro`), `nguon` (`windows` hoặc `diem-song`), `ubuntu_khoi_dong_lai` |
+| `hong` | một đợt địa chỉ công khai hỏng từ 3 lượt trở lên rồi thông lại | `tu`, `den`, `so_luot`, `ly_do` |
+| `khoi-dong-lai` | bộ canh khởi động lại `cloudflared` | `luc`, `quyet_dinh`, `tunnel`, `hong_luot` |
+| `bo-qua-khoi-dong-lai` | tunnel còn kết nối mà máy không tra được tên miền | `luc`, `ly_do`, `tunnel`, `hong_luot` |
+
+Xem nhanh: `sudo tail -n 20 /var/lib/exam-tunnel-watch/history.jsonl`. Nhật ký Windows lấy bằng `powershell.exe` (đường dẫn đầy đủ vì dịch vụ `systemd` không có đường Windows trong `PATH`); `sudo bash infra/scripts/exam-tunnel-watch.sh install` báo có đọc được hay không. Lệnh `make prod-history` (Phiên thi nằm trong khoảng ngừng) làm ở bước W3.
 
 **Đặt thư báo (healthchecks.io):** tạo một việc theo dõi tên `exam-site`, chép địa chỉ ping, rồi `sudo nano /etc/exam-tunnel-watch.conf` và thêm dòng `HC_SITE_URL=<địa chỉ ping>` (không cần khởi động lại). Chu kỳ theo loại máy: xem [khoi-phuc.md mục 3.3](./khoi-phuc.md).
 
@@ -126,6 +138,9 @@ Kiểm: `systemctl list-timers exam-tunnel-watch.timer`; nhật ký: `journalctl
 | `EXPECTED_CONNECTIONS` | 4 | số kết nối tunnel coi là "đủ" |
 | `DNS_HOST` | `region1.v2.argotunnel.com` | tên dùng để thử máy tra được tên miền Cloudflare không (giới hạn 3 giây, chỉ thử khi đường vào đang hỏng) |
 | `COOLDOWN_SECONDS` | 600 | khoảng cách tối thiểu giữa hai lần khởi động lại |
+| `GAP_SECONDS` | 180 | lượt canh đến muộn hơn số giây này thì coi là máy đã ngừng |
+| `GRACE_SECONDS` | 180 | ân hạn không khởi động lại sau khi máy thức dậy |
+| `HISTORY_MAX_BYTES`, `HISTORY_KEEP` | 1048576, 12 | kích thước mỗi tệp lịch sử và số tệp giữ vòng |
 
 **Thử bộ canh** (sau khi cài lần đầu, hoặc sau khi đổi cấu hình; **chỉ khi không có Phiên thi**: đường hầm khởi động lại làm trang thi và trang dùng chung ngắt vài giây). Cho bộ canh gọi một địa chỉ không tồn tại để nó tưởng trang hỏng:
 
