@@ -134,8 +134,8 @@ Chủ dự án đồng ý cả bảng (2/12/2026); cột cuối là phương án
 
 | Bước | Nội dung | Phụ thuộc |
 |---|---|---|
-| W1 | **Đã làm, PR #220 (2/12/2026):** bảng khởi động lại, khởi động lại không chờ; test 26 ca. Ân hạn sau khi thức dậy chuyển sang W2 (cần phát hiện khoảng ngừng) | Q568 |
-| W2 | **Đã làm (2/12/2026):** điểm sống, phát hiện khoảng ngừng, đối chiếu nhật ký Windows, `history.jsonl` giữ vòng 12 tệp, ân hạn 3 phút sau khi thức dậy; 46 ca test. **Bản chép mỗi đêm chuyển sang W3** (cùng chỗ với `prod-history`, vì cần sửa `exam-backup.sh`) | Q569, Q570 |
+| W1 | **Đã merge, PR #220 (2/12/2026):** bảng khởi động lại, khởi động lại không chờ; test 26 ca. Ân hạn sau khi thức dậy chuyển sang W2 (cần phát hiện khoảng ngừng) | Q568 |
+| W2 | **Đã merge, PR #221 (2/12/2026):** điểm sống, phát hiện khoảng ngừng, đối chiếu nhật ký Windows, `history.jsonl` giữ vòng 12 tệp, ân hạn 3 phút sau khi thức dậy; 46 ca test. **Bản chép mỗi đêm chuyển sang W3** (cùng chỗ với `prod-history`, vì cần sửa `exam-backup.sh`) | Q569, Q570 |
 | W3 | `prod-history`, dòng `prod-preflight`; cập nhật trien-khai.md, khoi-phuc.md, checklist | Q573 |
 | W4 | Báo thư sau khi thức dậy | Q572 |
 
