@@ -28,9 +28,21 @@ Ghi các lần hệ thống thật không phục vụ được hoặc suýt mấ
 - **Đã loại:** lỗi ứng dụng, cơ sở dữ liệu, Redis; lỗi tra tên miền và khởi động lại `cloudflared` là hệ quả.
 - **Không liên quan:** sự cố 30/11 và 01/12 (Windows không ghi sự kiện ngủ trong khoảng 30/11 09:00–09:20).
 
-### Việc để làm sau (chủ dự án chốt 2/12/2026: ghi nhận, thiết kế trước khi làm)
+### Đã đổi sau sự cố (chủ dự án duyệt thiết kế 2/12/2026)
 
-Thiết kế ở [docs/plan/bo-canh-may-chu-thiet-ke.md](../plan/bo-canh-may-chu-thiet-ke.md): phân loại đúng nguyên nhân trước khi khởi động lại, ghi lịch sử mọi lần máy ngừng (tắt máy, ngủ, mất điện), chống ngủ, báo thư sau khi máy thức dậy.
+Thiết kế ở [bo-canh-may-chu-thiet-ke.md](../plan/bo-canh-may-chu-thiet-ke.md), làm từng bước:
+
+| Việc | Ở đâu | Trạng thái |
+|---|---|---|
+| **W1** Khởi động lại `cloudflared` chỉ khi lỗi nằm ở tunnel (tunnel còn kết nối mà máy không tra được tên miền thì không khởi động lại); lệnh khởi động lại không chờ kết quả | #220, [trien-khai.md mục 2](./trien-khai.md) | Đã merge |
+| **W2** Lịch sử máy ngừng: điểm sống, đọc nhật ký Windows để phân loại (tắt máy, ngủ, mất điện), `history.jsonl`, 3 phút ân hạn sau khi thức dậy | #221, [trien-khai.md mục 2](./trien-khai.md) | Đã merge |
+| Cài lại bộ canh trên máy chủ để W1 và W2 có hiệu lực | `sudo bash infra/scripts/exam-tunnel-watch.sh install`, ngoài giờ thi | **Chưa làm** |
+| **W3** `make prod-history`, dòng trong `prod-preflight`, chép lịch sử mỗi đêm vào thư mục sao lưu | | Chưa làm |
+| **W4** Báo thư sau khi máy thức dậy | | Chưa làm |
+| Chống ngủ khi chạy pin: `powercfg /change standby-timeout-dc 0`; checklist dặn cắm điện, không tắt máy | Chủ dự án tự chạy lệnh trên Windows; [checklist-phien-thi.md](./checklist-phien-thi.md) đã sửa | Chờ chủ dự án |
+| Thử đóng hết cửa sổ Ubuntu 3 phút, ngoài giờ thi, xem WSL còn chạy không | Chủ dự án | Chờ chủ dự án |
+
+Bộ canh trên máy vẫn là bản cũ cho tới khi cài lại. Bản cũ cũng là bản đã khởi động lại `cloudflared` trong lúc máy ngủ sáng 2/12.
 
 ### Bài học
 
