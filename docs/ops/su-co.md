@@ -36,11 +36,12 @@ Thiết kế ở [bo-canh-may-chu-thiet-ke.md](../plan/bo-canh-may-chu-thiet-ke.
 |---|---|---|
 | **W1** Khởi động lại `cloudflared` chỉ khi lỗi nằm ở tunnel (tunnel còn kết nối mà máy không tra được tên miền thì không khởi động lại); lệnh khởi động lại không chờ kết quả | #220, [trien-khai.md mục 2](./trien-khai.md) | Đã merge |
 | **W2** Lịch sử máy ngừng: điểm sống, đọc nhật ký Windows để phân loại (tắt máy, ngủ, mất điện), `history.jsonl`, 3 phút ân hạn sau khi thức dậy | #221, [trien-khai.md mục 2](./trien-khai.md) | Đã merge |
-| Cài lại bộ canh trên máy chủ để W1 và W2 có hiệu lực | `sudo bash infra/scripts/exam-tunnel-watch.sh install`, ngoài giờ thi | **Chưa làm** |
+| Cài lại bộ canh trên máy chủ để W1 và W2 có hiệu lực | `sudo bash infra/scripts/exam-tunnel-watch.sh install` | Đã cài 3/12/2026 05:28 (bản trên máy giống hệt `main`) |
+| **Bài thử sống** (cho bộ canh gọi địa chỉ giả, [trien-khai.md mục 2](./trien-khai.md)) | 3/12/2026 05:39–05:43 | **Đạt**: 3 lượt hỏng, khởi động lại với tunnel 4 kết nối và tên miền tốt (`quyet_dinh: 530-keo-dai`), thông lại sau 4 lượt; `history.jsonl` có dòng `khoi-dong-lai` và `hong`. Không chứng minh khởi động lại chữa được một lần đứt thật |
 | **W3** `make prod-history`, dòng trong `prod-preflight`, chép lịch sử mỗi đêm vào thư mục sao lưu | | Chưa làm |
 | **W4** Báo thư sau khi máy thức dậy | | Chưa làm |
-| Chống ngủ khi chạy pin: `powercfg /change standby-timeout-dc 0`; checklist dặn cắm điện, không tắt máy | Chủ dự án tự chạy lệnh trên Windows; [checklist-phien-thi.md](./checklist-phien-thi.md) đã sửa | Chờ chủ dự án |
-| Thử đóng hết cửa sổ Ubuntu 3 phút, ngoài giờ thi, xem WSL còn chạy không | Chủ dự án | Chờ chủ dự án |
+| ~~Chống ngủ khi chạy pin~~ (`powercfg /change standby-timeout-dc 0`) | Bỏ (chủ dự án 3/12/2026): chủ dự án chủ động cắm điện và để máy luôn mở; [checklist-phien-thi.md](./checklist-phien-thi.md) vẫn dặn cắm điện, không tắt máy, không để ngủ | Bỏ |
+| ~~Thử đóng hết cửa sổ Ubuntu 3 phút~~ | Bỏ (chủ dự án 3/12/2026, vì máy luôn mở). Lời dặn "giữ một cửa sổ Ubuntu mở" vẫn ghi là *chưa kiểm chứng* | Bỏ |
 
 Bộ canh trên máy vẫn là bản cũ cho tới khi cài lại. Bản cũ cũng là bản đã khởi động lại `cloudflared` trong lúc máy ngủ sáng 2/12.
 
