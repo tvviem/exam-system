@@ -43,7 +43,7 @@ Mỗi dòng ✓ là đạt, ⚠ là nên xem, ✗ là không đạt (lệnh tho�
 ## Trước 1 giờ
 
 - [ ] **Bật máy ít nhất 60 phút trước giờ thi và mở Ubuntu** (đừng trông vào việc tự mở). Mất điện hay Windows khởi động lại thì mở Ubuntu lại.
-- [ ] **Giữ một cửa sổ Ubuntu mở** từ lúc này tới hết giờ thi (đóng hết thì Ubuntu có thể tắt và trang ngừng, [trien-khai.md mục 4](./trien-khai.md)).
+- [ ] **Cắm điện, không tắt máy, không để máy ngủ** từ lúc này tới hết giờ thi (chạy pin thì Windows ngủ sau 30 phút không thao tác, sự cố 2/12/2026). Giữ một cửa sổ Ubuntu mở cho chắc ([trien-khai.md mục 4](./trien-khai.md)).
 - [ ] Điện thoại của người vận hành nhận được thư của healthchecks.io (việc `exam-site`, [khoi-phuc.md mục 3.3](./khoi-phuc.md)).
 - [ ] **(máy)** Các dòng **tunnel** của `prod-preflight` là ✓ (giao thức `http2`, đủ 4 kết nối, bộ canh đang bật).
 - [ ] Có sẵn đường mạng dự phòng (điện thoại phát 4G) và biết cách chuyển máy sang đó.

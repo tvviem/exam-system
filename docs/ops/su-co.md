@@ -2,35 +2,40 @@
 
 Ghi các lần hệ thống thật không phục vụ được hoặc suýt mất dữ liệu: diễn biến, nguyên nhân, cách xử lý, điều đã đổi. **Repo công khai** nên không ghi số người thi, tên người dùng, địa chỉ mạng, khóa hay đường dẫn riêng của máy. Giờ ghi theo giờ Việt Nam. Sự cố mới thêm lên đầu.
 
-## 02/12/2026: bộ canh báo hỏng suốt hơn một giờ sau khi mở máy (tra tên miền trong máy lỗi)
+## 02/12/2026: máy tự ngủ (Modern Standby) nên trang ngừng 08:42–10:01
 
-**Tóm tắt.** Bộ canh ghi **30 lượt hỏng liên tiếp từ 08:41 đến 10:01** và đã khởi động lại `cloudflared` bốn lần (08:43, 08:54, 09:04, 10:01); lần cuối (10:01:11) thì trang vào lại được (10:02:04). Ứng dụng, PostgreSQL và Redis khỏe suốt thời gian đó. Máy vừa mở lại lúc 08:18 (lần chạy trước kết thúc 06:54).
+**Tóm tắt.** Nhật ký Windows ghi máy **vào Modern Standby lúc 08:42:11, lý do "Idle Timeout", và thoát lúc 10:00:58** (khoảng 78 phút). Trong lúc ngủ, trang công khai không vào được. Ứng dụng, PostgreSQL và Redis không lỗi; chúng chạy lại bình thường khi máy thức. Chủ dự án cho biết buổi sáng hôm đó chỉ có Phiên thi thử, không có Phiên thi thật.
 
-### Diễn biến (theo nhật ký của bộ canh và của `cloudflared`)
+> **Đính chính (2/12/2026, buổi chiều).** Bản ghi đầu trong ngày (PR #218) nêu nguyên nhân là lỗi tra tên miền của WSL và đoán rằng việc bộ canh khởi động lại `cloudflared` làm mất một tunnel đang khỏe. **Cả hai đều sai chiều**: lỗi tra tên miền và việc khởi động lại không lên được là *hệ quả* của việc máy đang ngủ (mạng tạm ngắt). Bản ghi đó đã được viết trước khi đọc sự kiện nguồn của Windows.
+
+### Diễn biến (nhật ký Windows và nhật ký bộ canh)
 
 | Giờ | Sự kiện |
 |---|---|
-| 08:41 | Lượt hỏng đầu tiên (hết giờ chờ kết nối); lúc này `cloudflared` có 2 rồi 4 kết nối http2 |
-| 08:42–08:43 | Hai lượt tiếp theo hỏng do **tra tên miền quá 8 giây**; tunnel báo sẵn sàng 4/4 |
-| 08:43 | Bộ canh khởi động lại `cloudflared`. Lần khởi động lại **không lên được**: tra tên miền của Cloudflare lỗi (`lookup ...: i/o timeout` ở bộ phân giải của WSL), `systemctl` quá thời gian |
-| 08:54, 09:04 | Hai lần khởi động lại nữa, cùng kết quả (không lên được). Dịch vụ của bộ canh cũng bị `systemd` ngắt vì quá thời gian chờ khởi động (08:45, 08:56) |
-| 09:11 | Lượt hỏng thứ 29; **không có lượt nào từ 09:12 đến 10:01** |
-| 10:01 | Lượt 30 hỏng, khởi động lại lần thứ tư; `cloudflared` đủ kết nối, bộ canh báo đạt lại lúc 10:02 |
+| 06:54 | Windows tắt máy (khởi phát từ menu Start) |
+| 08:15 | Windows khởi động; Ubuntu lên lúc 08:18 |
+| 08:41 | Bộ canh ghi lượt hỏng đầu tiên; tunnel còn 2 rồi 4 kết nối |
+| **08:42:11** | **Máy vào Modern Standby (Idle Timeout)** |
+| 08:43–09:11 | Bộ canh chạy lẻ tẻ, 29 lượt hỏng vì tra tên miền quá 8 giây; khởi động lại `cloudflared` ba lần (08:43, 08:54, 09:04), không lần nào lên; dịch vụ của bộ canh bị `systemd` ngắt hai lần vì quá thời gian chờ |
+| 09:12–10:00 | **Không có dòng nhật ký nào** (máy ngủ sâu) |
+| **10:00:58** | **Máy thoát Modern Standby** |
+| 10:01 | Lượt hỏng thứ 30, khởi động lại lần thứ tư; `cloudflared` đủ kết nối, bộ canh báo đạt lại 10:02 |
 
 ### Nguyên nhân
 
-- **Đã chắc chắn:** trong khoảng này bộ phân giải tên miền của WSL bị hết giờ chờ, khiến cả bộ canh lẫn `cloudflared` không tra được tên.
-- **Có cơ sở, chưa kiểm chứng:** ban đầu tunnel còn 4/4 kết nối; chính việc khởi động lại lúc 08:43 làm tunnel không dựng lại được (vì chưa tra được tên), nên một lỗi chỉ ở phía máy có thể đã thành mất đường vào thật. Chưa có số đo từ bên ngoài cho 08:41–08:43.
-- **Chưa xác định:** vì sao bộ phân giải lỗi đúng lúc này và vì sao tự hết lúc 10:01. Lần ghi nhận trước có dấu hiệu cùng loại (01/12 lúc 03:41, trang không vào được khoảng 3 phút, bộ canh khởi động lại thì lên lại).
-- **Ảnh hưởng:** chủ dự án cho biết buổi sáng hôm đó chỉ có Phiên thi thử (chạy thử chức năng), không có Phiên thi thật. Chưa đối chiếu từng lượt truy cập trong khoảng 08:41–10:01.
+- **Đã chắc chắn:** máy tự vào Modern Standby do hết giờ chờ không thao tác, và không có gì giữ máy thức.
+- **Có cơ sở:** cấu hình nguồn của máy là *cắm điện thì không bao giờ ngủ, chạy pin thì ngủ sau 30 phút*, và 08:42 cách lúc mở máy khoảng 27 phút. Vậy nhiều khả năng máy đang chạy pin. Windows ghi một sự kiện đổi nguồn lúc 08:15:15 nhưng không rõ chiều, nên chưa chắc.
+- **Đã loại:** lỗi ứng dụng, cơ sở dữ liệu, Redis; lỗi tra tên miền và khởi động lại `cloudflared` là hệ quả.
+- **Không liên quan:** sự cố 30/11 và 01/12 (Windows không ghi sự kiện ngủ trong khoảng 30/11 09:00–09:20).
 
-### Việc để làm sau (chủ dự án chốt 2/12/2026: chưa sửa ngay, chỉ ghi nhận; cần duyệt thiết kế trước khi làm)
+### Việc để làm sau (chủ dự án chốt 2/12/2026: ghi nhận, thiết kế trước khi làm)
 
-| Việc | Lý do |
-|---|---|
-| Bộ canh không khởi động lại `cloudflared` khi tunnel còn đủ kết nối và lỗi chỉ là tra tên miền trong máy | Tránh biến lỗi cục bộ thành mất đường vào |
-| Đặt giới hạn thời gian cho bước khởi động lại để dịch vụ bộ canh không bị `systemd` ngắt và không ngừng canh gần 50 phút | Khoảng 09:12–10:01 không có lượt kiểm nào |
-| Kiểm lúc mở máy: tra được tên miền Cloudflare trước giờ thi | `prod-preflight` hiện chưa báo mục này |
+Thiết kế ở [docs/plan/bo-canh-may-chu-thiet-ke.md](../plan/bo-canh-may-chu-thiet-ke.md): phân loại đúng nguyên nhân trước khi khởi động lại, ghi lịch sử mọi lần máy ngừng (tắt máy, ngủ, mất điện), chống ngủ, báo thư sau khi máy thức dậy.
+
+### Bài học
+
+1. **Đọc nhật ký nguồn của Windows trước khi kết luận** một lần đường vào hỏng: `Get-WinEvent` các mã 506/507 (Modern Standby), 42/107 (ngủ), 1074/13/12 (tắt, mở), 41 (mất điện).
+2. Bộ canh chỉ chạy khi máy thức, nên **không tự ghi được** những lúc máy ngừng; lịch sử phải dựng lại sau khi máy chạy lại.
 
 ## 30/11/2026: trang thi không vào được giữa giờ thi (đường hầm Cloudflare đứt)
 
@@ -58,7 +63,7 @@ Ghi các lần hệ thống thật không phục vụ được hoặc suýt mấ
 - **Đã chắc chắn:** mất truy cập là do đường hầm. Đường UDP từ máy chủ ra Cloudflare đứt trong khi TCP cùng lúc vẫn thông.
 - **Có cơ sở:** đường UDP đã không ổn định từ lúc mở máy (tự kiểm 08:34:32). Tài liệu khắc phục sự cố của Cloudflare nói cloudflared chuyển sang TCP sau khi hết lượt thử; trong 10 phút quan sát, nó không chuyển (lý do chưa xác minh).
 - **Chưa xác định:** vì sao UDP đứt đúng lúc 09:08. Máy chủ đang dùng Wi-Fi; Windows không ghi sự kiện Wi-Fi hay cấp địa chỉ (DHCP) nào quanh giờ đó và nhật ký router chưa được xem.
-- **Đã loại:** ứng dụng, cơ sở dữ liệu, Redis, bản deploy sáng cùng ngày.
+- **Đã loại:** ứng dụng, cơ sở dữ liệu, Redis, bản deploy sáng cùng ngày; máy ngủ (Windows không ghi sự kiện ngủ hay Modern Standby từ 07:10 đến 10:05 ngày đó).
 
 ### Đã đổi sau sự cố
 
@@ -77,7 +82,7 @@ Thử bộ canh cùng ngày bằng một địa chỉ giả: phát hiện, gửi
 ### Phát hiện cùng ngày
 
 - **Lịch sao lưu sau Công bố có thể bị bỏ lượt** vì tranh khóa với lịch đẩy file: tối 29/11 trễ 25 phút khi máy đang chạy; chiều 30/11 thêm một lượt bị bỏ sau khi mở lại Ubuntu (bản của lần Công bố 10:00 được tạo tay lúc 15:24; trước đó chủ yếu là máy đang tắt). Đã sửa (#205), chi tiết ở [khoi-phuc.md](./khoi-phuc.md).
-- **Trang ngừng ngoài giờ thi vì Ubuntu không chạy:** khoảng 10:01–15:17 (máy tắt rồi bật lại mà chưa mở Ubuntu) và 16:28–21:14 (sau khi thoát hết phiên Ubuntu). Không có Phiên thi nào trong hai khoảng này. Cách tránh ở [trien-khai.md mục 4](./trien-khai.md). Chưa có cách tự động.
+- **Trang ngừng ngoài giờ thi:** khoảng 10:01–15:17 và 16:28–21:14. Nhật ký Windows (đọc lại 2/12/2026) cho thấy: máy được tắt từ menu Start lúc 10:05 và 13:27 rồi bật lại 13:23 và 13:42 (trang vào lại được khi Ubuntu mở, khoảng 15:17), và **tắt máy từ menu Start lúc 16:27, bật lại 21:11**. Bản ghi cũ viết "sau khi thoát hết phiên Ubuntu" cho khoảng 16:28–21:14; điều đó **không đúng**, đó là tắt máy. Không có Phiên thi nào trong hai khoảng này.
 
 ### Bài học
 
