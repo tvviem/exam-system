@@ -1,6 +1,6 @@
 # Bộ canh máy chủ: chẩn đoán đúng và ghi lịch sử khi máy ngừng
 
-**Trạng thái: `proposed`** (2/12/2026). Chờ chủ dự án duyệt Q568–Q574 (mục 6) rồi mới viết mã. Đây là nâng cấp của [bộ canh đường vào công khai](../ops/trien-khai.md) (sau sự cố 30/11) cho hệ thống chạy trên WSL Ubuntu của laptop ([ADR-0006](../adr/0006-podman-pod-tren-wsl-qua-cloudflare-tunnel.md)). Thuần vận hành: không đổi nghiệp vụ, API, cơ sở dữ liệu hay bất biến của hệ thống.
+**Trạng thái: `accepted`** (2/12/2026, chủ dự án đồng ý Q568–Q574 ở mục 6). Làm theo mục 7, từng bước một PR. Đây là nâng cấp của [bộ canh đường vào công khai](../ops/trien-khai.md) (sau sự cố 30/11) cho hệ thống chạy trên WSL Ubuntu của laptop ([ADR-0006](../adr/0006-podman-pod-tren-wsl-qua-cloudflare-tunnel.md)). Thuần vận hành: không đổi nghiệp vụ, API, cơ sở dữ liệu hay bất biến của hệ thống.
 
 ## 1. Vì sao cần
 
@@ -118,7 +118,7 @@ Kiểm tay một lần (chủ dự án làm, không vào CI): cho máy ngủ 10 
 
 ## 6. Các quyết định cần chủ dự án duyệt
 
-Đề xuất của mình để trả lời "đồng ý" cho cả bảng.
+Chủ dự án đồng ý cả bảng (2/12/2026); cột cuối là phương án đã chốt.
 
 | Câu | Quyết định | Đề xuất |
 |---|---|---|
