@@ -8,8 +8,13 @@
 # Sinh ra sau sự cố 30/11/2026: cả 4 kết nối tunnel đứt giữa giờ thi, cloudflared không tự nối lại và không ai được báo.
 #   - Địa chỉ công khai trả ok: báo "còn sống" cho healthchecks (nếu đã đặt HC_SITE_URL).
 #   - Hỏng ALERT_AFTER lượt liền: báo /fail (healthchecks gửi thư).
-#   - Hỏng RESTART_AFTER lượt liền VÀ lỗi nằm ở đường hầm (ứng dụng trong máy vẫn khỏe, hoặc tunnel không còn kết nối
-#     nào): khởi động lại cloudflared, cách nhau ít nhất COOLDOWN_SECONDS. Dịch vụ đã được dừng có chủ ý thì không bật.
+#   - Khởi động lại cloudflared chỉ khi lỗi nằm ở tunnel (docs/plan/bo-canh-may-chu-thiet-ke.md mục 3.1, Q568), cách
+#     nhau ít nhất COOLDOWN_SECONDS, và không chờ kết quả (--no-block) để lượt canh không bị systemd ngắt:
+#       tunnel 0 kết nối (hoặc không hỏi được)        -> sau RESTART_AFTER lượt hỏng liền
+#       tunnel 1..3 kết nối, máy tra được tên miền    -> sau RESTART_AFTER lượt
+#       tunnel đủ kết nối, tên miền tốt, ứng dụng khỏe -> sau RESTART_LONG lượt (ca "530 kéo dài", 1/12/2026)
+#       tunnel còn kết nối mà máy KHÔNG tra được tên miền (máy ngủ, mạng chập chờn, 2/12/2026) -> không khởi động lại
+#     Dịch vụ đã được dừng có chủ ý thì không bật.
 #
 # Chạy bằng root nên timer dùng BẢN CHÉP ở /usr/local/sbin (chỉ root sửa được), không trỏ vào cây mã nguồn; sửa script
 # trong repo xong phải chạy lại `install`. File cấu hình chỉ được ĐỌC từng dòng TÊN=giá trị, không được thực thi.
@@ -69,12 +74,15 @@ report() { # "" hoặc /fail, nội dung. Báo hỏng không bao giờ làm hỏ
 }
 
 cmd_run() {
-  local public local_url ready_url service restart_after alert_after cooldown down stuck ready app state now last
+  local public local_url ready_url service restart_after restart_long expected dns_host alert_after cooldown down stuck long skipped ready app dns state now last
   public="$(setting PUBLIC_URL https://exam.plotrackerbluni.site)"
   local_url="$(setting LOCAL_URL http://127.0.0.1:8180)"
   ready_url="$(setting READY_URL http://127.0.0.1:20241/ready)"
   service="$(setting SERVICE cloudflared)"
   restart_after="$(setting RESTART_AFTER 3)"
+  restart_long="$(setting RESTART_LONG 10)"
+  expected="$(setting EXPECTED_CONNECTIONS 4)"
+  dns_host="$(setting DNS_HOST region1.v2.argotunnel.com)"
   alert_after="$(setting ALERT_AFTER 3)"
   cooldown="$(setting COOLDOWN_SECONDS 600)"
   mkdir -p "$STATE_DIR"
@@ -83,6 +91,7 @@ cmd_run() {
     [ "$(count down)" -lt "$alert_after" ] || echo "Địa chỉ công khai đã trả ok trở lại sau $(count down) lượt hỏng."
     echo 0 >"$STATE_DIR/down"
     echo 0 >"$STATE_DIR/stuck"
+    echo 0 >"$STATE_DIR/long"
     report "" "ok"
     return 0
   fi
@@ -92,11 +101,27 @@ cmd_run() {
   # curl không dùng -f: tunnel trả 503 kèm số kết nối 0 khi mất hết kết nối.
   ready="$(curl -sS -m 5 "$ready_url" 2>/dev/null | sed -n 's/.*"readyConnections":[[:space:]]*\([0-9]*\).*/\1/p')"
   if healthy "$local_url"; then app="khỏe"; else app="không khỏe"; fi
-  if [ "$app" = khỏe ] || [ "$ready" = 0 ]; then stuck=$(($(count stuck) + 1)); else stuck=0; fi
+  if timeout 3 getent hosts "$dns_host" >/dev/null 2>&1; then dns="tốt"; else dns="lỗi"; fi
+  [[ "$ready" =~ ^[0-9]+$ ]] || ready=0 # cloudflared không trả lời: coi như không còn kết nối nào
+  # Phân loại (bảng ở đầu file). stuck: tunnel kẹt; long: tunnel đủ kết nối mà công khai vẫn hỏng.
+  stuck=0
+  long=0
+  skipped=""
+  if [ "$ready" -eq 0 ]; then
+    stuck=$(($(count stuck) + 1))
+  elif [ "$dns" = lỗi ]; then
+    skipped="tunnel còn $ready kết nối nhưng máy không tra được tên miền, nên lỗi không nằm ở tunnel"
+  elif [ "$ready" -lt "$expected" ]; then
+    stuck=$(($(count stuck) + 1))
+  elif [ "$app" = khỏe ]; then
+    long=$(($(count long) + 1))
+  fi
   echo "$stuck" >"$STATE_DIR/stuck"
-  echo "Địa chỉ công khai không trả ok (lượt $down): $WHY. Ứng dụng trong máy: $app. Kết nối tunnel sẵn sàng: ${ready:-không hỏi được}."
+  echo "$long" >"$STATE_DIR/long"
+  echo "Địa chỉ công khai không trả ok (lượt $down): $WHY. Ứng dụng trong máy: $app. Kết nối tunnel sẵn sàng: $ready. Tra tên miền trong máy: $dns."
+  [ -z "$skipped" ] || echo "Không khởi động lại $service: $skipped."
 
-  if [ "$stuck" -ge "$restart_after" ]; then
+  if [ "$stuck" -ge "$restart_after" ] || [ "$long" -ge "$restart_long" ]; then
     now="$(date +%s)"
     last="$(count last-restart)"
     if [ $((now - last)) -ge "$cooldown" ]; then
@@ -104,16 +129,18 @@ cmd_run() {
       if [ "$state" = inactive ]; then
         echo "Dịch vụ $service đang được dừng có chủ ý: không tự bật."
       else
-        echo "Khởi động lại $service."
+        echo "Khởi động lại $service (tunnel $ready kết nối, tra tên miền $dns, hỏng $down lượt)."
         echo "$now" >"$STATE_DIR/last-restart"
         echo 0 >"$STATE_DIR/stuck"
-        systemctl restart "$service" || echo "Khởi động lại $service không được."
+        echo 0 >"$STATE_DIR/long"
+        # Không chờ kết quả: lệnh từng treo hơn 80 giây và systemd ngắt cả lượt canh (2/12/2026).
+        systemctl restart --no-block "$service" || echo "Khởi động lại $service không được."
       fi
     fi
   fi
 
   [ "$down" -lt "$alert_after" ] ||
-    report /fail "không trả ok $down lượt ($WHY); ứng dụng trong máy $app; kết nối tunnel ${ready:-không rõ}"
+    report /fail "không trả ok $down lượt ($WHY); ứng dụng trong máy $app; kết nối tunnel $ready; tra tên miền trong máy $dns"
   return 0
 }
 
@@ -140,6 +167,9 @@ cmd_install() {
 #SERVICE=cloudflared
 #ALERT_AFTER=3
 #RESTART_AFTER=3
+#RESTART_LONG=10
+#EXPECTED_CONNECTIONS=4
+#DNS_HOST=region1.v2.argotunnel.com
 #COOLDOWN_SECONDS=600
 CONF
     )

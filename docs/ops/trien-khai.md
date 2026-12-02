@@ -103,7 +103,10 @@ Mỗi phút bộ canh gọi địa chỉ công khai:
 |---|---|
 | Trả ok | báo "còn sống" cho healthchecks (nếu đã đặt địa chỉ) |
 | Hỏng 3 phút liền | báo lỗi cho healthchecks, healthchecks gửi thư |
-| Hỏng 3 phút liền, **và** ứng dụng trong máy vẫn khỏe hoặc tunnel còn 0 kết nối | khởi động lại `cloudflared`; không lặp lại trong 10 phút |
+| Hỏng 3 phút liền, **và** tunnel còn 0 kết nối (hoặc không hỏi được) | khởi động lại `cloudflared`; không lặp lại trong 10 phút |
+| Hỏng 3 phút liền, tunnel còn 1 đến 3 kết nối, máy tra được tên miền Cloudflare | khởi động lại `cloudflared` |
+| Hỏng 10 phút liền, tunnel đủ 4 kết nối, máy tra được tên miền, ứng dụng khỏe (ca "530 kéo dài") | khởi động lại `cloudflared` |
+| Tunnel còn kết nối **mà máy không tra được tên miền** (máy ngủ, mạng chập chờn) | **không** khởi động lại (khởi động lại lúc đó cũng không lên); chỉ báo thư. Ghi dòng "Không khởi động lại" vào nhật ký |
 | `cloudflared` đã được dừng có chủ ý (`systemctl stop`) | không tự bật |
 
 **Đặt thư báo (healthchecks.io):** tạo một việc theo dõi tên `exam-site`, chép địa chỉ ping, rồi `sudo nano /etc/exam-tunnel-watch.conf` và thêm dòng `HC_SITE_URL=<địa chỉ ping>` (không cần khởi động lại). Chu kỳ theo loại máy: xem [khoi-phuc.md mục 3.3](./khoi-phuc.md).
@@ -119,15 +122,18 @@ Kiểm: `systemctl list-timers exam-tunnel-watch.timer`; nhật ký: `journalctl
 | `READY_URL`, `SERVICE` | `http://127.0.0.1:20241/ready`, `cloudflared` | nơi hỏi số kết nối và tên dịch vụ đường hầm |
 | `ALERT_AFTER` | 3 | số lượt hỏng liền thì báo |
 | `RESTART_AFTER` | 3 | số lượt hỏng liền thì khởi động lại; tăng lên 5 nếu thấy nhiều lượt hỏng lẻ, đổi lại đứt thật thì ngừng lâu hơn |
+| `RESTART_LONG` | 10 | số lượt hỏng liền thì khởi động lại khi tunnel đủ kết nối, tên miền tốt, ứng dụng khỏe |
+| `EXPECTED_CONNECTIONS` | 4 | số kết nối tunnel coi là "đủ" |
+| `DNS_HOST` | `region1.v2.argotunnel.com` | tên dùng để thử máy tra được tên miền Cloudflare không (giới hạn 3 giây, chỉ thử khi đường vào đang hỏng) |
 | `COOLDOWN_SECONDS` | 600 | khoảng cách tối thiểu giữa hai lần khởi động lại |
 
 **Thử bộ canh** (sau khi cài lần đầu, hoặc sau khi đổi cấu hình; **chỉ khi không có Phiên thi**: đường hầm khởi động lại làm trang thi và trang dùng chung ngắt vài giây). Cho bộ canh gọi một địa chỉ không tồn tại để nó tưởng trang hỏng:
 
 ```bash
 make -C infra prod-active-sessions        # phải không có Phiên thi
-sudo sh -c 'echo PUBLIC_URL=https://thu-bo-canh.invalid >> /etc/exam-tunnel-watch.conf'
+sudo sh -c 'printf "PUBLIC_URL=https://thu-bo-canh.invalid\nRESTART_LONG=3\n" >> /etc/exam-tunnel-watch.conf'   # tunnel đủ kết nối nên phải hạ RESTART_LONG mới khởi động lại sau 3 phút
 # đợi 4 phút
-sudo sed -i '/thu-bo-canh/d' /etc/exam-tunnel-watch.conf      # BẮT BUỘC gỡ, nếu không nó khởi động lại mỗi 10 phút
+sudo sed -i '/thu-bo-canh/d;/^RESTART_LONG=3$/d' /etc/exam-tunnel-watch.conf      # BẮT BUỘC gỡ cả hai dòng, nếu không nó khởi động lại mỗi 10 phút
 journalctl -u exam-tunnel-watch --since '10 min ago' | grep -E 'lượt|Khởi động lại|trở lại'
 ```
 
