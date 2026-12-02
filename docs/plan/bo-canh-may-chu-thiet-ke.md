@@ -135,7 +135,7 @@ Chủ dự án đồng ý cả bảng (2/12/2026); cột cuối là phương án
 | Bước | Nội dung | Phụ thuộc |
 |---|---|---|
 | W1 | **Đã làm, PR #220 (2/12/2026):** bảng khởi động lại, khởi động lại không chờ; test 26 ca. Ân hạn sau khi thức dậy chuyển sang W2 (cần phát hiện khoảng ngừng) | Q568 |
-| W2 | Điểm sống, phát hiện khoảng ngừng, đối chiếu Windows, `history.jsonl`, giữ vòng, bản chép; test | Q569, Q570 |
+| W2 | **Đã làm (2/12/2026):** điểm sống, phát hiện khoảng ngừng, đối chiếu nhật ký Windows, `history.jsonl` giữ vòng 12 tệp, ân hạn 3 phút sau khi thức dậy; 46 ca test. **Bản chép mỗi đêm chuyển sang W3** (cùng chỗ với `prod-history`, vì cần sửa `exam-backup.sh`) | Q569, Q570 |
 | W3 | `prod-history`, dòng `prod-preflight`; cập nhật trien-khai.md, khoi-phuc.md, checklist | Q573 |
 | W4 | Báo thư sau khi thức dậy | Q572 |
 
@@ -143,7 +143,7 @@ Mỗi bước là một PR nhỏ; cài lại bộ canh trên máy chủ (`sudo b
 
 ## 8. Rủi ro
 
-- **`powershell.exe` không gọi được từ dịch vụ `systemd`** (cầu nối WSL phụ thuộc môi trường): đã tính, khi đó ghi `khong-ro`; kiểm lúc cài và ghi vào kết quả `install`.
+- **`powershell.exe` từ dịch vụ `systemd`:** đã thử 2/12/2026, **gọi được** nhưng chỉ khi dùng đường dẫn đầy đủ `/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe` (tiến trình `systemd` không có đường Windows trong `PATH`); mặc định của bộ canh dùng đường này, đổi được bằng biến `POWERSHELL`. Một lượt có khoảng ngừng mất khoảng 3 giây (chủ yếu là PowerShell); lượt thường vẫn như cũ. Không gọi được thì ghi `khong-ro`; `install` báo có đọc được nhật ký Windows hay không.
 - **Đồng hồ nhảy khi máy ngủ** làm sai "phút ngừng": dùng giờ treo tường cho khoảng, `boot_id` cho loại; ghi cả hai.
 - **Khởi động lại quá ít**: ca "tunnel 4/4 nhưng công khai 530 kéo dài" vẫn được chữa nhờ `RESTART_LONG`, đổi lại chậm hơn so với hiện nay; có thể hạ xuống 5 nếu thấy lâu.
 - **Không thay cảnh báo tức thời**: máy ngủ giữa giờ thi vẫn chỉ được biết *sau*. Cách chắc là Q571 (không để ngủ) và, về lâu dài, máy 24/7.

@@ -50,14 +50,20 @@ cat >"$work/bin/getent" <<'FAKE'
 [ "${DNS:-ok}" = ok ] && { echo "104.16.0.1  edge.test"; exit 0; }
 exit 2
 FAKE
-chmod +x "$work/bin/curl" "$work/bin/systemctl" "$work/bin/getent"
+# powershell.exe giả: in các mã sự kiện Windows trong PS_IDS (cách nhau bằng dấu cách), mỗi mã một dòng.
+cat >"$work/bin/powershell" <<'FAKE'
+#!/usr/bin/env bash
+for id in ${PS_IDS:-}; do echo "$id"; done
+FAKE
+chmod +x "$work/bin/curl" "$work/bin/systemctl" "$work/bin/getent" "$work/bin/powershell"
+echo boot-B >"$work/boot"
 printf 'PUBLIC_URL=https://exam.test\nHC_SITE_URL=https://hc.test/abc\n' >"$work/conf"
 
 fail=0
 reset() { rm -rf "$work/state" "$work"/log.*; }
 watch() { # biến=giá trị... : chạy một lượt canh
   env PATH="$work/bin:$PATH" FAKE_LOG="$work/log" TUNNEL_WATCH_CONF="$work/conf" TUNNEL_WATCH_STATE="$work/state" \
-    "$@" timeout 8 bash "$script" run >>"$work/log.out" 2>&1
+    TUNNEL_WATCH_BOOT_ID="$work/boot" POWERSHELL="$work/bin/powershell" "$@" timeout 8 bash "$script" run >>"$work/log.out" 2>&1
 }
 times() { local n="$1" i; shift; for i in $(seq "$n"); do watch "$@"; done; }
 restarts() { cat "$work/log.systemctl" 2>/dev/null | grep -c '^restart --no-block cloudflared$' || true; }
@@ -148,6 +154,86 @@ expect "tunnel 0 kết nối: khởi động lại dù máy tra tên miền lỗ
 
 reset; times 3 PUBLIC=down READY=0 HANG=15
 expect "lệnh khởi động lại không chờ kết quả: lượt canh vẫn xong trong giây (không bị systemd ngắt)" 1 "/fail "
+
+# W2 (mục 3.2): điểm sống, khoảng ngừng và lịch sử (docs/plan/bo-canh-may-chu-thiet-ke.md).
+printf 'PUBLIC_URL=https://exam.test\nHC_SITE_URL=https://hc.test/abc\n' >"$work/conf"
+hist() { cat "$work/state/history.jsonl" 2>/dev/null; }
+beat() { # tuổi (giây) của điểm sống cũ, boot_id cũ
+  mkdir -p "$work/state"
+  printf '%s %s\n' "$(($(date +%s) - $1))" "$2" >"$work/state/heartbeat"
+}
+has() { # mô tả, các đoạn phải có trong history.jsonl
+  local name="$1" want missing=""
+  shift
+  for want in "$@"; do hist | grep -qF -- "$want" || missing="$missing [$want]"; done
+  if [ -z "$missing" ]; then echo "ok   $name"; else
+    echo "LỖI $name: lịch sử thiếu$missing"; hist | sed 's/^/     /'; fail=1
+  fi
+}
+lines() { # mô tả, số dòng mong đợi trong history.jsonl
+  local got; got="$(hist | grep -c . || true)"
+  if [ "$got" = "$2" ]; then echo "ok   $1"; else echo "LỖI $1: mong $2 dòng, có $got"; hist | sed 's/^/     /'; fail=1; fi
+}
+
+reset; watch
+if [ -s "$work/state/heartbeat" ]; then lines "lượt đầu tiên: ghi điểm sống, chưa có khoảng ngừng" 0; else echo "LỖI không ghi điểm sống"; fail=1; fi
+
+reset; beat 4680 boot-B; watch PS_IDS="506 507"
+has "máy ngủ 78 phút (cùng lần khởi động, Windows ghi 506 507)" '"loai":"ngung"' '"phut":78' '"nguyen_nhan":"ngu"' '"nguon":"windows"' '"ubuntu_khoi_dong_lai":false'
+
+reset; beat 18000 boot-A; watch PS_IDS="506 507 1074 13 12"
+has "Ubuntu khởi động lại, Windows ghi tắt máy và mở máy" '"nguyen_nhan":"tat-may"' '"ubuntu_khoi_dong_lai":true' '"phut":300'
+
+reset; beat 3600 boot-A; watch PS_IDS="41 12"
+has "Windows ghi mất điện" '"nguyen_nhan":"mat-dien"'
+
+reset; beat 3600 boot-A; watch PS_IDS="12"
+has "chỉ có sự kiện mở máy" '"nguyen_nhan":"khoi-dong-lai"'
+
+reset; beat 3600 boot-A; watch POWERSHELL=/khong/co
+has "không gọi được powershell: khong-ro, nguồn là điểm sống, ghi Ubuntu khởi động lại" '"nguyen_nhan":"khong-ro"' '"nguon":"diem-song"' '"ubuntu_khoi_dong_lai":true'
+
+reset; beat 3600 boot-B; watch POWERSHELL=/khong/co
+has "cùng lần khởi động mà không rõ lý do: khong-ro, Ubuntu không khởi động lại" '"nguyen_nhan":"khong-ro"' '"ubuntu_khoi_dong_lai":false'
+
+reset; beat 120 boot-B; watch PS_IDS="506"
+lines "ngừng dưới 180 giây: không ghi" 0
+
+reset; beat 4680 boot-B; watch PS_IDS="506 507"; beat 4680 boot-B; watch PS_IDS="506 507"
+lines "mỗi khoảng ngừng một dòng (hai lần ngừng thì hai dòng)" 2
+if hist | python3 -c 'import json,sys; [json.loads(l) for l in sys.stdin]' 2>/dev/null; then echo "ok   mọi dòng lịch sử là JSON hợp lệ"; else echo "LỖI lịch sử không phải JSON hợp lệ"; hist; fail=1; fi
+
+# Sau khoảng ngừng: đếm lại từ đầu, và có ân hạn 3 phút trước khi khởi động lại
+reset; mkdir -p "$work/state"; echo 2 >"$work/state/down"; echo 2 >"$work/state/stuck"; beat 4680 boot-B
+watch PUBLIC=down READY=0 PS_IDS="506 507"
+expect "sau khi máy thức dậy, lượt hỏng cũ không cộng dồn (không báo, không khởi động lại)" 0 ""
+
+reset; beat 4680 boot-B; watch PUBLIC=down READY=0 PS_IDS="506 507"; times 4 PUBLIC=down READY=0
+expect "trong 3 phút ân hạn sau khi thức dậy: không khởi động lại dù tunnel 0 kết nối" 0 "/fail /fail /fail "
+reasons "ghi lý do ân hạn" "ân hạn"
+echo $(($(date +%s) - 400)) >"$work/state/gap-end"; watch PUBLIC=down READY=0
+expect "hết ân hạn mà tunnel vẫn 0 kết nối: khởi động lại" 1 "/fail /fail /fail /fail "
+
+# Lịch sử của những lần hỏng và quyết định khởi động lại
+reset; times 3 PUBLIC=down READY=0
+has "khởi động lại được ghi kèm quyết định" '"loai":"khoi-dong-lai"' '"quyet_dinh":"tunnel-0-ket-noi"'
+
+reset; times 5 PUBLIC=timeout READY=4 DNS=down
+has "bỏ qua khởi động lại được ghi kèm lý do" '"loai":"bo-qua-khoi-dong-lai"' '"ly_do":"dns-trong-may"'
+lines "chỉ ghi dòng bỏ qua một lần cho cả đợt hỏng" 1
+
+reset; times 3 PUBLIC=timeout READY=4 DNS=down; watch
+has "đợt hỏng 3 lượt rồi thông lại: ghi một dòng hong có giờ bắt đầu, kết thúc và lý do" '"loai":"hong"' '"tu":' '"den":' '"ly_do":"Resolving timed out'
+
+reset; times 2 PUBLIC=down; watch
+lines "hỏng lẻ 2 lượt rồi thông lại: không ghi" 0
+
+# Giữ vòng: tối đa 12 tệp
+printf 'PUBLIC_URL=https://exam.test\nHC_SITE_URL=https://hc.test/abc\nHISTORY_MAX_BYTES=300\n' >"$work/conf"
+reset; for i in $(seq 40); do beat 4680 boot-B; watch PS_IDS="506 507"; done
+n="$(ls "$work/state" | grep -c '^history\.jsonl')"
+if [ "$n" -le 12 ] && [ -s "$work/state/history.jsonl" ] && [ "$n" -ge 3 ]; then echo "ok   giữ vòng: $n tệp (tối đa 12), tệp hiện tại còn ghi tiếp"; else echo "LỖI giữ vòng: $n tệp"; ls "$work/state"; fail=1; fi
+printf 'PUBLIC_URL=https://exam.test\nHC_SITE_URL=https://hc.test/abc\n' >"$work/conf"
 
 # Cài đặt vào thư mục giả
 root="$work/root"
