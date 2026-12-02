@@ -135,6 +135,7 @@ gh release create v0.1.1 --verify-tag --title "BLUni Exam 0.1.1" --notes-file gh
 - **Bản in bài làm là `0.11.0` (MINOR)** (chủ dự án chốt 1/12/2026, sau khi tự thử 10 người trên prod): thêm tính năng và một đường API; không migration, không biến môi trường mới, không việc làm tay.
 - **Vá một lỗi bảo mật mức cao là `0.11.1` (PATCH)** (chủ dự án chốt 1/12/2026): chỉ nâng phiên bản một thư viện; không migration, không biến môi trường mới, không việc làm tay.
 - **Vá thêm hai lỗi bảo mật trong thư viện (một mức cao, một mức vừa) là `0.11.2` (PATCH)** (chủ dự án chốt 2/12/2026, sau khi tự kiểm trên prod): chỉ nâng phiên bản thư viện; không migration, không biến môi trường mới, không việc làm tay. Ghi chú Release chỉ nói "sửa lỗi bảo mật" và mức độ (mục 5).
+- **Script vận hành đi cùng bản ứng dụng kế tiếp, không gắn tag riêng** (chủ dự án chốt 2/12/2026): thay đổi chỉ nằm ở `infra/scripts/` và tài liệu vận hành (ví dụ bộ canh W1, W2 ở #220, #221) không đổi ảnh ứng dụng đang chạy, nên không đáng một Release; chúng có hiệu lực khi người vận hành cài lại (`install`) và được ghi ở [su-co.md](./su-co.md) hoặc [trien-khai.md](./trien-khai.md). Tag và Release vẫn dành cho bản có đổi ảnh `exam-api` hoặc `exam-web` đã deploy.
 
 ## 8. Các bản đã phát hành và cách lùi
 
