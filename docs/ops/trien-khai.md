@@ -259,7 +259,7 @@ Tắt WSL thì dịch vụ dừng pod êm (PostgreSQL tắt sạch); mọi thàn
 
 **Ubuntu phải đang chạy thì trang mới vào được:**
 - **Không** trông vào việc Windows tự mở WSL: Windows khởi động lại (mất điện, cập nhật) thì hệ thống ngừng đến khi bạn mở Ubuntu.
-- **Giữ ít nhất một cửa sổ Ubuntu mở.** WSL có thể tự dừng khi không còn cửa sổ nào; ngày 30/11/2026 trang đã ngừng sau khi thoát hết phiên ([su-co.md](./su-co.md)).
+- **Giữ ít nhất một cửa sổ Ubuntu mở** cho chắc. *Chưa kiểm chứng* rằng đóng hết cửa sổ thì WSL tự dừng: lần ngừng 16:28–21:14 ngày 30/11/2026 từng được ghi là do thoát hết phiên Ubuntu, nhưng nhật ký Windows cho thấy đó là **tắt máy** ([su-co.md](./su-co.md)). Điều chắc chắn: **tắt máy từ menu Start, mất điện và máy tự ngủ (nhất là khi chạy pin)** đều làm trang ngừng.
 - Tắt chế độ ngủ khi cắm sạc (đóng nắp cũng có thể là ngủ) và đặt giờ hoạt động cho Windows Update.
 
 **Sau khi mở lại:** đợi 1–2 phút rồi chạy `make -C infra prod-preflight`; phải đạt hết, gồm các dòng đường hầm và "bộ canh tunnel đang bật". Trang lên chậm quá 3 phút có thể sinh một thư báo hỏng rồi một thư đã thông; đó là bình thường.
