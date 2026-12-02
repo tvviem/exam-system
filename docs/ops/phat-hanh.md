@@ -134,6 +134,7 @@ gh release create v0.1.1 --verify-tag --title "BLUni Exam 0.1.1" --notes-file gh
 - **Phiếu kết quả, khung đề ở màn xem lại, nút gạt cách xem trên máy tính và bộ canh đường vào là `0.10.0` (MINOR)** (chủ dự án yêu cầu phát hành 1/12/2026): thêm tính năng và một đường API, đổi giao diện; có việc làm tay trên máy chủ (cài lại lịch sao lưu, cài bộ canh); không migration, không biến môi trường mới.
 - **Bản in bài làm là `0.11.0` (MINOR)** (chủ dự án chốt 1/12/2026, sau khi tự thử 10 người trên prod): thêm tính năng và một đường API; không migration, không biến môi trường mới, không việc làm tay.
 - **Vá một lỗi bảo mật mức cao là `0.11.1` (PATCH)** (chủ dự án chốt 1/12/2026): chỉ nâng phiên bản một thư viện; không migration, không biến môi trường mới, không việc làm tay.
+- **Vá thêm hai lỗi bảo mật trong thư viện (một mức cao, một mức vừa) là `0.11.2` (PATCH)** (chủ dự án chốt 2/12/2026, sau khi tự kiểm trên prod): chỉ nâng phiên bản thư viện; không migration, không biến môi trường mới, không việc làm tay. Ghi chú Release chỉ nói "sửa lỗi bảo mật" và mức độ (mục 5).
 
 ## 8. Các bản đã phát hành và cách lùi
 
@@ -160,5 +161,6 @@ gh release create v0.1.1 --verify-tag --title "BLUni Exam 0.1.1" --notes-file gh
 | `v0.10.0` | 1/12/2026 | `6a007e69513f2ab926e7a07aaaffa41977d32fba` | `v0.9.2` | không migration; lùi an toàn (mất Phiếu kết quả, nút gạt cách xem, nhãn Mã đề và Phần ở màn xem lại; dòng Nhật ký thao tác của việc xuất Phiếu hiện mã thay cho tên). Bộ canh và lịch sao lưu đã cài trên máy chủ không bị ảnh hưởng |
 | `v0.11.0` | 1/12/2026 | `641d45fa89a45a894f1a51c6ae2b38127566bcac` | `v0.10.0` | không migration; lùi an toàn (mất Bản in bài làm; nút trở lại tên "Xuất Phiếu kết quả") |
 | `v0.11.1` | 1/12/2026 | `9b3a243afae18283cd5e1785d8bb18d9e1298118` | `v0.11.0` | không migration. `v0.11.0` **còn lỗi bảo mật mức cao** đã vá ở bản này: chỉ lùi khi thật sự cần |
+| `v0.11.2` | 2/12/2026 | `2f2a1866937e402d16f108a529c69e1de1f41713` | `v0.11.1` | không migration. `v0.11.1` **còn một lỗi bảo mật mức cao** (thư viện kết nối thời gian thực) đã vá ở bản này: chỉ lùi khi thật sự cần |
 
 **Cách lùi:** Actions → **Deploy (bấm tay)** → Run workflow, điền **mã commit đầy đủ** của bản muốn lùi vào ô *Mã commit* (workflow từ chối nếu mã không thuộc `main` hoặc ảnh không còn trên máy; ảnh của 3 bản gần nhất được giữ sẵn), duyệt **Approve and deploy**. Chỉ lùi mã ứng dụng, không lùi dữ liệu. Chi tiết và bảng đọc Summary: [trien-khai.md](./trien-khai.md) mục "Deploy bằng GitHub". Tag không bao giờ bị dời hay xóa; tên ảnh luôn là `ghcr.io/tvviem/exam-api:<mã commit>` và `ghcr.io/tvviem/exam-web:<mã commit>`.

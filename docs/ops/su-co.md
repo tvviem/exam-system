@@ -2,6 +2,36 @@
 
 Ghi các lần hệ thống thật không phục vụ được hoặc suýt mất dữ liệu: diễn biến, nguyên nhân, cách xử lý, điều đã đổi. **Repo công khai** nên không ghi số người thi, tên người dùng, địa chỉ mạng, khóa hay đường dẫn riêng của máy. Giờ ghi theo giờ Việt Nam. Sự cố mới thêm lên đầu.
 
+## 02/12/2026: bộ canh báo hỏng suốt hơn một giờ sau khi mở máy (tra tên miền trong máy lỗi)
+
+**Tóm tắt.** Bộ canh ghi **30 lượt hỏng liên tiếp từ 08:41 đến 10:01** và đã khởi động lại `cloudflared` bốn lần (08:43, 08:54, 09:04, 10:01); lần cuối (10:01:11) thì trang vào lại được (10:02:04). Ứng dụng, PostgreSQL và Redis khỏe suốt thời gian đó. Máy vừa mở lại lúc 08:18 (lần chạy trước kết thúc 06:54).
+
+### Diễn biến (theo nhật ký của bộ canh và của `cloudflared`)
+
+| Giờ | Sự kiện |
+|---|---|
+| 08:41 | Lượt hỏng đầu tiên (hết giờ chờ kết nối); lúc này `cloudflared` có 2 rồi 4 kết nối http2 |
+| 08:42–08:43 | Hai lượt tiếp theo hỏng do **tra tên miền quá 8 giây**; tunnel báo sẵn sàng 4/4 |
+| 08:43 | Bộ canh khởi động lại `cloudflared`. Lần khởi động lại **không lên được**: tra tên miền của Cloudflare lỗi (`lookup ...: i/o timeout` ở bộ phân giải của WSL), `systemctl` quá thời gian |
+| 08:54, 09:04 | Hai lần khởi động lại nữa, cùng kết quả (không lên được). Dịch vụ của bộ canh cũng bị `systemd` ngắt vì quá thời gian chờ khởi động (08:45, 08:56) |
+| 09:11 | Lượt hỏng thứ 29; **không có lượt nào từ 09:12 đến 10:01** |
+| 10:01 | Lượt 30 hỏng, khởi động lại lần thứ tư; `cloudflared` đủ kết nối, bộ canh báo đạt lại lúc 10:02 |
+
+### Nguyên nhân
+
+- **Đã chắc chắn:** trong khoảng này bộ phân giải tên miền của WSL bị hết giờ chờ, khiến cả bộ canh lẫn `cloudflared` không tra được tên.
+- **Có cơ sở, chưa kiểm chứng:** ban đầu tunnel còn 4/4 kết nối; chính việc khởi động lại lúc 08:43 làm tunnel không dựng lại được (vì chưa tra được tên), nên một lỗi chỉ ở phía máy có thể đã thành mất đường vào thật. Chưa có số đo từ bên ngoài cho 08:41–08:43.
+- **Chưa xác định:** vì sao bộ phân giải lỗi đúng lúc này và vì sao tự hết lúc 10:01. Lần ghi nhận trước có dấu hiệu cùng loại (01/12 lúc 03:41, trang không vào được khoảng 3 phút, bộ canh khởi động lại thì lên lại).
+- **Ảnh hưởng:** chủ dự án cho biết buổi sáng hôm đó chỉ có Phiên thi thử (chạy thử chức năng), không có Phiên thi thật. Chưa đối chiếu từng lượt truy cập trong khoảng 08:41–10:01.
+
+### Việc để làm sau (chủ dự án chốt 2/12/2026: chưa sửa ngay, chỉ ghi nhận; cần duyệt thiết kế trước khi làm)
+
+| Việc | Lý do |
+|---|---|
+| Bộ canh không khởi động lại `cloudflared` khi tunnel còn đủ kết nối và lỗi chỉ là tra tên miền trong máy | Tránh biến lỗi cục bộ thành mất đường vào |
+| Đặt giới hạn thời gian cho bước khởi động lại để dịch vụ bộ canh không bị `systemd` ngắt và không ngừng canh gần 50 phút | Khoảng 09:12–10:01 không có lượt kiểm nào |
+| Kiểm lúc mở máy: tra được tên miền Cloudflare trước giờ thi | `prod-preflight` hiện chưa báo mục này |
+
 ## 30/11/2026: trang thi không vào được giữa giờ thi (đường hầm Cloudflare đứt)
 
 **Tóm tắt.** Trang công khai không truy cập được từ **09:08:28 đến 09:18:20** (khoảng 10 phút), trong một Phiên thi 09:00–10:00. Ứng dụng, PostgreSQL và Redis vẫn khỏe. Nguyên nhân trực tiếp: cả 4 kết nối của Cloudflare Tunnel (giao thức QUIC, đi bằng UDP) đứt cùng lúc và không nối lại được. Xử lý: đặt `protocol: http2` (TCP) rồi khởi động lại `cloudflared`.
