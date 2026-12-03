@@ -17,9 +17,9 @@ Ba tài liệu đầy đủ, mỗi vai một tệp, viết từ đầu đến cu
 
 | Tài liệu | Vai | Nội dung chính | Bản |
 |---|---|---|---|
-| [tai-lieu/nguoi-du-thi.md](tai-lieu/nguoi-du-thi.md) | Người dự thi | Kích hoạt tài khoản, đăng nhập, quên mật khẩu, Vào thi, làm bài trên điện thoại (Từng câu và Cả đề, bốn Loại câu hỏi, câu có mã lệnh, bảng câu, nộp bài), Kết quả và Phúc khảo, sự cố thường gặp | 0.9.0 |
-| [tai-lieu/nguoi-ra-de.md](tai-lieu/nguoi-ra-de.md) | Người ra đề | Lời mời và Yêu cầu cấp tài khoản, Ngân hàng câu hỏi (kể cả mã lệnh), soạn Bộ đề và Rút câu, Phiên thi và Mã đề, theo dõi phòng thi, chấm, Công bố, Phúc khảo | 0.9.0 |
-| [tai-lieu/quan-tri-vien.md](tai-lieu/quan-tri-vien.md) | Quản trị viên | Người dùng, Lời mời, duyệt Yêu cầu cấp tài khoản, Đơn vị, Ủy quyền chấm, nhật ký, Hàng đợi thư, Sao lưu, việc cần làm trước kỳ thi | 0.9.0 |
+| [tai-lieu/nguoi-du-thi.md](tai-lieu/nguoi-du-thi.md) | Người dự thi | Kích hoạt tài khoản, đăng nhập, quên mật khẩu, Vào thi, làm bài trên điện thoại (Từng câu và Cả đề, bốn Loại câu hỏi, câu có mã lệnh, bảng câu, nộp bài), Kết quả và Phúc khảo, sự cố thường gặp | 0.11.2 |
+| [tai-lieu/nguoi-ra-de.md](tai-lieu/nguoi-ra-de.md) | Người ra đề | Lời mời và Yêu cầu cấp tài khoản, Ngân hàng câu hỏi (kể cả mã lệnh), soạn Bộ đề và Rút câu, Phiên thi và Mã đề, theo dõi phòng thi, chấm, Công bố, Phúc khảo | 0.11.2 |
+| [tai-lieu/quan-tri-vien.md](tai-lieu/quan-tri-vien.md) | Quản trị viên | Người dùng, Lời mời, duyệt Yêu cầu cấp tài khoản, Đơn vị, Ủy quyền chấm, nhật ký, Hàng đợi thư, Sao lưu, trạng thái hệ thống khi vận hành (bộ canh, lịch sử máy ngừng), kiểm tra trước giờ thi | 0.11.2 |
 
 Còn thiếu: bản PDF (nếu cần, xuất từ tệp Word sau khi chỉnh).
 
