@@ -1,6 +1,6 @@
 # Bộ canh máy chủ: chẩn đoán đúng và ghi lịch sử khi máy ngừng
 
-**Trạng thái: `accepted`** (2/12/2026, chủ dự án đồng ý Q568–Q574 ở mục 6). Làm theo mục 7, từng bước một PR. Đây là nâng cấp của [bộ canh đường vào công khai](../ops/trien-khai.md) (sau sự cố 30/11) cho hệ thống chạy trên WSL Ubuntu của laptop ([ADR-0006](../adr/0006-podman-pod-tren-wsl-qua-cloudflare-tunnel.md)). Thuần vận hành: không đổi nghiệp vụ, API, cơ sở dữ liệu hay bất biến của hệ thống.
+**Trạng thái: `accepted`** (2/12/2026, chủ dự án đồng ý Q568–Q574 ở mục 6; ngày 3/12 bỏ Q571 và Q574). Đã làm W1, W2 và bài thử sống đạt (3/12); còn W3, W4 (mục 7). Đây là nâng cấp của [bộ canh đường vào công khai](../ops/trien-khai.md) (sau sự cố 30/11) cho hệ thống chạy trên WSL Ubuntu của laptop ([ADR-0006](../adr/0006-podman-pod-tren-wsl-qua-cloudflare-tunnel.md)). Thuần vận hành: không đổi nghiệp vụ, API, cơ sở dữ liệu hay bất biến của hệ thống.
 
 ## 1. Vì sao cần
 
@@ -125,10 +125,10 @@ Chủ dự án đồng ý cả bảng (2/12/2026); cột cuối là phương án
 | Q568 | Bảng khởi động lại ở 3.1 (không khởi động lại khi tunnel 4/4 mà tra tên miền trong máy lỗi; `RESTART_LONG` = 10) | Đồng ý |
 | Q569 | Lịch sử ghi ở `history.jsonl` trên máy, giữ 12 tệp 1 MB, chép mỗi đêm vào thư mục sao lưu, không đưa vào repo | Đồng ý |
 | Q570 | Gọi `powershell.exe` đọc nhật ký Windows (chỉ đọc, giới hạn 20 giây, lỗi thì ghi `khong-ro`) để biết ngừng vì tắt, ngủ hay mất điện | Đồng ý |
-| Q571 | Chống ngủ: làm cách A ngay (`standby-timeout-dc 0`, cắm sạc trong giờ thi); cách B để sau | Đồng ý A |
+| Q571 | Chống ngủ: làm cách A ngay (`standby-timeout-dc 0`, cắm sạc trong giờ thi); cách B để sau | Đồng ý A **Bỏ (3/12/2026):** chủ dự án chủ động cắm điện và để máy luôn mở; cài đặt nguồn không đổi, vẫn dặn trong checklist. |
 | Q572 | Báo thư **sau** khi máy thức dậy (ngừng từ 5 phút); cảnh báo thời gian thực để sau | Đồng ý |
 | Q573 | Thêm `make prod-history` và một dòng trong `prod-preflight`; màn hình trong ứng dụng để sau | Đồng ý |
-| Q574 | Sửa lại lời dặn "đóng hết cửa sổ Ubuntu thì trang ngừng" thành "chưa kiểm chứng" (đã sửa trong PR kèm theo). Có làm thử một lần, ngoài giờ thi: đóng hết cửa sổ Ubuntu 3 phút rồi xem WSL còn chạy không? | Làm thử, để quyết định bỏ hẳn hay giữ lời dặn |
+| Q574 | Sửa lại lời dặn "đóng hết cửa sổ Ubuntu thì trang ngừng" thành "chưa kiểm chứng" (đã sửa trong PR kèm theo). Có làm thử một lần, ngoài giờ thi: đóng hết cửa sổ Ubuntu 3 phút rồi xem WSL còn chạy không? | Làm thử, để quyết định bỏ hẳn hay giữ lời dặn **Bỏ (3/12/2026):** vì máy luôn mở, không cần thử; lời dặn giữ nguyên ở mức "chưa kiểm chứng". |
 
 ## 7. Thứ tự làm sau khi duyệt
 
