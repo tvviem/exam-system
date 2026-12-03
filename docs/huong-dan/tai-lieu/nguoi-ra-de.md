@@ -451,6 +451,7 @@ Các nút **Sửa**, và menu **⋯** (Nhân bản, Hủy Phiên thi, Xóa Phiê
 
 - **Trước 1 ngày**: kiểm Danh sách dự thi đủ người; mọi người đã kích hoạt tài khoản; **dặn người dự thi đăng nhập một lần trên đúng điện thoại sẽ dùng** (máy được nhớ nên không bị người khác làm cho tạm chặn, và giờ thi không dồn việc đăng nhập vào một lúc); nếu dùng nhiều Mã đề, kiểm số người từng Mã đề và (nếu cần) đã xuất đề giấy; hỏi Quản trị viên về việc **không triển khai bản mới** trong ngày thi.
 - **Trước 1 giờ**: mở Phiên thi, kiểm giờ mở/đóng và **Mã vào thi**; thử đăng nhập bằng điện thoại thật.
+- **Trước 1 giờ, hỏi người vận hành máy chủ** (hoặc Quản trị viên) đã **kiểm hệ thống đạt hết** chưa, máy có **cắm điện và đang bật**; có người ngồi cạnh máy. Việc này không phải của bạn làm, nhưng bạn nên hỏi trước khi mở cửa vào thi.
 - **Trong thi**: mở tab **Theo dõi** và giữ màn hình này mở; có người ngồi cạnh máy chủ (nếu bạn tự vận hành).
 
 ### 6.2. Màn Theo dõi
@@ -624,7 +625,7 @@ Khi bạn gặp sự cố (ốm, mất liên lạc), **bạn (chủ Phiên thi) 
 | Muốn đổi tỷ lệ rút của Bộ đề đã phát hành | Đổi ở Phiên thi (**Thay đổi cho Phiên thi này**) hoặc Nhân bản Bộ đề. |
 | Người dự thi không vào được | Kiểm Danh sách dự thi, Mã vào thi, Khung giờ, trạng thái kích hoạt tài khoản. Có thể tạo **liên kết hỗ trợ** kích hoạt. |
 | Người dự thi đổi máy | **Thu hồi thiết bị** ở màn Theo dõi. |
-| Mất điện, mạng chập chờn | **Cộng giờ** cho một người hoặc cả phòng, ghi rõ lý do. |
+| Mất điện, mạng chập chờn | Dặn người dự thi **giữ nguyên trang, không tải lại**; báo người vận hành (Quản trị viên có quy trình riêng). Sau khi thông lại, **Cộng giờ** cho một người hoặc cả phòng, ghi rõ lý do. |
 | Buộc nộp nhầm | **Hoàn tác Buộc nộp** trong 10 phút. |
 | Không bấm được Công bố | Đọc lý do dưới nút: còn bài tự luận chưa chấm, còn lượt đang làm, hoặc chưa Đóng cửa vào thi. |
 | Phát hiện nhập sai đáp án | **Đính chính đáp án** ở tab Thống kê câu. |
