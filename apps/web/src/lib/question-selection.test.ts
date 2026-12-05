@@ -5,7 +5,9 @@ import {
   pageState,
   parseCount,
   removeBatch,
+  reviewList,
   selectRange,
+  tagTally,
   togglePage,
   toggleQuestion,
 } from './question-selection';
@@ -145,5 +147,65 @@ describe('parseCount: ô "Số câu"', () => {
 
   it.each(['', '0', '6', '-1', '1.5', '2e1', 'bốn'])('từ chối "%s" khi còn 5 chỗ', (text) => {
     expect(parseCount(text, 5)).toBeNull();
+  });
+});
+
+describe('tagTally: bảng đếm tag của các câu đã chọn', () => {
+  const tagged = (id: string, ...tags: string[]) => ({ ...pick(id), tags });
+
+  it('gom theo Loại tag, mức độ xếp từ thấp tới cao, tag không loại ở nhóm cuối', () => {
+    const items = [
+      tagged('a', 'chương 2', 'thông hiểu', 'ôn thi'),
+      tagged('b', 'chương 1', 'nhận biết'),
+      tagged('c', 'chương 1', 'vận dụng cao', 'đệ quy'),
+      tagged('d', 'chương 10', 'nhận biết', 'đệ quy'),
+    ];
+    expect(tagTally(items)).toEqual([
+      {
+        kind: 'chương',
+        items: [
+          { tag: 'chương 1', label: 'chương 1', count: 2 },
+          { tag: 'chương 2', label: 'chương 2', count: 1 },
+          { tag: 'chương 10', label: 'chương 10', count: 1 },
+        ],
+      },
+      {
+        kind: 'mức độ',
+        items: [
+          { tag: 'nhận biết', label: 'nhận biết', count: 2 },
+          { tag: 'thông hiểu', label: 'thông hiểu', count: 1 },
+          { tag: 'vận dụng cao', label: 'vận dụng cao', count: 1 },
+        ],
+      },
+      {
+        kind: null,
+        items: [
+          { tag: 'đệ quy', label: 'đệ quy', count: 2 },
+          { tag: 'ôn thi', label: 'ôn thi', count: 1 },
+        ],
+      },
+    ]);
+  });
+
+  it('tag dạng "loại: giá trị" chỉ hiện giá trị dưới tên loại, kể cả loại chỉ có một tag', () => {
+    expect(tagTally([tagged('a', 'độ khó: dễ')])).toEqual([
+      { kind: 'độ khó', items: [{ tag: 'độ khó: dễ', label: 'dễ', count: 1 }] },
+    ]);
+  });
+
+  it('không câu nào, hay câu không gắn tag: bảng rỗng', () => {
+    expect(tagTally([])).toEqual([]);
+    expect(tagTally([tagged('a')])).toEqual([]);
+  });
+});
+
+describe('reviewList: danh sách của màn câu đã chọn', () => {
+  it('giữ thứ tự lúc mở màn, kể cả câu vừa bỏ tick', () => {
+    expect(reviewList(page('a', 'b'), chosenOf('b')).map((item) => item.id)).toEqual(['a', 'b']);
+  });
+
+  it('câu được tick thêm sau khi mở màn (lượt ngẫu nhiên về muộn) nối vào cuối', () => {
+    const result = reviewList(page('a'), chosenOf('c', 'a', 'b'));
+    expect(result.map((item) => item.id)).toEqual(['a', 'c', 'b']);
   });
 });

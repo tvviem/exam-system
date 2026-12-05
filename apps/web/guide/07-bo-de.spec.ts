@@ -55,6 +55,40 @@ test('Soạn Bộ đề: tạo, thêm câu, Phần, điểm, rút câu, xem th�
   await topicBox.press('Escape');
   await addDialog.getByRole('button', { name: 'Đóng' }).click();
   await expect(addDialog).toBeHidden();
+  // Chọn ngẫu nhiên và màn câu đã chọn: đóng hộp sau đó nên không đổi Bộ đề của các bước sau.
+  await page.getByRole('button', { name: 'Thêm câu hỏi' }).click();
+  await choosePickerTopic(addDialog, 'Tin học căn bản');
+  const shuffle = addDialog.getByRole('button', { name: 'Chọn ngẫu nhiên', exact: true });
+  await shuffle.click();
+  await addDialog.getByRole('textbox', { name: 'Số câu' }).fill('5');
+  await addDialog.getByRole('textbox', { name: 'Số câu' }).press('Enter');
+  await expect(addDialog.getByTestId('picker-random-note')).toContainText('Đã chọn ngẫu nhiên 5');
+  const chosenButton = addDialog.getByRole('button', { name: 'Đã chọn 5 câu' });
+  await shot(page, 'nguoi-ra-de', '33b-chon-ngau-nhien', {
+    marks: [
+      { at: shuffle, text: 'Lọc trước, rồi bấm Chọn ngẫu nhiên và nhập Số câu' },
+      {
+        at: addDialog.getByRole('button', { name: 'Chọn lại' }),
+        text: 'Chọn lại đổi lượt vừa rồi; Bỏ bỏ tick lượt đó',
+      },
+      { at: chosenButton, text: 'Bấm vào số câu đã chọn để xem lại' },
+    ],
+  });
+  await chosenButton.click();
+  const review = addDialog.getByTestId('picker-chosen');
+  await expect(review.getByTestId('picker-chosen-list').getByRole('checkbox')).toHaveCount(5);
+  await shot(page, 'nguoi-ra-de', '33c-cau-da-chon', {
+    marks: [
+      { at: review.getByTestId('picker-tally'), text: 'Số câu đã chọn theo từng tag' },
+      {
+        at: review.getByTestId('picker-chosen-list').getByRole('checkbox').first(),
+        text: 'Bỏ tick để loại câu (còn tick lại được trước khi rời màn)',
+      },
+      { at: review.getByRole('button', { name: 'Về danh sách' }), text: 'Trở về danh sách' },
+    ],
+  });
+  await addDialog.getByRole('button', { name: 'Đóng' }).click();
+  await expect(addDialog).toBeHidden();
   await addFrom('Chọn một');
   await addDialog.getByText(/Chọn cả \d+ câu trên trang này/).click();
   await shot(page, 'nguoi-ra-de', '33-hop-them-cau', {
