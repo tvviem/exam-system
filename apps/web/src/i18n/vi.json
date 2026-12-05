@@ -1661,6 +1661,7 @@
       "selectPage": "Chọn cả {{count}} câu trên trang này",
       "chosen": "Đã chọn {{count}} câu",
       "clear": "Bỏ chọn tất cả",
+      "clearShort": "Bỏ chọn",
       "keepHint": "Các câu đã chọn được giữ khi đổi trang hoặc bộ lọc.",
       "shiftHint": "Mẹo: tick một câu rồi giữ Shift và tick câu khác để chọn cả dải ở giữa.",
       "random": {
@@ -1676,6 +1677,12 @@
         "undo": "Bỏ"
       },
       "selectPageShort": "Cả {{count}} câu",
+      "review": {
+        "open": "Xem các câu đã chọn",
+        "back": "Về danh sách",
+        "title": "Các câu đã chọn",
+        "otherTags": "tag khác"
+      },
       "filters": "Bộ lọc",
       "filtersActive": "Bộ lọc ({{count}})",
       "activeFilters": "Đang lọc",
