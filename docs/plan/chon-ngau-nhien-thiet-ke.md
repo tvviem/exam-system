@@ -1,6 +1,6 @@
 # Chọn ngẫu nhiên N câu khi thêm vào Bộ đề
 
-**Trạng thái: `accepted`** (05/12/2026, chủ dự án đồng ý Q575–Q582, mục 9). Tiến độ: **B1** và **B2** xong mã, chưa phát hành (phần B2 đã làm và checklist thử tay ở mục 10). Đây là phần đầu của lát G3 trong [loc-nhieu-tag-thiet-ke.md](loc-nhieu-tag-thiet-ke.md) (mục 5). **Ma trận đề** (điền bảng, hệ thống chọn cả đề) và trang Quản lý Chủ đề (T2, T3) **chưa làm**.
+**Trạng thái: `accepted`** (05/12/2026, chủ dự án đồng ý Q575–Q582, mục 9). Tiến độ: **B1** và **B2** đã phát hành ở `v0.12.0` (6/12/2026; phần B2 đã làm và checklist thử tay ở mục 10). Đây là phần đầu của lát G3 trong [loc-nhieu-tag-thiet-ke.md](loc-nhieu-tag-thiet-ke.md) (mục 5). **Ma trận đề** (điền bảng, hệ thống chọn cả đề) và trang Quản lý Chủ đề (T2, T3) **chưa làm**.
 
 ## 1. Yêu cầu và phạm vi
 
@@ -172,7 +172,7 @@ Cùng PR: cập nhật hướng dẫn Người ra đề (mục soạn Bộ đề
   5. Điện thoại: nút bỏ chọn ở chân hộp rút chữ thành **Bỏ chọn** (nhãn trợ năng vẫn là "Bỏ chọn tất cả"). Nhờ vậy chân hộp không cao hơn trước (390 và 360 px).
 - **Đo được** (máy phát triển, 10 câu đã chọn): mở màn câu đã chọn 80–135 ms; chọn ngẫu nhiên 150–240 ms.
 
-### Checklist thử tay (trước khi phát hành `0.12.0`)
+### Checklist thử tay (bản `0.12.0`)
 
 Làm trên một Bộ đề nháp.
 
