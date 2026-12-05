@@ -76,7 +76,7 @@ Quy tắc suy loại và dựng điều kiện là **một hàm thuần ở `@ex
 
 ## 5. Lát G3 (để sau, Q517)
 
-Chọn ngẫu nhiên N câu đang khớp bộ lọc trong hộp chọn câu; sau đó **ma trận đề** (loại `chương` × loại `mức`, điền số câu từng ô, hệ thống chọn). Thiết kế riêng khi làm.
+Chọn ngẫu nhiên N câu đang khớp bộ lọc trong hộp chọn câu; sau đó **ma trận đề** (loại `chương` × loại `mức`, điền số câu từng ô, hệ thống chọn). Thiết kế riêng khi làm. Phần chọn ngẫu nhiên N câu: [chon-ngau-nhien-thiet-ke.md](chon-ngau-nhien-thiet-ke.md) (`accepted`, 05/12/2026); ma trận đề chưa thiết kế.
 
 ## 6. Kiểm thử (đỏ trước, xanh sau)
 

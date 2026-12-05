@@ -277,6 +277,10 @@ _Avoid_: thi thử, demo
 Hành động Người ra đề tải một tệp Word (.docx) của Bộ đề đã Phát hành hoặc Lưu trữ để in, nộp hồ sơ hay lưu trữ, từ Phiên thi hoặc từ Bộ đề của chính mình. Tệp chỉ có đề (không có đáp án), dựng từ bản chụp nên đúng "đề đã thi", và không lưu ở server. Học phần là ô nhập mỗi lần xuất, không thuộc Bộ đề hay Phiên thi. "ĐỀ THI" chỉ là chữ in trên tệp, không phải khái niệm mới.
 _Avoid_: in đề, tải đề, export đề thi
 
+**Chọn ngẫu nhiên** (`RandomPick`):
+Thao tác của Người ra đề để hệ thống tick giúp một số câu bất kỳ trong các câu đang khớp bộ lọc khi thêm câu vào Bộ đề. Chọn một lần lúc soạn; kết quả là các câu cụ thể, Người ra đề xem và bỏ bớt được trước khi thêm.
+_Avoid_: Rút câu (khái niệm khác), bốc câu, random, ma trận đề
+
 **Rút câu** (`Draw`):
 Cách một Phiên thi chọn ngẫu nhiên một số câu của mỗi Phần cho từng Người dự thi, khi Người dự thi vào phòng thi lần đầu. Bộ câu đã rút là cố định cho người đó ở mọi Lượt làm bài của Phiên thi, và khác nhau giữa người với người. Điểm tối đa và số câu mỗi người nhận như nhau, nên Kết quả, Phúc khảo và Excel tính theo bộ câu rút chứ không theo cả Bộ đề. Bộ đề và Phiên thi không đặt Tỷ lệ rút (hoặc đặt 100 %) thì mọi người làm đủ mọi câu của Bộ đề, đúng như trước khi có tính năng này.
 _Avoid_: ngẫu nhiên hóa, random, bốc câu

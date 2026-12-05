@@ -7,7 +7,18 @@ import {
   tagGroups,
 } from '@exam/shared';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, count, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  notInArray,
+  sql,
+} from 'drizzle-orm';
 import { ApiError } from '../../common/api-error';
 import { EXAM_USAGE, type ExamRef, type ExamUsage } from '../../common/exam-usage';
 import { countUpTo, type Page, paginateCapped } from '../../common/pagination';
@@ -50,6 +61,42 @@ const questionInPublishedExam = (publishedCount: number) =>
   new ApiError('INVALID_STATE', { reason: 'QUESTION_IN_PUBLISHED_EXAM', publishedCount });
 
 const escapeLike = (value: string) => value.replace(/[\\%_]/g, (c) => `\\${c}`);
+
+/** Điều kiện "câu của người này khớp bộ lọc": danh sách và Chọn ngẫu nhiên dùng chung nên không lệch nghĩa. */
+function matching(ownerId: string, filter: QuestionFilter) {
+  const q = filter.q ? normalizeForSearch(filter.q) : '';
+  return and(
+    eq(questions.ownerId, ownerId),
+    filter.topicId ? eq(questions.topicId, filter.topicId) : undefined,
+    filter.type ? eq(questions.type, filter.type) : undefined,
+    // Mỗi nhóm cần ít nhất một tag của nó (`&&`, đi cùng chỉ mục GIN).
+    ...tagGroups(filter.tags ?? [], filter.tagMatch ?? 'all').map(
+      (group) => sql`${questions.tags} && ${textArray(group)}`,
+    ),
+    q ? sql`${questions.searchText} LIKE ${`%${escapeLike(q)}%`}` : undefined,
+    filter.archived ? isNotNull(questions.archivedAt) : isNull(questions.archivedAt),
+  );
+}
+
+/** Cột của phần tóm tắt một Câu hỏi: đủ để vẽ dòng trong danh sách và trong Bộ đề. */
+const summaryColumns = {
+  id: questions.id,
+  topicId: questions.topicId,
+  topicName: topics.name,
+  type: questions.type,
+  stem: questions.stem,
+  defaultPoints: questions.defaultPoints,
+  tags: questions.tags,
+};
+
+function toSummary<T extends { stem: QuestionInput['stem']; defaultPoints: string }>(row: T) {
+  const { stem, defaultPoints, ...rest } = row;
+  return {
+    ...rest,
+    defaultPoints: Number(defaultPoints),
+    preview: plainTextOf(stem).slice(0, PREVIEW_CHARS),
+  };
+}
 
 const fullColumns = {
   id: questions.id,
@@ -299,19 +346,39 @@ export class QuestionsService {
       .limit(TAG_LIST_MAX);
   }
 
+  /**
+   * Chọn ngẫu nhiên tối đa `count` câu trong các câu khớp bộ lọc (docs/plan/chon-ngau-nhien-thiet-ke.md). Ít hơn `count`
+   * nghĩa là đã lấy hết. Chọn id trước rồi mới đọc phần tóm tắt, để bước sắp ngẫu nhiên không phải mang theo nội dung câu.
+   */
+  async pickRandom(
+    ownerId: string,
+    filter: QuestionFilter,
+    pick: { count: number; excludeIds: string[] },
+  ) {
+    const chosen = this.db
+      .select({ id: questions.id, seq: sql<number>`random()`.as('seq') })
+      .from(questions)
+      .where(
+        and(
+          matching(ownerId, filter),
+          pick.excludeIds.length > 0 ? notInArray(questions.id, pick.excludeIds) : undefined,
+        ),
+      )
+      .orderBy(sql`seq`)
+      .limit(pick.count)
+      .as('chosen');
+    const rows = await this.db
+      .select(summaryColumns)
+      .from(chosen)
+      .innerJoin(questions, eq(questions.id, chosen.id))
+      .innerJoin(topics, eq(topics.id, questions.topicId))
+      .orderBy(chosen.seq);
+    return { items: rows.map(toSummary) };
+  }
+
   async list(ownerId: string, filter: QuestionFilter, page: Page) {
     const q = filter.q ? normalizeForSearch(filter.q) : '';
-    const where = and(
-      eq(questions.ownerId, ownerId),
-      filter.topicId ? eq(questions.topicId, filter.topicId) : undefined,
-      filter.type ? eq(questions.type, filter.type) : undefined,
-      // Mỗi nhóm cần ít nhất một tag của nó (`&&`, đi cùng chỉ mục GIN).
-      ...tagGroups(filter.tags ?? [], filter.tagMatch ?? 'all').map(
-        (group) => sql`${questions.tags} && ${textArray(group)}`,
-      ),
-      q ? sql`${questions.searchText} LIKE ${`%${escapeLike(q)}%`}` : undefined,
-      filter.archived ? isNotNull(questions.archivedAt) : isNull(questions.archivedAt),
-    );
+    const where = matching(ownerId, filter);
     const result = await paginateCapped(
       page,
       (limit) => countUpTo(this.db, questions, where, limit),

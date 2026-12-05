@@ -1,4 +1,5 @@
 import {
+  EXAM_MAX_ITEMS,
   normalizeTag,
   questionInputSchema,
   questionTypeSchema,
@@ -45,6 +46,17 @@ const listSchema = pageSchema.extend({
   archived,
 });
 const tagListSchema = z.object({ topicId: z.uuid().optional(), archived });
+/** Chọn ngẫu nhiên: cùng bộ lọc với danh sách, gửi trong thân vì danh sách loại trừ quá dài cho địa chỉ. */
+const randomSchema = z.strictObject({
+  count: z.number().int().min(1).max(EXAM_MAX_ITEMS),
+  /** Câu đã có trong Bộ đề và câu đang tick. */
+  excludeIds: z.array(z.uuid()).max(EXAM_MAX_ITEMS).default([]),
+  topicId: z.uuid().optional(),
+  type: questionTypeSchema.optional(),
+  tags: tagFilter,
+  tagMatch: z.enum(TAG_MATCHES).default('all'),
+  q: z.string().trim().max(200).optional(),
+});
 const versionSchema = z.object({ version: z.number().int().min(1) });
 const idsSchema = z.array(z.uuid()).min(1).max(200);
 const moveSchema = z.strictObject({ ids: idsSchema, topicId: z.uuid() });
@@ -86,6 +98,14 @@ export class QuestionsController {
   @HeavyQuery('questions')
   tags(@Query() query: unknown, @CurrentUser() user: AuthenticatedUser) {
     return this.questions.tags(user.id, tagListSchema.parse(query));
+  }
+
+  @Post('random')
+  @HttpCode(200)
+  @HeavyQuery('questions')
+  random(@Body() body: unknown, @CurrentUser() user: AuthenticatedUser) {
+    const { count, excludeIds, ...filter } = randomSchema.parse(body ?? {});
+    return this.questions.pickRandom(user.id, filter, { count, excludeIds });
   }
 
   @Post()

@@ -1006,6 +1006,22 @@
     "classLabel": "LOP-XD-M"
   },
   {
+    "username": "e2e-nn-desktop",
+    "fullName": "Người ra đề Chọn ngẫu nhiên (desktop)",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["examiner"]
+  },
+  {
+    "username": "e2e-nn-mobile",
+    "fullName": "Người ra đề Chọn ngẫu nhiên (mobile)",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["examiner"]
+  },
+  {
     "username": "e2e-cn-desktop",
     "fullName": "Người ra đề Chọn nhiều (desktop)",
     "password": "mat-khau-on-dinh",

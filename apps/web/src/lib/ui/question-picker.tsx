@@ -6,11 +6,18 @@ import { useTranslation } from 'react-i18next';
 import { errorMessage } from '../errors';
 import type { PickedQuestion } from '../exam-draft';
 import { questionsQuery, questionTagsQuery, topicsQuery } from '../question-bank';
-import { pageState, selectRange, togglePage, toggleQuestion } from '../question-selection';
+import {
+  pageState,
+  pickedOf,
+  selectRange,
+  togglePage,
+  toggleQuestion,
+} from '../question-selection';
 import { useMediaQuery, WIDE_SCREEN } from '../use-media-query';
 import { Button, Dialog, ErrorMessage, fieldClass, SearchField, SelectField } from '.';
 import { EmptyState, FilterChip, ListSkeleton, Pagination } from './admin';
 import { QuestionDetailDialog } from './question-detail-dialog';
+import { QuestionRandomPick } from './question-random-pick';
 import { TagFilter, TagFilterSummary } from './tag-filter';
 import { TopicCombobox } from './topic-combobox';
 
@@ -83,6 +90,12 @@ export function QuestionPicker({
     return () => clearTimeout(timer);
   }, [text, q]);
 
+  const applySearch = () => {
+    if (text.trim() === q) return;
+    setQ(text.trim());
+    setPage(1);
+  };
+
   const topics = useQuery({ ...topicsQuery(), enabled: open });
   const list = useQuery({
     ...questionsQuery({
@@ -104,16 +117,7 @@ export function QuestionPicker({
   const room = EXAM_MAX_ITEMS - existing.size;
   // Bản tóm tắt gọn của các câu trên trang hiện tại: chỉ phần cần để vẽ dòng trong Bộ đề, không giữ nội dung đầy đủ.
   const items = useMemo<PickedQuestion[]>(
-    () =>
-      (list.data?.items ?? []).map((item) => ({
-        id: item.id,
-        type: item.type,
-        preview: item.preview,
-        topicName: item.topicName,
-        tags: item.tags,
-        defaultPoints: item.defaultPoints,
-        archived: false,
-      })),
+    () => (list.data?.items ?? []).map(pickedOf),
     [list.data],
   );
   const onPage = pageState(items, chosen, existing);
@@ -338,10 +342,23 @@ export function QuestionPicker({
             )}
             <ErrorMessage>{list.isError && errorMessage(t, list.error)}</ErrorMessage>
 
-            {/* Chọn nhanh cả trang và lật trang, một dòng trên đầu danh sách */}
-            {items.length > 0 && (
-              <div className="flex flex-wrap items-center justify-between gap-x-4">
-                <label className="flex min-h-12 cursor-pointer select-none items-center gap-3 lg:pl-2 pointer-fine:min-h-9">
+            {/* Chọn nhanh cả trang, Chọn ngẫu nhiên và lật trang, một dòng trên đầu danh sách */}
+            <QuestionRandomPick
+              listed={items.length > 0}
+              filter={{
+                q: text.trim() || undefined,
+                topicId: topicId || undefined,
+                type: (type || undefined) as (typeof QUESTION_TYPES)[number] | undefined,
+                tags: tags.length > 0 ? tags : undefined,
+                tagMatch: tags.length > 1 && tagMatch === 'any' ? 'any' : undefined,
+              }}
+              onFilterUsed={applySearch}
+              chosen={chosen}
+              onChosen={setChosen}
+              existing={existing}
+              room={room}
+              leading={
+                <label className="flex min-h-12 cursor-pointer select-none items-center gap-2 sm:gap-3 lg:pl-2 pointer-fine:min-h-9">
                   <input
                     ref={selectAllRef}
                     type="checkbox"
@@ -365,7 +382,9 @@ export function QuestionPicker({
                     </span>
                   </span>
                 </label>
-                {list.data && (
+              }
+              trailing={
+                list.data && (
                   <Pagination
                     compact
                     page={list.data.page}
@@ -374,9 +393,9 @@ export function QuestionPicker({
                     totalCapped={list.data.totalCapped}
                     onPage={setPage}
                   />
-                )}
-              </div>
-            )}
+                )
+              }
+            />
 
             <div
               ref={listRef}
