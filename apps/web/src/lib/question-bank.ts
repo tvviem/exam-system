@@ -51,6 +51,20 @@ export interface QuestionListParams {
   page?: number;
 }
 
+/** Bộ lọc của Chọn ngẫu nhiên, cùng ý nghĩa với danh sách Câu hỏi. */
+export type RandomFilter = Pick<QuestionListParams, 'q' | 'topicId' | 'type' | 'tagMatch'> & {
+  tags?: string[];
+};
+
+export type QuestionSummary = Pick<
+  QuestionListItem,
+  'id' | 'type' | 'topicId' | 'topicName' | 'preview' | 'tags' | 'defaultPoints'
+>;
+
+/** Tối đa `count` câu ngẫu nhiên trong các câu khớp, trừ `excludeIds`; ít hơn là đã lấy hết. */
+export const pickRandomQuestions = (body: RandomFilter & { count: number; excludeIds: string[] }) =>
+  apiFetch<{ items: QuestionSummary[] }>('/questions/random', { method: 'POST', body });
+
 export const topicsQuery = (includeArchived = false) =>
   queryOptions({
     queryKey: ['topics', { includeArchived }],

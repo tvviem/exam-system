@@ -419,6 +419,7 @@ Giai đoạn 1 chạy trên Podman pod `prod-exam` trên máy WSL Ubuntu, ra Int
 | 0.11.0 | **Xong** (1/12/2026). [Bản in bài làm](docs/plan/xuat-bai-lam-thiet-ke.md) đúng đề từng người đã nhận, in hoặc lưu PDF bằng trình duyệt |
 | 0.11.1 | **Xong** (1/12/2026). Sửa một lỗi bảo mật mức cao |
 | 0.11.2 | **Xong** (2/12/2026). Sửa thêm hai lỗi bảo mật trong thư viện (một mức cao, một mức vừa) |
+| 0.12.0 | **Đang làm.** [Chọn ngẫu nhiên N câu](docs/plan/chon-ngau-nhien-thiet-ke.md) trong hộp thêm câu vào Bộ đề: lát B1 (chọn, Chọn lại, Bỏ) xong mã; B2 (xem các câu đã chọn, đếm theo tag) chưa làm |
 | Sau 0.11.2 | **Định hướng mở, chưa lên lịch:** [nguồn tham khảo của Câu hỏi và gợi ý ôn tập sau khi làm bài](docs/plan/mang-kien-thuc-va-on-tap-thiet-ke.md) (cần khóa AI nên tạm hoãn; bước không cần AI làm được trước) |
 
 Để giai đoạn sau: nhập câu hỏi từ Word, tải ảnh vào Câu tự luận, giao diện tiếng Anh, xác thực hai lớp cho Quản trị viên, chuyển sang VPS (xem [docs/ops/chuyen-len-vps.md](docs/ops/chuyen-len-vps.md)).

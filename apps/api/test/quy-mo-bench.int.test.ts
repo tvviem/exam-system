@@ -194,6 +194,20 @@ describe.skipIf(!process.env.QUY_MO_BENCH)(`đo quy mô lớn: ${N} Câu hỏi, 
       big,
     );
 
+    // ---------- Chọn ngẫu nhiên (chon-ngau-nhien-thiet-ke.md mục 6) ----------
+    // Sắp ngẫu nhiên phải đọc mọi câu khớp: không lọc là trường hợp nặng nhất.
+    const excluded = (
+      await sql<{ id: string }>('SELECT id FROM questions WHERE owner_id = $1 LIMIT 200', [bigId])
+    ).map((row) => row.id);
+    for (const [label, body] of [
+      ['Chọn ngẫu nhiên: không lọc', { count: 40 }],
+      ['Chọn ngẫu nhiên: không lọc, loại trừ 200 câu', { count: 40, excludeIds: excluded }],
+      ['Chọn ngẫu nhiên: một Chủ đề', { count: 40, topicId: topic }],
+      ['Chọn ngẫu nhiên: ba tag rộng', { count: 40, tags: ['chương 1', 'chương 2', 'vận dụng'] }],
+      ['Chọn ngẫu nhiên: tag hiếm', { count: 40, tags: ['rathiem'] }],
+    ] as const)
+      report(label, await time(big, '/api/questions/random', body), 500);
+
     // ---------- Quản trị viên ----------
     const late = N - 300; // một người gần cuối, không thuộc nhóm hiếm
     await measure(

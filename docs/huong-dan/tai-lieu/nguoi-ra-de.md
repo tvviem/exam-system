@@ -299,6 +299,7 @@ Bấm **Thêm câu hỏi** (nút luôn nằm ở thanh dưới cùng màn hình,
 - **Chủ đề** là ô **gõ để tìm**: mới mở chỉ hiện vài Chủ đề (ưu tiên Chủ đề vừa dùng); gõ một hay nhiều từ không dấu, hoặc chữ cái đầu (`ctdl` ra "Cấu trúc dữ liệu"); mũi tên và **Enter** để chọn, **Esc** để đóng danh sách.
 - Lọc thêm theo **Loại câu hỏi**, **Tag** (tích nhiều tag trong danh sách, xem mục 3.6) hoặc tìm theo nội dung. Các bộ lọc đang bật hiện thành nhãn phía trên danh sách, bấm dấu × để gỡ; điện thoại chỉ hiện bốn nhãn đầu, nút **+… bộ lọc khác** mở màn Bộ lọc.
 - Tick từng câu, hoặc **Chọn cả … câu trên trang này**. Mẹo: tick một câu rồi giữ **Shift** và tick câu khác để chọn cả dải.
+- **Chọn ngẫu nhiên** (điện thoại: nút hai mũi tên bắt chéo): lọc trước, bấm nút, nhập **Số câu** rồi **Chọn**. Hệ thống tick giúp đúng số câu đó, lấy từ **mọi trang** của kết quả lọc, trừ câu đã có hoặc đang tick. **Chọn lại** đổi lượt vừa rồi, **Bỏ** bỏ tick lượt đó. Lựa chọn được cộng dồn khi bạn đổi bộ lọc, ví dụ lọc `chương 1` và `nhận biết` chọn 4 câu, rồi lọc `chương 2` chọn thêm 6 câu. Câu được chọn một lần lúc soạn và mọi người thi cùng nhận; muốn mỗi người một bộ câu thì dùng **Rút câu** (mục 4.4).
 - Bấm **Xem** để mở **Chi tiết câu hỏi** (đề bài, phương án, đáp án đúng đánh dấu bằng màu và dấu ✓) trước khi quyết định.
 - Bấm **Thêm … câu vào Phần …**.
 

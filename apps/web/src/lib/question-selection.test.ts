@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { PickedQuestion } from './exam-draft';
-import { pageState, selectRange, togglePage, toggleQuestion } from './question-selection';
+import {
+  addBatch,
+  pageState,
+  parseCount,
+  removeBatch,
+  selectRange,
+  togglePage,
+  toggleQuestion,
+} from './question-selection';
 
 const pick = (id: string): PickedQuestion => ({
   id,
@@ -107,5 +115,35 @@ describe('pageState / togglePage: chọn tất cả trên trang hiện tại', (
   it('chọn cả trang không vượt số chỗ còn lại', () => {
     const result = togglePage(items, chosenOf('z'), NONE, 3);
     expect(idsOf(result)).toEqual(['z', 'a', 'b']);
+  });
+});
+
+describe('addBatch / removeBatch: một lượt Chọn ngẫu nhiên', () => {
+  it('thêm cả lượt sau các câu đã tick, không trùng, không đổi Map cũ', () => {
+    const start = chosenOf('a');
+    const result = addBatch(start, page('b', 'a', 'c'), 10);
+    expect(idsOf(result)).toEqual(['a', 'b', 'c']);
+    expect(idsOf(start)).toEqual(['a']);
+  });
+
+  it('không vượt số chỗ còn lại', () => {
+    expect(idsOf(addBatch(chosenOf('a'), page('b', 'c', 'd'), 3))).toEqual(['a', 'b', 'c']);
+  });
+
+  it('bỏ đúng lượt đó, giữ câu tick tay; câu của lượt đã bỏ tick tay thì bỏ qua', () => {
+    const afterBatch = addBatch(chosenOf('tay'), page('b', 'c'), 10);
+    const untickedOne = toggleQuestion(afterBatch, pick('b'), 10);
+    expect(idsOf(removeBatch(untickedOne, ['b', 'c']))).toEqual(['tay']);
+  });
+});
+
+describe('parseCount: ô "Số câu"', () => {
+  it('nhận số nguyên từ 1 đến số chỗ còn lại', () => {
+    expect(parseCount('1', 5)).toBe(1);
+    expect(parseCount(' 5 ', 5)).toBe(5);
+  });
+
+  it.each(['', '0', '6', '-1', '1.5', '2e1', 'bốn'])('từ chối "%s" khi còn 5 chỗ', (text) => {
+    expect(parseCount(text, 5)).toBeNull();
   });
 });

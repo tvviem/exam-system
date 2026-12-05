@@ -1,4 +1,5 @@
 import type { PickedQuestion } from './exam-draft';
+import type { QuestionSummary } from './question-bank';
 
 // Logic chọn Câu hỏi của hộp "Thêm câu hỏi vào Bộ đề" (thuần, có test). Các câu đã chọn giữ trong một Map theo id, chỉ lưu bản
 // tóm tắt đủ để vẽ dòng trong Bộ đề (không giữ nội dung đầy đủ), nên 200 câu tối đa vẫn nhẹ. Hàm nào cũng trả Map mới.
@@ -73,4 +74,47 @@ export function togglePage(
   // Hết chỗ mà trang còn câu đã chọn: không thể chọn thêm nên bấm là bỏ chọn phần của trang (không kẹt ở "một phần").
   const unselect = state === 'all' || (chosen.size >= room && onPage > 0);
   return selectRange(items, 0, items.length - 1, !unselect, chosen, existing, room);
+}
+
+/** Bản tóm tắt từ api thành câu để tick: chỉ phần cần để vẽ dòng trong Bộ đề. */
+export const pickedOf = (item: QuestionSummary): PickedQuestion => ({
+  id: item.id,
+  type: item.type,
+  preview: item.preview,
+  topicName: item.topicName,
+  tags: item.tags,
+  defaultPoints: item.defaultPoints,
+  archived: false,
+});
+
+/** Tick thêm cả một lượt Chọn ngẫu nhiên, trong giới hạn chỗ. */
+export function addBatch(
+  chosen: ReadonlyMap<string, PickedQuestion>,
+  items: readonly PickedQuestion[],
+  room: number,
+): Map<string, PickedQuestion> {
+  const next = new Map(chosen);
+  for (const item of items) {
+    if (next.size >= room) break;
+    if (!next.has(item.id)) next.set(item.id, item);
+  }
+  return next;
+}
+
+/** Bỏ tick các câu của một lượt (**Bỏ**, và bước đầu của **Chọn lại**); câu tick tay giữ nguyên. */
+export function removeBatch(
+  chosen: ReadonlyMap<string, PickedQuestion>,
+  ids: readonly string[],
+): Map<string, PickedQuestion> {
+  const next = new Map(chosen);
+  for (const id of ids) next.delete(id);
+  return next;
+}
+
+/** Ô "Số câu": số nguyên từ 1 đến `max`, sai thì `null`. */
+export function parseCount(text: string, max: number): number | null {
+  const trimmed = text.trim();
+  if (!/^\d+$/.test(trimmed)) return null;
+  const value = Number(trimmed);
+  return value >= 1 && value <= max ? value : null;
 }
