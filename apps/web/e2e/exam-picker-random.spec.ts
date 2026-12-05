@@ -19,7 +19,10 @@ const rich = (text: string) => ({
   content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
 });
 
-/** 25 câu trong một Chủ đề: 8 câu "chương 1", 17 câu "chương 2" (trang 1 của danh sách có 20 câu), và một Bộ đề trống. */
+/**
+ * 25 câu trong một Chủ đề: 8 câu "chương 1" (4 "nhận biết", 4 "thông hiểu"), 17 câu "chương 2" (trang 1 của danh sách có
+ * 20 câu), và một Bộ đề trống.
+ */
 async function seed(page: Page, tag: string) {
   const headers = { origin: ORIGIN };
   const post = async (url: string, data: unknown) => {
@@ -36,7 +39,7 @@ async function seed(page: Page, tag: string) {
         topicId: topic.id,
         stem: rich(`Câu NN ${String(k + 1).padStart(2, '0')}`),
         defaultPoints: 1,
-        tags: [k < 8 ? 'chương 1' : 'chương 2'],
+        tags: [k < 8 ? 'chương 1' : 'chương 2', k % 2 === 0 ? 'nhận biết' : 'thông hiểu'],
         payload: {
           options: [
             { id: 'o1', content: rich('a') },
@@ -228,4 +231,145 @@ test('số sai, thiếu câu, hết câu, lỗi mạng, Esc và từ khóa gõ d
       0,
     );
   }
+});
+
+test('màn câu đã chọn: bảng đếm theo tag, bỏ tick và tick lại, Xem, Esc trở về đúng chỗ đang đứng', async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(90_000);
+  const p = testInfo.project.name;
+  const { dialog } = await openPicker(page, p);
+  const footer = dialog.getByTestId('picker-footer');
+  const reviewButton = (n: number) => footer.getByRole('button', { name: `Đã chọn ${n} câu` });
+  const review = dialog.getByTestId('picker-chosen');
+  const rows = review.getByTestId('picker-chosen-list').getByRole('checkbox');
+  const tally = review.getByTestId('picker-tally');
+  const back = review.getByRole('button', { name: 'Về danh sách' });
+  const search = dialog.getByLabel('Tìm câu hỏi');
+  const list = dialog.getByTestId('picker-list');
+
+  // Chưa chọn câu nào thì không có gì để xem.
+  await expect(reviewButton(0)).toHaveCount(0);
+
+  await filterTag(dialog, p, 'chương 1');
+  await expect(boxes(dialog)).toHaveCount(8);
+  await dialog.getByRole('checkbox', { name: 'Chọn cả 8 câu trên trang này' }).check();
+  await expect(chosen(dialog, 8)).toBeVisible();
+  await dialog.getByRole('button', { name: 'Bỏ lọc: chương 1' }).click();
+  await expect(boxes(dialog)).toHaveCount(20);
+  await pickRandom(dialog, '2');
+  await expect(chosen(dialog, 10)).toBeVisible();
+  await dialog.getByRole('button', { name: 'Bỏ', exact: true }).click();
+  await pickRandom(dialog, '2');
+  await expect(chosen(dialog, 10)).toBeVisible();
+
+  // Điện thoại: số câu và nút bỏ chọn chung một hàng, chân hộp không cao hơn trước khi số câu thành nút (105 px).
+  if (p === 'mobile') {
+    const viewport = page.viewportSize() ?? { width: 393, height: 851 };
+    for (const width of [390, 360]) {
+      await page.setViewportSize({ width, height: 800 });
+      expect((await footer.boundingBox())?.height, `chân hộp ${width}px`).toBeLessThanOrEqual(105);
+      for (const target of [
+        reviewButton(10),
+        dialog.getByRole('button', { name: 'Bỏ chọn tất cả' }),
+      ]) {
+        expect((await target.boundingBox())?.height ?? 0, 'vùng bấm').toBeGreaterThanOrEqual(48);
+      }
+    }
+    await page.setViewportSize(viewport);
+  }
+
+  // Cuộn danh sách rồi mở màn xem lại: trở về vẫn đúng chỗ, hai nút của lượt vừa rồi vẫn còn.
+  await list.evaluate((el) => el.scrollTo(0, 200));
+  const before = await footer.boundingBox();
+  const started = performance.now();
+  await reviewButton(10).click();
+  await expect(rows).toHaveCount(10);
+  const ms = performance.now() - started;
+  console.log(`[đo] mở màn câu đã chọn: ${ms.toFixed(0)} ms`);
+  expect(ms).toBeLessThan(1000);
+  await expect(back).toBeFocused();
+  await expect(search).toBeHidden();
+  expect((await footer.boundingBox())?.height).toBe(before?.height);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/nn-xem-${p}.png` });
+  await page.keyboard.press('Escape');
+  await expect(review).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+  await expect(reviewButton(10)).toBeFocused();
+  expect(await list.evaluate((el) => el.scrollTop)).toBe(200);
+  await expect(dialog.getByRole('button', { name: 'Chọn lại' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Bỏ', exact: true }).click();
+  await expect(chosen(dialog, 8)).toBeVisible();
+
+  // Trang đang đứng được giữ.
+  await dialog.getByRole('button', { name: 'Trang sau' }).click();
+  await expect(boxes(dialog)).toHaveCount(5);
+  await reviewButton(8).click();
+  await expect(tally.getByRole('term')).toHaveText(['chương', 'mức độ']);
+  await expect(tally.getByRole('definition').nth(0)).toHaveText('chương 1: 8');
+  await expect(tally.getByRole('definition').nth(1).getByRole('listitem')).toHaveText([
+    'nhận biết: 4',
+    'thông hiểu: 4',
+  ]);
+
+  // Bỏ tick: dòng vẫn còn để tick lại, bảng đếm và số câu đổi theo.
+  const row = review
+    .getByTestId('picker-chosen-list')
+    .getByRole('listitem')
+    .filter({ hasText: 'thông hiểu' })
+    .first();
+  await row.getByRole('checkbox').uncheck();
+  await expect(chosen(dialog, 7)).toBeVisible();
+  await expect(rows).toHaveCount(8);
+  await expect(tally).toContainText('thông hiểu: 3');
+  await row.getByRole('checkbox').check();
+  await expect(tally).toContainText('thông hiểu: 4');
+  await row.getByRole('checkbox').uncheck();
+
+  // Xem chi tiết: duyệt trong các câu đã chọn; đóng chi tiết vẫn ở màn xem lại.
+  await row.getByRole('button', { name: /^Xem chi tiết/ }).click();
+  const detail = page.getByRole('dialog', { name: 'Chi tiết câu hỏi' });
+  await expect(detail.getByText(/^\d\/8$/)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(detail).toBeHidden();
+  await expect(review).toBeVisible();
+
+  await back.click();
+  await expect(review).toHaveCount(0);
+  await expect(boxes(dialog)).toHaveCount(5);
+
+  // Mở lại: câu đã bỏ không còn trong danh sách.
+  await reviewButton(7).click();
+  await expect(rows).toHaveCount(7);
+
+  if (p === 'mobile') {
+    for (const width of [390, 360]) {
+      await page.setViewportSize({ width, height: 800 });
+      expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth), 'tràn ngang').toBe(0);
+      for (const target of [reviewButton(7), back]) {
+        const box = await target.boundingBox();
+        expect(box?.height ?? 0, 'vùng bấm').toBeGreaterThanOrEqual(48);
+      }
+    }
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/nn-xem-360.png` });
+  } else {
+    // Máy tính vẫn thấy cột lọc: đổi bộ lọc là trở về danh sách để xem kết quả.
+    await dialog.getByRole('checkbox', { name: /^chương 2, / }).check();
+    await expect(review).toHaveCount(0);
+    await expect(boxes(dialog)).toHaveCount(17);
+    await reviewButton(7).click();
+  }
+
+  // Bỏ chọn tất cả ngay ở màn xem lại: không còn gì được tick, vẫn có đường về.
+  await dialog.getByRole('button', { name: 'Bỏ chọn tất cả' }).click();
+  await expect(chosen(dialog, 0)).toBeVisible();
+  await expect(tally).toHaveCount(0);
+  await back.click();
+  await expect(search).toBeVisible();
+
+  // Thêm ngay từ màn xem lại.
+  await boxes(dialog).first().check();
+  await reviewButton(1).click();
+  await dialog.getByRole('button', { name: 'Thêm 1 câu vào Phần 1' }).click();
+  await expect(page.getByText('1 câu · 1 điểm')).toBeVisible();
 });

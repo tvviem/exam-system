@@ -1,3 +1,4 @@
+import { compareTags, tagKind } from '@exam/shared';
 import type { PickedQuestion } from './exam-draft';
 import type { QuestionSummary } from './question-bank';
 
@@ -117,4 +118,52 @@ export function parseCount(text: string, max: number): number | null {
   if (!/^\d+$/.test(trimmed)) return null;
   const value = Number(trimmed);
   return value >= 1 && value <= max ? value : null;
+}
+
+export interface TagTallyGroup {
+  /** Loại tag; `null` là nhóm tag không thuộc loại nào. */
+  kind: string | null;
+  /** `label`: chữ hiện dưới tên loại (tag `loại: giá trị` chỉ còn giá trị). */
+  items: { tag: string; label: string; count: number }[];
+}
+
+const kindCollator = new Intl.Collator('vi', { numeric: true, sensitivity: 'base' });
+
+/**
+ * Đếm tag của các câu đang chọn, gom theo Loại tag để đối chiếu với ma trận của Người ra đề: các loại theo tên, tag trong
+ * loại theo thứ tự tự nhiên (mức độ từ thấp tới cao), tag không loại ở cuối, nhiều câu đứng trước.
+ */
+export function tagTally(items: Iterable<PickedQuestion>): TagTallyGroup[] {
+  const counts = new Map<string, number>();
+  for (const item of items)
+    for (const tag of item.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+
+  const groups = new Map<string | null, TagTallyGroup['items']>();
+  for (const [tag, count] of counts) {
+    const kind = tagKind(tag);
+    const colon = tag.indexOf(':');
+    const label = kind !== null && colon >= 0 ? tag.slice(colon + 1).trim() : tag;
+    groups.set(kind, [...(groups.get(kind) ?? []), { tag, label, count }]);
+  }
+
+  return [...groups]
+    .sort(([a], [b]) => (a === null ? 1 : b === null ? -1 : kindCollator.compare(a, b)))
+    .map(([kind, list]) => ({
+      kind,
+      items: list.sort(
+        (a, b) => (kind === null ? b.count - a.count : 0) || compareTags(a.tag, b.tag),
+      ),
+    }));
+}
+
+/**
+ * Các dòng của màn câu đã chọn: câu đã chọn lúc mở màn (giữ cả câu vừa bỏ tick), rồi tới câu được tick thêm sau đó, ví dụ
+ * một lượt Chọn ngẫu nhiên về muộn.
+ */
+export function reviewList(
+  opened: readonly PickedQuestion[],
+  chosen: ReadonlyMap<string, PickedQuestion>,
+): PickedQuestion[] {
+  const known = new Set(opened.map((item) => item.id));
+  return [...opened, ...[...chosen.values()].filter((item) => !known.has(item.id))];
 }

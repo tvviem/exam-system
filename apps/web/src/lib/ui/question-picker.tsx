@@ -1,7 +1,7 @@
 import { EXAM_MAX_ITEMS, QUESTION_TYPES, type TagMatch } from '@exam/shared';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronLeft, Eye, SlidersHorizontal } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronLeft, SlidersHorizontal } from 'lucide-react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorMessage } from '../errors';
 import type { PickedQuestion } from '../exam-draft';
@@ -9,6 +9,7 @@ import { questionsQuery, questionTagsQuery, topicsQuery } from '../question-bank
 import {
   pageState,
   pickedOf,
+  reviewList,
   selectRange,
   togglePage,
   toggleQuestion,
@@ -16,7 +17,9 @@ import {
 import { useMediaQuery, WIDE_SCREEN } from '../use-media-query';
 import { Button, Dialog, ErrorMessage, fieldClass, SearchField, SelectField } from '.';
 import { EmptyState, FilterChip, ListSkeleton, Pagination } from './admin';
+import { ChosenReview } from './question-chosen-review';
 import { QuestionDetailDialog } from './question-detail-dialog';
+import { PickerRow } from './question-picker-row';
 import { QuestionRandomPick } from './question-random-pick';
 import { TagFilter, TagFilterSummary } from './tag-filter';
 import { TopicCombobox } from './topic-combobox';
@@ -70,6 +73,13 @@ export function QuestionPicker({
   // Câu vừa tick gần nhất: mốc của Shift + tick. Giữ theo id nên đổi trang hay bộ lọc mà mốc không còn trên trang thì bỏ qua.
   const anchor = useRef<{ id: string; selected: boolean } | null>(null);
   const selectAllRef = useRef<HTMLInputElement>(null);
+  // Màn "câu đã chọn": `null` là đang ở danh sách; ngược lại là các câu đã chọn lúc mở màn. Danh sách chỉ bị ẩn nên bộ lọc,
+  // trang và lượt Chọn ngẫu nhiên vừa rồi còn nguyên khi trở về.
+  const [review, setReview] = useState<PickedQuestion[] | null>(null);
+  const reviewTrigger = useRef<HTMLButtonElement>(null);
+  // Chỗ đang cuộn của danh sách trước khi mở màn; `null` khi không phải đường "trở về".
+  const leftAt = useRef<number | null>(null);
+  const returning = useRef(false);
 
   // Đổi trang hay bộ lọc: danh sách khác nên câu mốc của Shift + tick không còn nghĩa, và xem lại từ đầu danh sách.
   // biome-ignore lint/correctness/useExhaustiveDependencies: chỉ để đặt lại khi các giá trị này đổi
@@ -153,6 +163,23 @@ export function QuestionPicker({
     };
   };
 
+  const openReview = () => {
+    leftAt.current = listRef.current?.scrollTop ?? 0;
+    anchor.current = null;
+    setReview([...chosen.values()]);
+  };
+  const closeReview = () => {
+    returning.current = true;
+    setReview(null);
+  };
+  useLayoutEffect(() => {
+    if (review !== null || !returning.current) return;
+    returning.current = false;
+    // Phần tử bị ẩn mất chỗ cuộn: trả lại, rồi đưa focus về nút đã mở màn.
+    if (listRef.current) listRef.current.scrollTop = leftAt.current ?? 0;
+    reviewTrigger.current?.focus();
+  }, [review]);
+
   const clear = () => {
     setChosen(new Map());
     anchor.current = null;
@@ -161,6 +188,7 @@ export function QuestionPicker({
     clear();
     setDetailId(null);
     setFiltering(false);
+    setReview(null);
     onClose();
   };
   // Chọn hay bỏ chọn một câu từ hộp chi tiết, cùng cách với tick ở danh sách (và làm mốc cho Shift + tick).
@@ -169,17 +197,22 @@ export function QuestionPicker({
     setChosen((prev) => toggleQuestion(prev, item, room));
     anchor.current = { id: item.id, selected };
   };
-  const detailItem = items.find((item) => item.id === detailId) ?? null;
+  // Chi tiết câu hỏi duyệt ‹ › trong đúng danh sách đang xem: trang hiện tại hay các câu đã chọn.
+  const reviewed = review && reviewList(review, chosen);
+  const viewed = reviewed ?? items;
+  const detailItem = viewed.find((item) => item.id === detailId) ?? null;
   const add = () => {
     onAdd([...chosen.values()]);
     clear();
     setFiltering(false);
+    setReview(null);
   };
 
-  // Đổi một bộ lọc thì về trang đầu.
+  // Đổi một bộ lọc thì về trang đầu, và về danh sách để thấy kết quả (màn rộng vẫn thấy cột lọc khi xem câu đã chọn).
   const filter = (set: (value: string) => void) => (value: string) => {
     set(value);
     setPage(1);
+    setReview(null);
   };
   const pickTopic = filter(setTopicId);
   const pickType = filter(setType);
@@ -187,6 +220,7 @@ export function QuestionPicker({
     setTags(next);
     setTagMatch(match);
     setPage(1);
+    setReview(null);
   };
   const topicName = topics.data?.find((topic) => topic.id === topicId)?.name;
   const chips = [
@@ -244,7 +278,7 @@ export function QuestionPicker({
       <Dialog
         open={open}
         onClose={close}
-        onEscape={filtering && !wide ? () => setFiltering(false) : undefined}
+        onEscape={review ? closeReview : filtering && !wide ? () => setFiltering(false) : undefined}
         title={t('exam.picker.title')}
         size="screen"
         headerExtra={
@@ -297,7 +331,7 @@ export function QuestionPicker({
           </div>
 
           <div
-            className={`${filtering ? 'hidden lg:flex' : 'flex'} min-w-0 flex-1 flex-col gap-2 px-4 pt-3 lg:px-5`}
+            className={`${review ? 'hidden' : filtering ? 'hidden lg:flex' : 'flex'} min-w-0 flex-1 flex-col gap-2 px-4 pt-3 lg:px-5`}
           >
             <div className="flex items-end gap-2">
               <div className="min-w-0 flex-1">
@@ -409,61 +443,36 @@ export function QuestionPicker({
               ) : (
                 <ul className="flex flex-col gap-1.5">
                   {(list.data?.items ?? []).map((item, index) => {
-                    const already = existing.has(item.id);
                     const checked = chosen.has(item.id);
                     return (
-                      <li key={item.id} className="flex items-stretch gap-2">
-                        <label
-                          className={`flex min-h-12 min-w-0 flex-1 select-none items-start gap-3 rounded-lg border px-3 py-2 lg:px-2 lg:py-1.5 lg:text-sm lg:leading-snug ${
-                            already
-                              ? 'border-border bg-bg opacity-70'
-                              : checked
-                                ? 'cursor-pointer border-primary bg-primary-soft'
-                                : 'cursor-pointer border-border bg-surface hover:bg-primary-soft'
-                          }`}
-                        >
-                          <input
-                            type="checkbox"
-                            className="mt-0.5 size-5 shrink-0"
-                            checked={already || checked}
-                            disabled={already || (!checked && chosen.size >= room)}
-                            aria-label={t('exam.picker.selectQuestion', { preview: item.preview })}
-                            // Shift + tick chọn cả dải; onChange rỗng vì onClick mới biết phím Shift.
-                            onClick={(e) => pick(index, e.shiftKey)}
-                            onChange={() => undefined}
-                          />
-                          <span className="flex min-w-0 flex-1 flex-col gap-1">
-                            <span className="line-clamp-2 break-words">{item.preview}</span>
-                            <span className="line-clamp-2 text-sm text-fg-muted wrap-anywhere lg:line-clamp-1 lg:text-xs">
-                              {[
-                                already && t('exam.picker.already'),
-                                t(`questionType.${item.type}`),
-                                // Đã lọc một Chủ đề thì không nhắc lại tên ở từng dòng.
-                                !topicId && item.topicName,
-                                ...item.tags,
-                                t('questionBank.points', { points: item.defaultPoints }),
-                              ]
-                                .filter(Boolean)
-                                .join(' · ')}
-                            </span>
-                          </span>
-                        </label>
-                        <Button
-                          className="min-w-12 shrink-0 self-center lg:text-sm"
-                          aria-label={t('exam.picker.detail.open', { preview: item.preview })}
-                          title={t('exam.picker.detail.open', { preview: item.preview })}
-                          onClick={() => setDetailId(item.id)}
-                        >
-                          <Eye aria-hidden className="size-5" />
-                          <span className="hidden sm:inline">{t('exam.picker.detail.view')}</span>
-                        </Button>
-                      </li>
+                      <PickerRow
+                        key={item.id}
+                        item={item}
+                        already={existing.has(item.id)}
+                        checked={checked}
+                        disabled={!checked && chosen.size >= room}
+                        // Đã lọc một Chủ đề thì không nhắc lại tên ở từng dòng.
+                        showTopic={!topicId}
+                        onPick={(shift) => pick(index, shift)}
+                        onView={() => setDetailId(item.id)}
+                      />
                     );
                   })}
                 </ul>
               )}
             </div>
           </div>
+
+          {reviewed && (
+            <ChosenReview
+              items={reviewed}
+              chosen={chosen}
+              room={room}
+              onToggle={(item) => setChosen((prev) => toggleQuestion(prev, item, room))}
+              onView={setDetailId}
+              onBack={closeReview}
+            />
+          )}
         </div>
 
         {filtering && (
@@ -495,13 +504,34 @@ export function QuestionPicker({
           )}
           <div className="flex items-center justify-between gap-3">
             <div className="flex min-w-0 flex-col">
-              <div className="flex flex-wrap items-center gap-x-3 text-sm">
+              <div className="flex flex-wrap items-center gap-x-1 text-sm sm:gap-x-3">
                 <span className="font-medium" aria-live="polite">
-                  {t('exam.picker.chosen', { count: chosen.size })}
+                  {chosen.size > 0 ? (
+                    // Nút trông như chữ: đệm hẹp hơn <Button> để chân hộp trên điện thoại vẫn đủ chỗ trên một hàng.
+                    <button
+                      type="button"
+                      ref={reviewTrigger}
+                      className="inline-flex min-h-12 cursor-pointer items-center rounded-lg font-semibold text-primary underline underline-offset-4 hover:bg-primary-soft sm:px-1 pointer-fine:min-h-9"
+                      title={t('exam.picker.review.open')}
+                      aria-expanded={review !== null}
+                      onClick={review ? closeReview : openReview}
+                    >
+                      {t('exam.picker.chosen', { count: chosen.size })}
+                    </button>
+                  ) : (
+                    t('exam.picker.chosen', { count: chosen.size })
+                  )}
                 </span>
                 {chosen.size > 0 && (
-                  <Button variant="ghost" onClick={clear}>
-                    {t('exam.picker.clear')}
+                  <Button
+                    variant="ghost"
+                    className="max-sm:px-1 max-sm:text-sm"
+                    aria-label={t('exam.picker.clear')}
+                    onClick={clear}
+                  >
+                    {/* Màn hẹp: chữ ngắn để chung một hàng với số câu, chân hộp không lấn danh sách. */}
+                    <span className="sm:hidden">{t('exam.picker.clearShort')}</span>
+                    <span className="hidden sm:inline">{t('exam.picker.clear')}</span>
                   </Button>
                 )}
               </div>
@@ -515,6 +545,7 @@ export function QuestionPicker({
               {wide && <Button onClick={close}>{t('common.cancel')}</Button>}
               <Button
                 variant="primary"
+                className="max-sm:px-3"
                 disabled={chosen.size === 0}
                 aria-label={
                   chosen.size === 0
@@ -533,7 +564,7 @@ export function QuestionPicker({
       </Dialog>
       <QuestionDetailDialog
         question={open ? detailItem : null}
-        ids={items.map((item) => item.id)}
+        ids={viewed.map((item) => item.id)}
         chosen={detailItem ? chosen.has(detailItem.id) : false}
         already={detailItem ? existing.has(detailItem.id) : false}
         canChoose={chosen.size < room}
