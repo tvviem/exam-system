@@ -8,8 +8,9 @@ allowBuilds:
   msgpackr-extract: false
 
 overrides:
-  # Vá lỗi bảo mật GHSA-v775-f652-7rv6 của engine.io (đi kèm socket.io). Bỏ dòng này khi socket.io tự kéo bản đã vá.
-  "engine.io@<6.6.12": 6.6.12
+  # Vá lỗi bảo mật GHSA-v775-f652-7rv6 và GHSA-c8pq-854x-25q2 (công bố 4/12/2026) của engine.io (đi kèm socket.io).
+  # Bỏ dòng này khi socket.io tự kéo bản đã vá.
+  "engine.io@<6.6.13": 6.6.13
   # Vá GHSA-w5hq-g745-h8pq của uuid do exceljs kéo theo (exceljs 4.4.0 chưa nâng). Giữ trong 11.x vì còn dạng CommonJS mà
   # exceljs cần. Bỏ dòng này khi exceljs tự dùng bản đã vá.
   "exceljs>uuid": 11.1.1
