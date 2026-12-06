@@ -59,6 +59,7 @@ import {
 import { defaultPickerSection } from '../picker-nav';
 import { Badge, Button, Card, Dialog, ErrorMessage, PrimaryButton, TextField } from '.';
 import { Breadcrumb } from './breadcrumb';
+import { dialogHandlesBack } from './dialog-back';
 import { ExamItemFilter } from './exam-item-filter';
 import { ExamOverviewCard } from './exam-overview';
 import { ExamPreview } from './exam-preview';
@@ -476,7 +477,11 @@ export function ExamEditor({ exam }: { exam: ExamDetail }) {
   };
 
   useBlocker({
-    shouldBlockFn: () => dirty && !skipBlock.current && !window.confirm(t('exam.leaveConfirm')),
+    shouldBlockFn: ({ action }) =>
+      !dialogHandlesBack(action) &&
+      dirty &&
+      !skipBlock.current &&
+      !window.confirm(t('exam.leaveConfirm')),
     enableBeforeUnload: () => dirty && !skipBlock.current,
   });
 

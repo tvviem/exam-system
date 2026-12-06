@@ -1,6 +1,7 @@
 import { CircleAlert, Loader2, Search, X } from 'lucide-react';
 import { type ComponentProps, type ReactNode, useEffect, useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { registerDialogBack } from './dialog-back';
 
 // Component dùng chung (docs/ui-design.md mục 6): phần tử HTML gốc, chỉ dùng token màu.
 
@@ -306,6 +307,8 @@ export function Dialog({
   const { t } = useTranslation();
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  const dismiss = useRef(onEscape ?? onClose);
+  dismiss.current = onEscape ?? onClose;
 
   useEffect(() => {
     const dialog = ref.current;
@@ -313,6 +316,12 @@ export function Dialog({
     if (open && !dialog.open) dialog.showModal();
     if (!open && dialog.open) dialog.close();
   }, [open]);
+
+  // Nút Back của máy cũng là Esc (Safari iOS không tự đổi Back thành lệnh đóng hộp), xem dialog-back.ts.
+  useEffect(() => {
+    if (!open || !dismissible) return;
+    return registerDialogBack(() => dismiss.current());
+  }, [open, dismissible]);
 
   const screen = size === 'screen';
   const header = (
