@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsr generate && tsc --noEmit",
-    "test": "vitest run --passWithNoTests --dir src",
+    "test": "vitest run --fsModuleCachePath=node_modules/.vitest-cache --passWithNoTests --dir src",
     "test:e2e": "playwright test"
   },
   "dependencies": {
