@@ -1,6 +1,6 @@
 # Chọn ngẫu nhiên N câu khi thêm vào Bộ đề
 
-**Trạng thái: `accepted`** (05/12/2026, chủ dự án đồng ý Q575–Q582, mục 9). Tiến độ: **B1** và **B2** đã phát hành ở `v0.12.0` (6/12/2026; phần B2 đã làm và checklist thử tay ở mục 10). Đây là phần đầu của lát G3 trong [loc-nhieu-tag-thiet-ke.md](loc-nhieu-tag-thiet-ke.md) (mục 5). **Ma trận đề** (điền bảng, hệ thống chọn cả đề) và trang Quản lý Chủ đề (T2, T3) **chưa làm**.
+**Trạng thái: `accepted`** (05/12/2026, chủ dự án đồng ý Q575–Q583, mục 9). Tiến độ: **B1** và **B2** đã phát hành ở `v0.12.0` (6/12/2026; phần B2 đã làm và checklist thử tay ở mục 10); lỗi nút Back trên Safari iOS (Q583) sửa ở `v0.12.1` (7/12/2026). Đây là phần đầu của lát G3 trong [loc-nhieu-tag-thiet-ke.md](loc-nhieu-tag-thiet-ke.md) (mục 5). **Ma trận đề** (điền bảng, hệ thống chọn cả đề) và trang Quản lý Chủ đề (T2, T3) **chưa làm**.
 
 ## 1. Yêu cầu và phạm vi
 
@@ -159,7 +159,7 @@ Cùng PR: cập nhật hướng dẫn Người ra đề (mục soạn Bộ đề
 | Q580 | Không lưu việc câu được chọn ngẫu nhiên, không đổi cơ sở dữ liệu? | Có |
 | Q581 | Đồng ý ba điểm kiểm thử ở mục 8? | Có |
 | Q582 | B1 và B2 phát hành chung `0.12.0`? | Có |
-| Q583 | Nút Back trên iPhone (Safari iOS) làm rời trang soạn Bộ đề và mất các câu đang chọn dở: sửa **chung cho mọi `Dialog`** (Back = Esc của hộp đang mở) hay chỉ hộp chọn câu? (06/12/2026, sau khi chủ dự án thử trên iPhone) | Chung cho mọi `Dialog` |
+| Q583 | Nút Back trên iPhone (Safari iOS) làm rời trang soạn Bộ đề và mất các câu đang chọn dở: sửa **chung cho mọi `Dialog`** (Back = Esc của hộp đang mở) hay chỉ hộp chọn câu? (06/12/2026, sau khi chủ dự án thử trên iPhone) | Chung cho mọi `Dialog`; phát hành `0.12.1` |
 
 ## 10. B2 đã làm (06/12/2026)
 
@@ -173,14 +173,14 @@ Cùng PR: cập nhật hướng dẫn Người ra đề (mục soạn Bộ đề
   5. Điện thoại: nút bỏ chọn ở chân hộp rút chữ thành **Bỏ chọn** (nhãn trợ năng vẫn là "Bỏ chọn tất cả"). Nhờ vậy chân hộp không cao hơn trước (390 và 360 px).
 - **Đo được** (máy phát triển, 10 câu đã chọn): mở màn câu đã chọn 80–135 ms; chọn ngẫu nhiên 150–240 ms.
 
-### Checklist thử tay (bản `0.12.0`)
+### Checklist thử tay (bản `0.12.0`, nút Back sửa ở `0.12.1`)
 
 Làm trên một Bộ đề nháp.
 
 - [ ] Máy tính: lọc hai tag, **Chọn ngẫu nhiên** 4 câu; **Chọn lại**; **Bỏ**.
 - [ ] Máy tính: lọc lần lượt vài bộ lọc cho đủ bảng phân bổ, bấm **Đã chọn n câu**, đối chiếu số câu theo tag.
 - [ ] Màn câu đã chọn: bỏ tick một câu rồi tick lại; **Xem** chi tiết; **Esc** về đúng bộ lọc và trang.
-- [ ] Điện thoại thật: **nút Back của máy** ở màn câu đã chọn trở về danh sách, không đóng hộp. Bản `0.12.0` lỗi trên Safari iOS (rời trang, mất câu đã tick; Q583); đã sửa ở bản sau, thử lại trên iPhone.
+- [ ] Điện thoại thật: **nút Back của máy** ở màn câu đã chọn trở về danh sách, không đóng hộp. Bản `0.12.0` lỗi trên Safari iOS (rời trang, mất câu đã tick; Q583); đã sửa và đang chạy ở `0.12.1` (7/12/2026), **thử lại trên iPhone chưa**.
 - [ ] Điện thoại thật: ô **Số câu** hiện bàn phím số; chân hộp không che danh sách.
 - [ ] **Thêm n câu** đưa đúng các câu vào đúng Phần.
 
