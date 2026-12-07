@@ -20,6 +20,7 @@ import {
 import { type Draft, draftFromQuestion, emptyDraft, problemsOf, toInput } from '../question-draft';
 import { Button, Card, Dialog, ErrorMessage, PrimaryButton, SelectField, TextField } from '.';
 import { Breadcrumb } from './breadcrumb';
+import { dialogHandlesBack } from './dialog-back';
 import { PageHeader } from './page-header';
 import {
   ChoiceFields,
@@ -122,8 +123,11 @@ export function QuestionEditor({
   }, [draft, dirty, storageKey, stored]);
 
   useBlocker({
-    shouldBlockFn: () =>
-      dirty && !skipBlock.current && !window.confirm(t('questionBank.leaveConfirm')),
+    shouldBlockFn: ({ action }) =>
+      !dialogHandlesBack(action) &&
+      dirty &&
+      !skipBlock.current &&
+      !window.confirm(t('questionBank.leaveConfirm')),
     enableBeforeUnload: () => dirty && !skipBlock.current,
   });
 

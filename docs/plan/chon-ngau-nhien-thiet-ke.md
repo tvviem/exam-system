@@ -159,6 +159,7 @@ Cùng PR: cập nhật hướng dẫn Người ra đề (mục soạn Bộ đề
 | Q580 | Không lưu việc câu được chọn ngẫu nhiên, không đổi cơ sở dữ liệu? | Có |
 | Q581 | Đồng ý ba điểm kiểm thử ở mục 8? | Có |
 | Q582 | B1 và B2 phát hành chung `0.12.0`? | Có |
+| Q583 | Nút Back trên iPhone (Safari iOS) làm rời trang soạn Bộ đề và mất các câu đang chọn dở: sửa **chung cho mọi `Dialog`** (Back = Esc của hộp đang mở) hay chỉ hộp chọn câu? (06/12/2026, sau khi chủ dự án thử trên iPhone) | Chung cho mọi `Dialog` |
 
 ## 10. B2 đã làm (06/12/2026)
 
@@ -179,7 +180,7 @@ Làm trên một Bộ đề nháp.
 - [ ] Máy tính: lọc hai tag, **Chọn ngẫu nhiên** 4 câu; **Chọn lại**; **Bỏ**.
 - [ ] Máy tính: lọc lần lượt vài bộ lọc cho đủ bảng phân bổ, bấm **Đã chọn n câu**, đối chiếu số câu theo tag.
 - [ ] Màn câu đã chọn: bỏ tick một câu rồi tick lại; **Xem** chi tiết; **Esc** về đúng bộ lọc và trang.
-- [ ] Điện thoại thật: **nút Back của máy** ở màn câu đã chọn trở về danh sách, không đóng hộp (bài kiểm tự động chỉ thử phím Esc).
+- [ ] Điện thoại thật: **nút Back của máy** ở màn câu đã chọn trở về danh sách, không đóng hộp. Bản `0.12.0` lỗi trên Safari iOS (rời trang, mất câu đã tick; Q583); đã sửa ở bản sau, thử lại trên iPhone.
 - [ ] Điện thoại thật: ô **Số câu** hiện bàn phím số; chân hộp không che danh sách.
 - [ ] **Thêm n câu** đưa đúng các câu vào đúng Phần.
 

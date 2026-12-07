@@ -268,6 +268,7 @@ Theo [plan/hop-chon-cau-thiet-ke.md](plan/hop-chon-cau-thiet-ke.md); mẫu đầ
 
 - `Dialog` cỡ `screen`: toàn màn hình dưới 1024 px, gần hết màn hình từ 1024 px; đầu và chân đứng yên, **chỉ danh sách và cột lọc cuộn** (không cuộn cả hộp, không lồng hai vùng cuộn).
 - Màn hẹp: bộ lọc là một màn riêng trong cùng hộp; Esc hay nút Back quay về danh sách trước khi đóng hộp (`onEscape`).
+- **Nút Back của máy là Esc của hộp đang mở, ở mọi `Dialog` đóng được** (Q583). Safari iOS không đổi cử chỉ vuốt về thành sự kiện `cancel` như Chrome Android, nên Back lùi một bước lịch sử và rời trang. Mỗi hộp mở đăng ký hàm "Esc" của nó ở `lib/ui/dialog-back.ts` (ngăn xếp, hộp mở sau nằm trên); `useDialogBackBlocker` ở gốc chặn bước lùi và chạy hàm của hộp trên cùng. Chỗ khác chặn lịch sử (hỏi "rời trang?" khi có thay đổi chưa lưu) gọi `dialogHandlesBack(action)` để nhường: đóng hộp trước, hết hộp mới hỏi. Giới hạn: chỉ chặn được bước lùi **trong ứng dụng**; mở thẳng địa chỉ trang rồi Back ra khỏi trang web thì không chặn được.
 - Bộ lọc đang bật hiện thành nhãn gỡ được, nên tên dài vẫn đọc đủ dù ô chọn chỉ có một dòng.
 - `TopicCombobox`: ô chọn Chủ đề gõ để tìm (mẫu `combobox` + `listbox`), dùng ở **mọi chỗ chọn một Chủ đề**. Danh sách đang mở thì Esc chỉ đóng danh sách. Trong hộp thoại nhỏ dùng `inline`: danh sách nằm trong dòng chảy (không bị khung hộp cắt) và không đóng khi rời ô, để nút bên dưới không nhảy chỗ lúc đang bấm.
 - Tên Chủ đề dài: ô chọn cho chiếm trọn hàng (màn soạn câu hỏi) thay vì một cột hẹp.
