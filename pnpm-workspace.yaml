@@ -14,6 +14,9 @@ overrides:
   # Vá GHSA-w5hq-g745-h8pq của uuid do exceljs kéo theo (exceljs 4.4.0 chưa nâng). Giữ trong 11.x vì còn dạng CommonJS mà
   # exceljs cần. Bỏ dòng này khi exceljs tự dùng bản đã vá.
   "exceljs>uuid": 11.1.1
+  # Vá GHSA-2756-j7rr-9464 (Zip Slip, mức high, công bố 12/12/2026) của unzipper do exceljs kéo theo (exceljs 4.4.0 vẫn
+  # dùng 0.10.x). Bỏ dòng này khi exceljs tự dùng bản đã vá.
+  "exceljs>unzipper": 0.12.5
   # Vá lỗi bảo mật GHSA-37g9-w4hg-h9qr của ws (đi kèm engine.io và socket.io; công bố 2/12/2026). Bỏ dòng này khi chúng tự kéo bản đã vá.
   "ws@<8.23.0": 8.23.0
   # Các dòng dưới chỉ đụng công cụ build và test (không nằm trong ảnh chạy), vá cảnh báo Dependabot ngày 6/12/2026.
