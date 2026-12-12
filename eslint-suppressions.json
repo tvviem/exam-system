@@ -1,0 +1,143 @@
+{
+  "apps/web/src/lib/take/use-heartbeat.ts": {
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "apps/web/src/lib/take/use-reopen-watch.ts": {
+    "react-hooks/purity": {
+      "count": 1
+    }
+  },
+  "apps/web/src/lib/take/use-saver.ts": {
+    "react-hooks/immutability": {
+      "count": 1
+    },
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "apps/web/src/lib/take/use-waiting-room.ts": {
+    "react-hooks/purity": {
+      "count": 2
+    },
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "apps/web/src/lib/ui/exam-editor.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
+  "apps/web/src/lib/ui/grading/appeal-box.tsx": {
+    "react-hooks/purity": {
+      "count": 2
+    }
+  },
+  "apps/web/src/lib/ui/grading/appeal-screen.tsx": {
+    "react-hooks/refs": {
+      "count": 2
+    }
+  },
+  "apps/web/src/lib/ui/grading/grading-screen.tsx": {
+    "react-hooks/refs": {
+      "count": 4
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "apps/web/src/lib/ui/grading/result-review.tsx": {
+    "react-hooks/refs": {
+      "count": 2
+    }
+  },
+  "apps/web/src/lib/ui/index.tsx": {
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "apps/web/src/lib/ui/math-dialog.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "apps/web/src/lib/ui/math-view.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "apps/web/src/lib/ui/monitor/parts.tsx": {
+    "react-hooks/purity": {
+      "count": 2
+    }
+  },
+  "apps/web/src/lib/ui/monitor/screen.tsx": {
+    "react-hooks/purity": {
+      "count": 1
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "apps/web/src/lib/ui/print/use-print-ready.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "apps/web/src/lib/ui/question-editor.tsx": {
+    "react-hooks/refs": {
+      "count": 2
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "apps/web/src/lib/ui/rich-text-editor.tsx": {
+    "react-hooks/preserve-manual-memoization": {
+      "count": 1
+    },
+    "react-hooks/refs": {
+      "count": 2
+    }
+  },
+  "apps/web/src/lib/ui/session-roster.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
+  "apps/web/src/lib/ui/take-attempt.tsx": {
+    "react-hooks/refs": {
+      "count": 2
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 3
+    }
+  },
+  "apps/web/src/routes/_authed/account/index.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "apps/web/src/routes/_authed/admin/backup.tsx": {
+    "react-hooks/purity": {
+      "count": 1
+    }
+  },
+  "apps/web/src/routes/_authed/examiner/questions/index.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "apps/web/src/routes/_authed/examiner/sessions/new.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "apps/web/src/routes/_authed/take/sessions/$sessionId.tsx": {
+    "react-hooks/refs": {
+      "count": 4
+    }
+  }
+}
