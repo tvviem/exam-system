@@ -17,6 +17,7 @@ import {
 } from '../../monitor-view';
 import { realtime } from '../../realtime';
 import { matchesVariant, monitorVariantOptions } from '../../session-variants';
+import { useMediaQuery } from '../../use-media-query';
 import { Button, Dialog, ErrorMessage, SearchField, SelectField } from '..';
 import { ListSkeleton } from '../admin';
 import { Chip } from '../chips';
@@ -24,7 +25,7 @@ import { RowMenu } from '../row-menu';
 import { StickyActionBar } from '../sticky-action-bar';
 import { type DialogState, MonitorDialogs } from './dialogs-host';
 import { PersonPanel } from './panel';
-import { clockText, SnapshotClock, SummaryBar, useMedia, useUndoLeft } from './parts';
+import { clockText, SnapshotClock, SummaryBar, useUndoLeft } from './parts';
 import { useMonitorActions } from './use-actions';
 import { CardsView, GridView, TableView, type ViewProps } from './views';
 
@@ -109,7 +110,7 @@ function MonitorBody({
   const [openId, setOpenId] = useState<string | null>(null);
   const [dialog, setDialog] = useState<DialogState | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const wide = useMedia('(min-width: 640px)');
+  const wide = useMediaQuery('(min-width: 640px)');
 
   const counts = useMemo(() => countsOf(people), [people]);
   const attention = useMemo(

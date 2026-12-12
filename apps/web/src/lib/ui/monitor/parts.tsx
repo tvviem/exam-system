@@ -12,14 +12,7 @@ import {
   Turtle,
   WifiOff,
 } from 'lucide-react';
-import {
-  createContext,
-  type ReactNode,
-  useContext,
-  useEffect,
-  useState,
-  useSyncExternalStore,
-} from 'react';
+import { createContext, type ReactNode, useContext, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { undoSecondsLeft } from '../../force-confirm';
 import type { MonitorPerson } from '../../monitor';
@@ -254,16 +247,4 @@ export function ReasonBadges({ person, total }: { person: MonitorPerson; total: 
       ))}
     </>
   );
-}
-
-/** Màn rộng từ 1024 px thì hành động nằm trong ngăn kéo bên phải; hẹp hơn thì là bottom sheet (Dialog). */
-export function useMedia(query: string) {
-  const [matches, setMatches] = useState(() => window.matchMedia(query).matches);
-  useEffect(() => {
-    const media = window.matchMedia(query);
-    const on = () => setMatches(media.matches);
-    media.addEventListener('change', on);
-    return () => media.removeEventListener('change', on);
-  }, [query]);
-  return matches;
 }
