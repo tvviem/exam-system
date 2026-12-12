@@ -1,6 +1,6 @@
 import { type SessionPhase, WAITING_PING_MS } from '@exam/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { ApiError } from '../api';
 import { takeSessionsQuery, waitingPing } from '../take';
 import { remainingMs, type ServerClock, serverNowOf } from './countdown';
@@ -12,22 +12,25 @@ import { remainingMs, type ServerClock, serverNowOf } from './countdown';
 export function useWaitingRoom(sessionId: string, opensAt: string, active: boolean) {
   const queryClient = useQueryClient();
   const [opensAtMs, setOpensAtMs] = useState(() => Date.parse(opensAt));
-  const clock = useRef<ServerClock>({ serverNowMs: Date.now(), receivedAt: performance.now() });
   const [remaining, setRemaining] = useState(() => remainingMs(opensAtMs, Date.now()));
-  const opensAtRef = useRef(opensAtMs);
-  opensAtRef.current = opensAtMs;
+  // Nhịp đếm ngược luôn dùng giờ mở mới nhất (server có thể dời) mà không dựng lại các bộ hẹn giờ.
+  const leftAt = useEffectEvent((clock: ServerClock) =>
+    remainingMs(opensAtMs, serverNowOf(clock, performance.now())),
+  );
 
   useEffect(() => {
     if (!active) return;
     let stopped = false;
     let lastPhase: SessionPhase = 'upcoming';
+    // Chưa nghe server thì tạm theo đồng hồ máy; mỗi lần hỏi cập nhật lại.
+    let clock: ServerClock = { serverNowMs: Date.now(), receivedAt: performance.now() };
     const refresh = () =>
       void queryClient.invalidateQueries({ queryKey: takeSessionsQuery.queryKey });
     const ping = async () => {
       try {
         const reply = await waitingPing(sessionId);
         if (stopped) return;
-        clock.current = { serverNowMs: Date.parse(reply.serverNow), receivedAt: performance.now() };
+        clock = { serverNowMs: Date.parse(reply.serverNow), receivedAt: performance.now() };
         setOpensAtMs(Date.parse(reply.opensAt));
         // Chỉ tải lại danh sách ngay lúc Phiên thi chuyển từ sắp mở sang mở (hoặc đổi trạng thái khác).
         if (reply.phase !== lastPhase) {
@@ -43,7 +46,7 @@ export function useWaitingRoom(sessionId: string, opensAt: string, active: boole
     const pingTimer = setInterval(() => void ping(), WAITING_PING_MS);
     let reached = false;
     const tick = setInterval(() => {
-      const left = remainingMs(opensAtRef.current, serverNowOf(clock.current, performance.now()));
+      const left = leftAt(clock);
       setRemaining(left);
       if (left === 0 && !reached) {
         reached = true;

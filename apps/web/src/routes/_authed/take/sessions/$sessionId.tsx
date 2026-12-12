@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
-import { useEffect, useRef } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorMessage } from '../../../../lib/errors';
 import { formatDateTime } from '../../../../lib/format';
@@ -46,10 +46,8 @@ function ConfirmPage() {
       (waiting === true || session.phase === 'open'),
   );
   // Đã từng ở Phòng chờ rồi Phiên thi mở: báo một dòng, nút "Bắt đầu làm bài" tự bật (không tự bắt đầu).
-  const wasWaiting = useRef(false);
-  useEffect(() => {
-    if (waiting) wasWaiting.current = true;
-  }, [waiting]);
+  const [wasWaiting, setWasWaiting] = useState(false);
+  if (waiting && !wasWaiting) setWasWaiting(true);
 
   if (sessions.isPending) return <ListSkeleton rows={2} />;
   if (!session) {
@@ -115,7 +113,7 @@ function ConfirmPage() {
         </ul>
       </Card>
       {waiting && <WaitingPanel opensAt={session.opensAt} remaining={remaining} />}
-      {!waiting && wasWaiting.current && session.phase === 'open' && !resuming && (
+      {!waiting && wasWaiting && session.phase === 'open' && !resuming && (
         <p role="status" className="rounded-lg bg-success/10 p-3 text-sm font-medium text-success">
           {t('take.waitingRoom.opened')}
         </p>

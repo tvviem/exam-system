@@ -9,7 +9,7 @@
     "build": "pnpm -r build",
     "dev": "pnpm --filter \"./packages/**\" build && pnpm --parallel --filter \"./apps/**\" dev",
     "lint": "biome check --error-on-warnings . && pnpm lint:react",
-    "lint:react": "eslint --cache --cache-location node_modules/.cache/eslint/ --max-warnings 0 .",
+    "lint:react": "eslint --cache --cache-location node_modules/.cache/eslint/ --max-warnings 0 apps/web/src",
     "prepare": "git config core.hooksPath .githooks || true",
     "format": "biome check --write .",
     "typecheck": "pnpm -r typecheck",
