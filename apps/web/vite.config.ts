@@ -5,6 +5,8 @@ import tailwindcss from '@tailwindcss/vite';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
+// PROTOTYPE G0 Ván chơi (nhánh prototype/van-choi): máy chủ giả, chỉ áp khi `vite dev`.
+import { vanChoiPrototype } from './src/prototype/van-choi/server';
 
 /** Điền mã bản dựng vào `sw.js` (băm danh sách file trong /assets): mỗi bản dựng một kho vỏ ứng dụng riêng. */
 function serviceWorkerBuildId(): Plugin {
@@ -49,6 +51,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     serviceWorkerBuildId(),
+    vanChoiPrototype(),
   ],
   server: {
     port: 5173,
