@@ -1,48 +1,78 @@
 /** PROTOTYPE G0: thành phần giao diện dùng chung của Ván chơi. */
 import type { RichText } from '@exam/shared';
-import { useEffect, useRef } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { RichTextView } from '../../lib/ui/rich-text-view';
 import { type Avatar, OPTION_LABELS, type RoundQuestion } from './model';
-import { OPTION_COLORS, type StageInput, StageRenderer } from './stage-canvas';
+import {
+  OPTION_COLORS,
+  type RevealCue,
+  revealDelayMs,
+  type StageInput,
+  StageRenderer,
+} from './stage-canvas';
 import './van-choi.css';
+
+/**
+ * true khi đã tới mốc lộ đáp án của kịch bản Hé lộ (chờ sương mù tan và màn hồi hộp). Mở trang giữa lúc đã Hé lộ thì
+ * coi như đã qua mốc. Giá trị suy ra ngay khi render (`doneRound === roundIndex`), nên sang vòng mới tự về false mà
+ * không cần Effect đặt lại state; Effect chỉ còn việc hẹn giờ.
+ */
+export function useRevealShown(revealed: boolean, roundIndex: number, fog: boolean) {
+  const [doneRound, setDoneRound] = useState<number | null>(revealed ? roundIndex : null);
+  const shown = revealed && doneRound === roundIndex;
+  useEffect(() => {
+    if (!revealed || shown) return;
+    const t = setTimeout(() => setDoneRound(roundIndex), revealDelayMs(fog));
+    return () => clearTimeout(t);
+  }, [revealed, shown, roundIndex, fog]);
+  return shown;
+}
 
 export function StageCanvas({
   input,
   onPick,
   onFps,
+  onCue,
   className = '',
 }: {
   input: StageInput | null;
   onPick?: (id: string | null) => void;
   onFps?: (fps: number) => void;
+  /** Mốc Hé lộ (Màn chiếu dùng để phát âm thanh). */
+  onCue?: (cue: RevealCue) => void;
   className?: string;
 }) {
-  const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const renderer = useRef<StageRenderer | null>(null);
-  const fpsRef = useRef(onFps);
-  fpsRef.current = onFps;
+  // Bộ vẽ gọi lại từ vòng requestAnimationFrame: Effect Event luôn thấy hàm mới nhất mà không dựng lại bộ vẽ.
+  const reportFps = useEffectEvent((fps: number) => onFps?.(fps));
+  const reportCue = useEffectEvent((cue: RevealCue) => onCue?.(cue));
 
+  // Dựng bộ vẽ Canvas (hệ thống ngoài React) một lần: đúng chỗ dùng Effect.
   useEffect(() => {
-    if (!canvas.current || !box.current) return;
-    const r = new StageRenderer(canvas.current, (fps) => fpsRef.current?.(fps));
+    const el = canvas.current;
+    const box = el?.parentElement;
+    if (!el || !box) return;
+    const r = new StageRenderer(el, (fps) => reportFps(fps));
+    r.onCue = (cue) => reportCue(cue);
     renderer.current = r;
-    const el = box.current;
-    const ro = new ResizeObserver(() => r.resize(el.clientWidth, el.clientHeight));
-    ro.observe(el);
-    r.resize(el.clientWidth, el.clientHeight);
+    const ro = new ResizeObserver(() => r.resize(box.clientWidth, box.clientHeight));
+    ro.observe(box);
+    r.resize(box.clientWidth, box.clientHeight);
     return () => {
       ro.disconnect();
       r.destroy();
+      renderer.current = null;
     };
   }, []);
 
+  // Đẩy dữ liệu mới vào bộ vẽ (hệ thống ngoài React): đúng chỗ dùng Effect.
   useEffect(() => {
     if (input) renderer.current?.setInput(input);
   }, [input]);
 
   return (
-    <div ref={box} className={`relative overflow-hidden ${className}`}>
+    <div className={`relative overflow-hidden ${className}`}>
       <canvas
         ref={canvas}
         className="block touch-manipulation"
@@ -184,17 +214,29 @@ export function QuestionCard({
 }
 
 /** Danh sách Phương án có chữ cái và màu (Màn chiếu, Bảng điều khiển). */
+/**
+ * Chú giải Phương án. Sau Hé lộ truyền `bars` (số người chọn từng Phương án): mỗi dòng có thanh ngang nằm ngay trong
+ * dòng, nên không có khung biểu đồ nổi nào che Cảnh hay che Phương án khác.
+ */
 export function OptionLegend({
   options,
   keyIndex,
   counts,
+  bars,
   columns = 2,
 }: {
   options: RichText[];
   keyIndex: number | null;
   counts?: number[];
+  bars?: number[];
   columns?: number;
 }) {
+  const total = bars
+    ? Math.max(
+        1,
+        bars.reduce((a, b) => a + b, 0),
+      )
+    : 1;
   return (
     <ul
       className="grid gap-2"
@@ -206,17 +248,40 @@ export function OptionLegend({
         return (
           <li
             key={OPTION_LABELS[i]}
-            className={`flex items-center gap-2 rounded-xl border-2 bg-surface px-3 py-2 transition-opacity ${isKey ? 'vc-pop border-success' : 'border-transparent'} ${dim ? 'opacity-45' : ''}`}
+            className={`relative flex items-center gap-2 overflow-hidden rounded-xl border-2 bg-surface px-3 py-2 transition-opacity ${isKey ? 'vc-pop border-success' : 'border-transparent'} ${dim && !bars ? 'opacity-45' : ''}`}
           >
+            {bars && (
+              <span
+                aria-hidden="true"
+                className="vc-bar absolute inset-y-0 left-0 w-full origin-left"
+                style={{
+                  transform: `scaleX(${(bars[i] ?? 0) / total})`,
+                  background: isKey ? 'var(--color-success-soft)' : 'var(--color-border)',
+                  animationDelay: `${i * 90}ms`,
+                }}
+              />
+            )}
             <span
               className="grid size-8 shrink-0 place-items-center rounded-full font-bold text-white"
               style={{ background: OPTION_COLORS[i] }}
             >
               {OPTION_LABELS[i]}
             </span>
-            <RichTextView doc={o} className="min-w-0 flex-1 font-serif" />
-            {isKey && <span className="font-semibold text-success">✓ Đúng</span>}
-            {counts && <span className="tabular-nums text-fg-muted">{counts[i] ?? 0}</span>}
+            <RichTextView
+              doc={o}
+              className={`relative min-w-0 flex-1 font-serif ${dim && bars ? 'text-fg-muted' : ''}`}
+            />
+            {isKey && <span className="relative font-semibold text-success">✓ Đúng</span>}
+            {bars ? (
+              <span className="relative text-right tabular-nums leading-tight">
+                <strong>{bars[i] ?? 0}</strong>
+                <span className="block text-xs text-fg-muted">
+                  {percent((bars[i] ?? 0) / total)}
+                </span>
+              </span>
+            ) : (
+              counts && <span className="tabular-nums text-fg-muted">{counts[i] ?? 0}</span>
+            )}
           </li>
         );
       })}

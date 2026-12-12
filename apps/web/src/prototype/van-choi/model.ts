@@ -24,35 +24,40 @@ export const SCENES: SceneInfo[] = [
     name: 'Bến đảo',
     group: 'Mặc định (mọi chủ đề)',
     subjects: 'Dùng cho mọi học phần, kể cả nhóm ngoài danh mục',
-    reveal: 'Đảo đúng bay lên, pháo giấy; đảo sai chìm từ từ, nhân vật nổi trên phao',
+    reveal:
+      'Đảo sai nứt đôi, rơi xuống hồ cá sấu (nổi trên phao, không ai bị cắn); đảo đúng bay lên dưới đèn rọi, pháo giấy',
   },
   {
     id: 'tram-vu-tru',
     name: 'Trạm vũ trụ',
     group: 'Khoa học tự nhiên',
     subjects: 'Toán, Vật lý, Hóa học, Sinh học, Khoa học môi trường',
-    reveal: 'Tên lửa đúng phóng lên quỹ đạo; tên lửa sai xì khói, nhân vật nhảy dù',
+    reveal:
+      'Bệ sai sập, nhân vật nhảy dù xuống hồ chất nhờn của người ngoài hành tinh; tên lửa đúng rời bệ bay vút lên',
   },
   {
     id: 'bang-mach',
     name: 'Bảng mạch',
     group: 'Kỹ thuật và Công nghệ thông tin',
     subjects: 'Lập trình, Cấu trúc dữ liệu, Mạng máy tính, Điện, Cơ khí',
-    reveal: 'Đèn LED đúng sáng, dòng điện chạy; mạch sai chập nhẹ, nhân vật tóc dựng đứng',
+    reveal:
+      'Chip sai chập điện, nhân vật tóc dựng, lọ lem, rơi vào Vùng lỗi đầy bọ; chip đúng sáng neon, tia dữ liệu bắn lên',
   },
   {
     id: 'hai-trinh',
     name: 'Hải trình',
     group: 'Khoa học xã hội và nhân văn',
     subjects: 'Lịch sử, Địa lý, Văn học, Triết học, Kinh tế, Luật, Giáo dục chính trị',
-    reveal: 'Thuyền đúng cập cảng có cờ; thuyền sai lạc vào sương, nhân vật bám phao',
+    reveal:
+      'Thuyền sai vỡ đôi, nhân vật ôm thùng gỗ giữa bạch tuộc; thuyền đúng cưỡi sóng, cắm cờ, mưa tiền vàng',
   },
   {
     id: 'ga-tau',
     name: 'Ga tàu chữ',
     group: 'Ngoại ngữ',
     subjects: 'Tiếng Anh, Tiếng Trung, Tiếng Pháp, Tiếng Khmer và các ngoại ngữ khác',
-    reveal: 'Toa đúng chạy về ga, còi vang; toa sai tách ra, nhân vật đi bộ theo',
+    reveal:
+      'Toa sai gãy đôi, nhân vật ngã xuống đầm bùn cùng bầy ếch; toa đúng sáng đèn, còi hơi, chữ cái bay tung',
   },
 ];
 
@@ -264,6 +269,8 @@ export interface PlayerState {
   code: string;
   sceneId: SceneId;
   seconds: number;
+  /** Sương mù đang bật (để điện thoại chờ đúng nhịp Hé lộ của Màn chiếu). */
+  fog: boolean;
   phase: Phase;
   roundIndex: number;
   totalRounds: number;

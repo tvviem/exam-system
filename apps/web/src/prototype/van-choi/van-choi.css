@@ -106,6 +106,15 @@
   animation: vc-count 500ms ease-out both;
 }
 
+@keyframes vc-bar {
+  from {
+    transform: scaleX(0);
+  }
+}
+.vc-bar {
+  animation: vc-bar 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .vc-pop,
   .vc-hop,
@@ -113,7 +122,8 @@
   .vc-shake,
   .vc-rise,
   .vc-slide-in,
-  .vc-count {
+  .vc-count,
+  .vc-bar {
     animation: none;
   }
 }

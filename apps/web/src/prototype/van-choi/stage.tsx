@@ -1,22 +1,169 @@
 /** PROTOTYPE G0: Màn chiếu cho cả lớp (không tên thật, sương mù che Lựa chọn tạm đến lúc Hé lộ). */
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { playCue, unlockAudio } from './audio';
 import { sceneOf } from './model';
 import { useRemaining, useStage } from './net';
-import type { StageInput } from './stage-canvas';
+import type { RevealCue, StageInput } from './stage-canvas';
 import {
   AvatarIcon,
   Countdown,
   OptionLegend,
   percent,
   QuestionCard,
-  RoundChart,
   StageCanvas,
+  useRevealShown,
 } from './ui';
+
+/**
+ * Toàn màn hình theo trạng thái thật của trình duyệt (kể cả khi thoát bằng Esc): nút đổi chữ và biểu tượng, phím F để
+ * bật/tắt. Khi đang toàn màn hình mà chuột đứng yên 2,5 giây thì ẩn các nút điều khiển và con trỏ (thông tin vẫn hiện).
+ */
+function subscribeFullscreen(cb: () => void) {
+  document.addEventListener('fullscreenchange', cb);
+  return () => document.removeEventListener('fullscreenchange', cb);
+}
+
+function toggleFullscreen() {
+  if (document.fullscreenElement) void document.exitFullscreen();
+  else void document.documentElement.requestFullscreen?.();
+}
+
+function useFullscreen() {
+  const supported = typeof document !== 'undefined' && document.fullscreenEnabled;
+  // Trạng thái thật của trình duyệt, đọc qua useSyncExternalStore (đúng cả khi thoát bằng Esc).
+  const active = useSyncExternalStore(
+    subscribeFullscreen,
+    () => !!document.fullscreenElement,
+    () => false,
+  );
+  // Gợi ý "Nhấn F hoặc Esc…" khi vừa vào toàn màn hình: chỉnh state ngay khi render theo giá trị trước đó.
+  const [prevActive, setPrevActive] = useState(active);
+  const [hint, setHint] = useState(false);
+  if (prevActive !== active) {
+    setPrevActive(active);
+    setHint(active);
+  }
+  const [idle, setIdle] = useState(false);
+  if (!active && idle) setIdle(false);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const typing = e.target instanceof HTMLElement && e.target.closest('input, textarea, select');
+      if (!typing && (e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey)
+        toggleFullscreen();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  useEffect(() => {
+    if (!hint) return;
+    const t = setTimeout(() => setHint(false), 2800);
+    return () => clearTimeout(t);
+  }, [hint]);
+  // Chuột đứng yên 2,5 giây khi toàn màn hình thì ẩn nút và con trỏ.
+  useEffect(() => {
+    if (!active) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const wake = () => {
+      setIdle(false);
+      clearTimeout(timer);
+      timer = setTimeout(() => setIdle(true), 2500);
+    };
+    wake();
+    window.addEventListener('pointermove', wake);
+    window.addEventListener('pointerdown', wake);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('pointermove', wake);
+      window.removeEventListener('pointerdown', wake);
+    };
+  }, [active]);
+  return { supported, active, idle, hint, toggle: toggleFullscreen };
+}
+
+const SOUND_KEY = 'van-choi-thu:sound';
+
+/** Âm thanh Hé lộ: mặc định bật, nhớ lựa chọn; trình duyệt chỉ cho phát sau cú bấm/phím đầu tiên trên trang. */
+function useSound() {
+  const [on, setOn] = useState(() => localStorage.getItem(SOUND_KEY) !== 'off');
+  useEffect(() => {
+    const unlock = () => unlockAudio();
+    window.addEventListener('pointerdown', unlock, { once: true });
+    window.addEventListener('keydown', unlock, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+    };
+  }, []);
+  const toggle = () => {
+    unlockAudio();
+    setOn((v) => {
+      localStorage.setItem(SOUND_KEY, v ? 'off' : 'on');
+      return !v;
+    });
+  };
+  const onCue = useCallback((cue: RevealCue) => on && playCue(cue), [on]);
+  return { on, toggle, onCue };
+}
+
+function ExpandIcon({ exit }: { exit: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="size-5"
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+    >
+      {exit ? (
+        <path
+          d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      ) : (
+        <path
+          d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      )}
+    </svg>
+  );
+}
+
+function SoundIcon({ on }: { on: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="size-5"
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+    >
+      <path d="M4 9h4l5-4v14l-5-4H4z" strokeLinejoin="round" />
+      {on ? (
+        <path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" strokeLinecap="round" />
+      ) : (
+        <path d="M17 9l5 6M22 9l-5 6" strokeLinecap="round" />
+      )}
+    </svg>
+  );
+}
 
 export function StageScreen() {
   const state = useStage();
   const [fps, setFps] = useState(0);
-  const remaining = useRemaining(state?.deadline, state?.serverNow);
+  const remaining = useRemaining(state?.deadline);
+  const fs = useFullscreen();
+  const sound = useSound();
+  const shown = useRevealShown(
+    state?.phase === 'revealed',
+    state?.roundIndex ?? -1,
+    state?.settings.fog ?? true,
+  );
 
   const input = useMemo<StageInput | null>(() => {
     if (!state) return null;
@@ -46,7 +193,9 @@ export function StageScreen() {
   const playing = state.phase !== 'lobby' && state.phase !== 'ended';
 
   return (
-    <div className="relative flex h-dvh flex-col overflow-hidden bg-bg text-fg">
+    <div
+      className={`relative flex h-dvh flex-col overflow-hidden bg-bg text-fg ${fs.idle ? 'cursor-none' : ''}`}
+    >
       <header className="flex flex-wrap items-center gap-3 px-4 py-2">
         <p className="mr-auto text-lg font-bold">
           {sceneOf(state.settings.sceneId).name}
@@ -62,17 +211,52 @@ export function StageScreen() {
             đã chốt
           </p>
         )}
+        {shown && last && (
+          <p className="vc-pop text-lg">
+            <strong className="tabular-nums text-success">{percent(last.correctRate)}</strong> cả
+            lớp chọn đúng
+          </p>
+        )}
         {state.phase === 'thinking' && (
           <Countdown remaining={remaining} total={state.settings.seconds} size={64} />
         )}
-        <button
-          type="button"
-          className="min-h-11 rounded-xl border border-border-strong px-3 text-sm"
-          onClick={() => document.documentElement.requestFullscreen?.()}
+        <div
+          className={`flex gap-2 transition-opacity duration-300 ${fs.idle ? 'pointer-events-none opacity-0' : 'opacity-100'}`}
         >
-          Toàn màn hình
-        </button>
+          <button
+            type="button"
+            aria-pressed={sound.on}
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-strong px-3 text-sm"
+            onClick={sound.toggle}
+          >
+            <SoundIcon on={sound.on} />
+            {sound.on ? 'Âm thanh: bật' : 'Âm thanh: tắt'}
+          </button>
+          {fs.supported && (
+            <button
+              type="button"
+              aria-pressed={fs.active}
+              title="Phím tắt: F"
+              className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm ${fs.active ? 'bg-primary text-on-primary' : 'border border-border-strong'}`}
+              onClick={fs.toggle}
+            >
+              <ExpandIcon exit={fs.active} />
+              {fs.active ? 'Thoát toàn màn hình' : 'Toàn màn hình'}
+              <kbd className="hidden rounded border border-current/30 px-1 text-xs opacity-70 md:inline">
+                F
+              </kbd>
+            </button>
+          )}
+        </div>
       </header>
+      {fs.hint && (
+        <p
+          role="status"
+          className="vc-pop pointer-events-none absolute inset-x-0 top-16 z-10 mx-auto w-fit rounded-full bg-fg/85 px-4 py-2 text-sm text-bg"
+        >
+          Nhấn F hoặc Esc để thoát toàn màn hình
+        </p>
+      )}
 
       {playing && state.question && (
         <div className="grid gap-3 px-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
@@ -84,7 +268,8 @@ export function StageScreen() {
           />
           <OptionLegend
             options={state.question.options}
-            keyIndex={state.phase === 'revealed' ? state.question.key : null}
+            keyIndex={shown ? state.question.key : null}
+            bars={shown && last ? last.counts : undefined}
             columns={state.question.options.length > 2 ? 2 : 1}
           />
         </div>
@@ -93,7 +278,12 @@ export function StageScreen() {
       {state.phase === 'ended' ? (
         <EndScreen state={state} />
       ) : (
-        <StageCanvas input={input} onFps={setFps} className="mt-2 min-h-0 flex-1" />
+        <StageCanvas
+          input={input}
+          onFps={setFps}
+          onCue={sound.onCue}
+          className="mt-2 min-h-0 flex-1"
+        />
       )}
 
       {state.phase === 'lobby' && (
@@ -111,12 +301,6 @@ export function StageScreen() {
         </div>
       )}
 
-      {state.phase === 'revealed' && last && (
-        <div className="vc-pop absolute right-4 bottom-4 w-[min(92vw,380px)] rounded-2xl bg-surface/95 p-4 shadow-lg">
-          <p className="mb-2 font-semibold">{percent(last.correctRate)} cả lớp chọn đúng</p>
-          <RoundChart counts={last.counts} keyIndex={last.key} height={150} />
-        </div>
-      )}
       <p className="absolute bottom-1 left-2 text-xs text-fg-muted">{fps} khung hình/giây</p>
     </div>
   );

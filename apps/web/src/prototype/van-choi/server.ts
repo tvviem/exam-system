@@ -387,6 +387,7 @@ class Game {
       code: this.code,
       sceneId: this.settings.sceneId,
       seconds: this.settings.seconds,
+      fog: this.settings.fog,
       phase: this.phase,
       roundIndex: this.roundIndex,
       totalRounds: QUESTION_SET.length,

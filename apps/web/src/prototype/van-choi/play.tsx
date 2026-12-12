@@ -1,10 +1,10 @@
 /** PROTOTYPE G0: màn của Người chơi (điện thoại trước, vẫn đẹp trên máy tính). Không thấy người khác chọn gì. */
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { RichTextView } from '../../lib/ui/rich-text-view';
 import { type Avatar, OPTION_LABELS, type PlayerState } from './model';
 import { type Profile, savedProfile, usePlayer, useRemaining } from './net';
 import { OPTION_COLORS } from './stage-canvas';
-import { AvatarIcon, Countdown, percent, QuestionCard } from './ui';
+import { AvatarIcon, Countdown, percent, QuestionCard, useRevealShown } from './ui';
 
 const HUES = [210, 4, 145, 280, 32, 180, 330, 55];
 
@@ -106,7 +106,12 @@ function JoinForm({ onJoin, code }: { onJoin: (p: Profile) => void; code: string
 
 function Game({ player, state }: { player: ReturnType<typeof usePlayer>; state: PlayerState }) {
   const me = state.me as NonNullable<PlayerState['me']>;
-  const remaining = useRemaining(state.deadline, state.serverNow);
+  const remaining = useRemaining(state.deadline);
+  const shown = useRevealShown(state.phase === 'revealed', state.roundIndex, state.fog);
+  // Điểm cũng chờ tới mốc lộ đáp án (điểm nhảy sớm là lộ kết quả).
+  // Chỉnh state ngay khi render (không ghi ref trong lúc render, không cần Effect).
+  const [heldScore, setHeldScore] = useState(me.score);
+  if ((state.phase !== 'revealed' || shown) && heldScore !== me.score) setHeldScore(me.score);
   // Lựa chọn hiện ngay trên máy này (không chờ máy chủ); máy chủ vẫn là nơi quyết định.
   const [local, setLocal] = useState<{ round: number; option: number } | null>(null);
   const selected = local?.round === state.roundIndex ? local.option : me.lean;
@@ -126,7 +131,8 @@ function Game({ player, state }: { player: ReturnType<typeof usePlayer>; state: 
   if (state.phase === 'ended') return <Summary state={state} />;
   if (!state.question) return null;
 
-  const revealed = state.phase === 'revealed';
+  const revealed = shown;
+  const suspense = state.phase === 'revealed' && !shown;
   const locked = me.committed || state.phase !== 'thinking';
   const q = state.question;
 
@@ -140,7 +146,7 @@ function Game({ player, state }: { player: ReturnType<typeof usePlayer>; state: 
           className="vc-hop"
         />
         <div className="mr-auto">
-          <p className="font-semibold tabular-nums">{me.score} điểm</p>
+          <p className="font-semibold tabular-nums">{heldScore} điểm</p>
           {me.streak >= 2 && <p className="text-sm text-warning">Chuỗi đúng {me.streak} câu</p>}
         </div>
         {state.phase === 'thinking' && (
@@ -149,6 +155,14 @@ function Game({ player, state }: { player: ReturnType<typeof usePlayer>; state: 
       </div>
 
       {revealed && <Feedback state={state} />}
+      {suspense && (
+        <p
+          role="status"
+          className="vc-shake mb-3 rounded-2xl bg-warning-soft p-4 text-center text-lg font-bold"
+        >
+          Đáp án là…
+        </p>
+      )}
 
       <QuestionCard question={q} index={state.roundIndex} total={state.totalRounds} />
 
@@ -289,7 +303,6 @@ function Summary({ state }: { state: PlayerState }) {
   const s = state.summary;
   const [card, setCard] = useState(0);
   const me = state.me as NonNullable<PlayerState['me']>;
-  useEffect(() => setCard(0), []);
   if (!s) return <p className="p-6">Ván đã kết thúc.</p>;
   const cards = [
     <div key="tong" className="flex flex-col items-center gap-3 text-center">

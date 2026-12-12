@@ -267,3 +267,12 @@ Bài học từ G0 đưa vào G1–G2:
 - Máy chủ giả gửi cả ảnh trạng thái cho Bảng điều khiển ở mỗi nhịp 100 ms (đo được 10–11 gói mỗi giây); bản thật gửi phần thay đổi để nhẹ đường truyền khi lớp đông.
 - WSL mạng NAT: điện thoại vào máy phát triển cần chuyển cổng trên Windows (`mo-cong-wsl.ps1`, `dong-cong-wsl.ps1`); máy chủ thật không bị việc này.
 
+Góp ý của chủ dự án sau lần chạy thử đầu (12/12/2026), đã sửa trong G0:
+- Mỗi tab là một Người chơi riêng (mã trong sessionStorage, tab nhân bản tự đổi mã). Bản thật: Người chơi là tài khoản; mở tab thứ hai thì tab cũ thôi nhận.
+- Màn chiếu bỏ khung biểu đồ nổi (từng che Phương án D); số người chọn hiện thành thanh ngay trong từng dòng Phương án.
+- Nút toàn màn hình theo trạng thái thật của trình duyệt ("Toàn màn hình" / "Thoát toàn màn hình"), phím F, tự ẩn nút và con trỏ khi chuột đứng yên.
+- Hé lộ có nhịp và tương phản rõ: hồi hộp (rung, "Đáp án là…", trống) → chỗ đứng sai gãy đôi → người chọn sai rơi lộn vòng xuống vùng nguy hiểm của Cảnh (hồ cá sấu, hồ chất nhờn, Vùng lỗi đầy bọ, biển bạch tuộc, đầm ếch), ngồi chóng mặt nhưng không ai bị loại hay bị cắn → nhóm đúng bay lên dưới đèn rọi, mặt reo, pháo giấy. Vùng nguy hiểm hiện sẵn từ đầu vòng. Âm thanh tổng hợp bằng Web Audio, bật/tắt trên Màn chiếu.
+- Chú giải trên Màn chiếu, phản hồi và điểm trên điện thoại chờ đúng mốc lộ đáp án của Canvas (khoảng 2 giây khi bật sương mù), để không lộ trước màn hồi hộp. Vì vậy "Hé lộ → điện thoại thấy kết quả" giờ đo được khoảng 2,4 giây; đó là chủ ý, không phải chậm.
+- Bảng mạch làm lại theo phong cách neon: nền xanh đêm, đường mạch có gói dữ liệu chạy, chip viền phát sáng, Vùng lỗi đỏ nhấp nháy.
+- React: đọc dữ liệu máy chủ và trạng thái toàn màn hình bằng `useSyncExternalStore`, gọi lại từ Canvas và phím tắt bằng `useEffectEvent`, chỉnh state ngay khi render thay cho Effect đặt lại state; `useEffect` chỉ còn ở chỗ đồng bộ với hệ thống ngoài React (bộ vẽ, kênh mạng, hẹn giờ, trình nghe sự kiện).
+

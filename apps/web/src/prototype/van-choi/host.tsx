@@ -1,5 +1,5 @@
 /** PROTOTYPE G0: Bảng điều khiển ván của Người ra đề (tên thật, Lựa chọn tạm trực tiếp, điều nhịp, Bản đồ phân vân). */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import {
   type HostPlayer,
   type HostState,
@@ -70,6 +70,11 @@ export function HostConsole() {
               <OptionLegend
                 options={state.question.options}
                 keyIndex={state.phase === 'revealed' ? state.question.key : null}
+                bars={
+                  state.phase === 'revealed'
+                    ? state.history[state.history.length - 1]?.counts
+                    : undefined
+                }
                 counts={state.question.options.map(
                   (_, i) => state.players.filter((p) => p.lean === i).length,
                 )}
@@ -127,7 +132,7 @@ export function HostConsole() {
 }
 
 function TopBar({ state, command }: { state: HostState; command: (c: HostCommand) => void }) {
-  const remaining = useRemaining(state.deadline, state.serverNow);
+  const remaining = useRemaining(state.deadline);
   const committed = state.players.filter((p) => p.committed).length;
   const all = state.players.length;
   const action = (() => {
@@ -148,16 +153,18 @@ function TopBar({ state, command }: { state: HostState; command: (c: HostCommand
     }
   })();
   // Phím cách: bước kế tiếp (trừ khi đang gõ trong ô nhập).
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement).tagName;
-      if (e.key !== ' ' || ['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(tag)) return;
-      e.preventDefault();
-      if (!action.disabled) action.run();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+  // Effect Event đọc `action` mới nhất, nên chỉ gắn trình nghe một lần (trước đây gỡ/gắn lại sau mỗi lần render).
+  const onKey = useEffectEvent((e: KeyboardEvent) => {
+    const tag = (e.target as HTMLElement).tagName;
+    if (e.key !== ' ' || ['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(tag)) return;
+    e.preventDefault();
+    if (!action.disabled) action.run();
   });
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => onKey(e);
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, []);
   return (
     <header className="sticky top-0 z-10 flex flex-wrap items-center gap-3 border-b border-border bg-surface/95 px-3 py-2 backdrop-blur lg:px-4">
       <div className="mr-auto min-w-0">
