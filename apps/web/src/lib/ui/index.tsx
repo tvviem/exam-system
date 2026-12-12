@@ -1,5 +1,12 @@
 import { CircleAlert, Loader2, Search, X } from 'lucide-react';
-import { type ComponentProps, type ReactNode, useEffect, useId, useRef } from 'react';
+import {
+  type ComponentProps,
+  type ReactNode,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useRef,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { registerDialogBack } from './dialog-back';
 
@@ -307,8 +314,8 @@ export function Dialog({
   const { t } = useTranslation();
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  const dismiss = useRef(onEscape ?? onClose);
-  dismiss.current = onEscape ?? onClose;
+  // Esc và nút Back luôn gọi hàm đóng mới nhất mà không đăng ký lại với dialog-back mỗi lần dựng.
+  const dismiss = useEffectEvent(() => (onEscape ?? onClose)());
 
   useEffect(() => {
     const dialog = ref.current;
@@ -320,7 +327,7 @@ export function Dialog({
   // Nút Back của máy cũng là Esc (Safari iOS không tự đổi Back thành lệnh đóng hộp), xem dialog-back.ts.
   useEffect(() => {
     if (!open || !dismissible) return;
-    return registerDialogBack(() => dismiss.current());
+    return registerDialogBack(() => dismiss());
   }, [open, dismissible]);
 
   const screen = size === 'screen';

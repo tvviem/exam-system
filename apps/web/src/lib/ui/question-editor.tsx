@@ -76,21 +76,25 @@ export function QuestionEditor({
   const queryClient = useQueryClient();
   const topics = useQuery(topicsQuery(true));
 
-  const initial = useRef<Draft>(
+  const [initial] = useState<Draft>(() =>
     question
       ? draftFromQuestion(question)
       : emptyDraft(initialType ?? 'single_choice', initialTopicId ?? ''),
   );
-  const [baseline, setBaseline] = useState(() => serialize(initial.current));
+  const [baseline, setBaseline] = useState(() => serialize(initial));
   const [version, setVersion] = useState(question?.version ?? 0);
-  const [draft, setDraft] = useState<Draft>(initial.current);
+  const [draft, setDraft] = useState<Draft>(initial);
   // Đổi `formKey` để dựng lại các ô soạn khi nạp nội dung khác (khôi phục bản nháp, tải lại bản mới).
   const [formKey, setFormKey] = useState(0);
   const [tab, setTab] = useState('edit');
   const [showAnswer, setShowAnswer] = useState(true);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const storageKey = storageKeyOf(question);
-  const [stored, setStored] = useState<Draft | null>(null);
+  // Bản nháp còn lưu trên máy (khác nội dung gốc) thì hỏi có khôi phục không; chỉ đọc một lần lúc mở trang.
+  const [stored, setStored] = useState<Draft | null>(() => {
+    const saved = readStored(storageKey);
+    return saved && serialize(saved) !== serialize(initial) ? saved : null;
+  });
 
   const dirty = serialize(draft) !== baseline;
   const problems = problemsOf(draft);
@@ -103,18 +107,11 @@ export function QuestionEditor({
     (topic) => !topic.archivedAt || topic.id === draft.topicId,
   );
   const firstTopicId = activeTopics[0]?.id;
-  useEffect(() => {
-    if (draft.topicId || !firstTopicId) return;
-    initial.current = { ...initial.current, topicId: firstTopicId };
-    setBaseline(serialize(initial.current));
-    setDraft((d) => (d.topicId ? d : { ...d, topicId: firstTopicId }));
-  }, [draft.topicId, firstTopicId]);
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: chỉ kiểm tra bản nháp lúc mở trang
-  useEffect(() => {
-    const saved = readStored(storageKey);
-    if (saved && serialize(saved) !== baseline) setStored(saved);
-  }, []);
+  // Chỉnh ngay khi dựng (không qua Effect): danh sách Chủ đề vừa về thì bản nháp có Chủ đề luôn, không vẽ một lượt còn trống.
+  if (!draft.topicId && firstTopicId) {
+    setBaseline(serialize({ ...initial, topicId: firstTopicId }));
+    setDraft({ ...draft, topicId: firstTopicId });
+  }
 
   useEffect(() => {
     if (stored) return; // chưa trả lời câu hỏi khôi phục thì chưa ghi đè bản nháp cũ

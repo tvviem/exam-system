@@ -74,7 +74,11 @@ export const monitorQueryKey = (sessionId: string) => ['sessions', sessionId, 'm
 export const monitorQuery = (sessionId: string, live = false) =>
   queryOptions({
     queryKey: monitorQueryKey(sessionId),
-    queryFn: () => apiFetch<MonitorSnapshot>(`/sessions/${sessionId}/monitor`),
+    // Ghi mốc nhận theo đồng hồ đơn điệu ngay khi về: các ô "Còn lại" trôi từ mốc này giữa hai lần hỏi lại.
+    queryFn: async (): Promise<MonitorSnapshot & { receivedAt: number }> => ({
+      ...(await apiFetch<MonitorSnapshot>(`/sessions/${sessionId}/monitor`)),
+      receivedAt: performance.now(),
+    }),
     refetchInterval: live ? MONITOR_SAFETY_POLL_MS : MONITOR_POLL_MS,
     refetchOnWindowFocus: true,
     // Giữ ảnh chụp cũ khi một lần hỏi lỗi (mất mạng thoáng qua) để màn hình không trắng.

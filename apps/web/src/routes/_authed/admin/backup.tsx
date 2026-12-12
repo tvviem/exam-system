@@ -7,6 +7,7 @@ import { errorMessage } from '../../../lib/errors';
 import { formatDateTime, formatFileSize } from '../../../lib/format';
 import { Badge, ErrorMessage } from '../../../lib/ui';
 import { EmptyState, ListSkeleton, Pagination } from '../../../lib/ui/admin';
+import { useNow } from '../../../lib/use-now';
 
 export const Route = createFileRoute('/_authed/admin/backup')({
   validateSearch: (search: Record<string, unknown>): { page?: number } => ({
@@ -16,10 +17,10 @@ export const Route = createFileRoute('/_authed/admin/backup')({
 });
 
 /** "5 phút trước", "2 giờ trước", "3 ngày trước". */
-function useAgeText() {
+function useAgeText(now: number) {
   const { t } = useTranslation();
   return (iso: string) => {
-    const minutes = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60_000));
+    const minutes = Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60_000));
     if (minutes < 60) return t('admin.backup.ageMinutes', { count: minutes });
     const hours = Math.floor(minutes / 60);
     if (hours < 48) return t('admin.backup.ageHours', { count: hours });
@@ -32,7 +33,9 @@ function BackupPage() {
   const search = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
   const overview = useQuery(backupQuery(search));
-  const ageText = useAgeText();
+  // Tuổi bản sao lưu tính theo phút: đồng hồ dùng chung nhảy mỗi phút, trang tự cập nhật khi để mở.
+  const now = useNow(60_000);
+  const ageText = useAgeText(now);
 
   if (overview.isPending) {
     return (
@@ -53,7 +56,7 @@ function BackupPage() {
   const { summary, runs } = overview.data;
   const nightlyStale =
     summary.nightly !== null &&
-    Date.now() - new Date(summary.nightly.finishedAt).getTime() > STALE_AFTER_HOURS * 3_600_000;
+    now - new Date(summary.nightly.finishedAt).getTime() > STALE_AFTER_HOURS * 3_600_000;
 
   return (
     <section className="flex flex-col gap-4">

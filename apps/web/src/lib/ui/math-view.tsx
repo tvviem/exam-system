@@ -66,17 +66,19 @@ export async function latexError(latex: string): Promise<string | null> {
 
 export function MathView({ latex, display }: { latex: string; display: boolean }) {
   const host = useRef<HTMLSpanElement>(null);
-  const [failed, setFailed] = useState(false);
+  // Lỗi gắn với đúng công thức đã vẽ: đổi công thức thì tự hết đỏ, không cần đặt lại trong Effect.
+  const key = `${display ? 'D' : 'I'}${latex}`;
+  const [failedKey, setFailedKey] = useState<string | null>(null);
+  const failed = failedKey === key;
 
   useEffect(() => {
     let cancelled = false;
-    setFailed(false);
     void loadKatex().then((katex) => {
       if (cancelled || !host.current) return;
       try {
         katex.render(latex, host.current, { ...KATEX_OPTIONS, displayMode: display });
       } catch {
-        setFailed(true);
+        setFailedKey(`${display ? 'D' : 'I'}${latex}`);
       }
     });
     return () => {

@@ -21,6 +21,7 @@ import {
 import { hasRichText } from '../../take/one-mode';
 import { buttonClass, Dialog } from '..';
 import { RichTextView } from '../rich-text-view';
+import { useWindowKeydown } from '../use-window-keydown';
 
 // Duyệt Kết quả từng câu (Q318): bản đồ câu tô theo kết quả, bốn nút lọc, mỗi lần một câu giống khung làm bài nhưng chỉ xem.
 // Không bao giờ hiện Đáp án đúng: chỉ lựa chọn của chính Người dự thi và kết quả server đã chấm.
@@ -119,22 +120,13 @@ export function ResultReview({
   }, [item?.no]);
 
   // Phím ← → duyệt câu (như phím J/K ở màn Chấm); bỏ qua khi đang gõ hay có phím bổ trợ.
-  const stepRef = useRef({ prev, next });
-  stepRef.current = { prev, next };
-  const goRef = useRef(goTo);
-  goRef.current = goTo;
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
-      const target = event.target as HTMLElement | null;
-      if (target?.closest('input, textarea, select, [contenteditable="true"], dialog[open]'))
-        return;
-      if (event.key === 'ArrowLeft') goRef.current(stepRef.current.prev);
-      else if (event.key === 'ArrowRight') goRef.current(stepRef.current.next);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  useWindowKeydown((event) => {
+    if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('input, textarea, select, [contenteditable="true"], dialog[open]')) return;
+    if (event.key === 'ArrowLeft') goTo(prev);
+    else if (event.key === 'ArrowRight') goTo(next);
+  });
 
   const pickFilter = (verdict: ReviewVerdict) => {
     const turnOff = filter === verdict;

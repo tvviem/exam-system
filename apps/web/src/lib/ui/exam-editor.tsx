@@ -107,10 +107,7 @@ function PointsInput({
   disabled: boolean;
   onChange: (points: number) => void;
 }) {
-  const [text, setText] = useState(String(points));
-  useEffect(() => {
-    setText((current) => textForNumber(current, points));
-  }, [points]);
+  const [text, setText] = useNumberText(points);
   return (
     <input
       type="text"
@@ -129,6 +126,20 @@ function PointsInput({
   );
 }
 
+/**
+ * Chuỗi đang gõ của một ô số: số từ ngoài đổi (hoàn tác, đổi kiểu điểm…) thì chỉnh chuỗi ngay khi dựng, không qua Effect; còn
+ * ứng với số đó thì giữ nguyên chữ đang gõ ("12," chưa xong). So bằng `Object.is` vì ô để trống là NaN.
+ */
+function useNumberText(value: number) {
+  const [text, setText] = useState(String(value));
+  const [seen, setSeen] = useState(value);
+  if (!Object.is(seen, value)) {
+    setSeen(value);
+    setText(textForNumber(text, value));
+  }
+  return [text, setText] as const;
+}
+
 /** Ô tỷ lệ rút của Phần: giữ chuỗi đang gõ ("12," chưa thành số), chỉ báo lên bản nháp khi đã là số; để trống là NaN. */
 function DrawPercentInput({
   id,
@@ -145,10 +156,7 @@ function DrawPercentInput({
   disabled: boolean;
   onChange: (percent: number) => void;
 }) {
-  const [text, setText] = useState(String(percent));
-  useEffect(() => {
-    setText((current) => textForNumber(current, percent));
-  }, [percent]);
+  const [text, setText] = useNumberText(percent);
   return (
     <input
       id={id}

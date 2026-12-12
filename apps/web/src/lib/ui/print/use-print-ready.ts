@@ -39,13 +39,24 @@ function fitFormulas(root: HTMLElement) {
   }
 }
 
+const WAITING: PrintState = { ready: false, broken: [] };
+
 /** `key` đổi (dữ liệu mới, bấm "Tải lại") thì chờ lại từ đầu. */
 export function usePrintReady(root: RefObject<HTMLElement | null>, key: unknown): PrintState {
-  const [state, setState] = useState<PrintState>({ ready: false, broken: [] });
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` chỉ dùng để chạy lại
+  // Kết quả gắn với `key` đã chờ: `key` đổi thì tự về "đang chờ" ngay khi dựng, không phải đặt lại trong Effect.
+  const [result, setResult] = useState<{ key: unknown; state: PrintState }>({
+    key,
+    state: WAITING,
+  });
+  const state = Object.is(result.key, key) ? result.state : WAITING;
   useEffect(() => {
     let cancelled = false;
-    setState({ ready: false, broken: [] });
+    const setState = (next: PrintState | ((current: PrintState) => PrintState)) =>
+      setResult((previous) => {
+        const current = Object.is(previous.key, key) ? previous.state : WAITING;
+        const value = typeof next === 'function' ? next(current) : next;
+        return value === current && Object.is(previous.key, key) ? previous : { key, state: value };
+      });
     void (async () => {
       for (;;) {
         await pause(80);
@@ -91,6 +102,6 @@ export function usePrintReady(root: RefObject<HTMLElement | null>, key: unknown)
       cancelled = true;
       clearInterval(watch);
     };
-  }, [key]);
+  }, [key, root.current?.querySelectorAll, root.current]);
   return state;
 }

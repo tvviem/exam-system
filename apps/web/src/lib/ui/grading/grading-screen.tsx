@@ -29,6 +29,7 @@ import { Button, ErrorMessage } from '..';
 import { ListSkeleton } from '../admin';
 import { RichTextView } from '../rich-text-view';
 import { useToast } from '../toast';
+import { useWindowKeydown } from '../use-window-keydown';
 
 // Màn Chấm Câu tự luận (docs/plan/slice-5.md, PR 5b; prototype phương án D, Q290–Q293): chấm theo từng câu trên mọi bài,
 // ẩn tên ở server, nút điểm nhanh + ô "Điểm khác", tự sang bài chưa chấm kế tiếp, có Hoàn tác.
@@ -209,8 +210,10 @@ function ItemGrading({
   const [saving, setSaving] = useState(0);
   const pendingSaves = useRef(0);
   // Nhận xét đang gõ theo từng bài: giữ khi chuyển bài, gửi kèm điểm dù chấm bằng nút, phím hay "Điểm khác".
-  const drafts = useRef(new Map<string, string>());
-  const advanced = useRef(false);
+  // Bảng nhận xét là đối tượng ngoài vòng dựng (ghi khi gõ, không cần dựng lại); `useState` chỉ để giữ một bảng cho cả đời màn.
+  const [drafts] = useState(() => new Map<string, string>());
+  // Vừa chấm và sang bài kế: bài mới nhận tiêu điểm.
+  const [focusAnswer, setFocusAnswer] = useState(false);
   const queueKey = queueQuery(sessionId, item.itemId, 'all').queryKey;
   const queue = useQuery(queueQuery(sessionId, item.itemId, 'all'));
 
@@ -220,11 +223,12 @@ function ItemGrading({
       filter === 'all' ? entries : entries.filter((e) => !e.graded || e.attemptId === currentId),
     [entries, filter, currentId],
   );
-  // Bài đầu tiên cần chấm khi mở câu; giữ nguyên bài đang xem khi dữ liệu làm mới.
-  useEffect(() => {
-    if (currentId && entries.some((e) => e.attemptId === currentId)) return;
-    setCurrentId((entries.find((e) => !e.graded) ?? entries[0])?.attemptId);
-  }, [entries, currentId]);
+  // Bài đầu tiên cần chấm khi mở câu; giữ nguyên bài đang xem khi dữ liệu làm mới. Chỉnh ngay khi dựng (không qua Effect) nên
+  // không có lượt vẽ nào thiếu bài đang xem.
+  if (!(currentId && entries.some((e) => e.attemptId === currentId))) {
+    const first = (entries.find((e) => !e.graded) ?? entries[0])?.attemptId;
+    if (first !== currentId) setCurrentId(first);
+  }
 
   const index = Math.max(
     0,
@@ -307,7 +311,7 @@ function ItemGrading({
   const grade = (score: number, advance: boolean) => {
     const target = entry.data;
     if (!target) return;
-    const feedback = drafts.current.get(target.attemptId) ?? target.feedback;
+    const feedback = drafts.get(target.attemptId) ?? target.feedback;
     const feedbackValue = feedback?.trim() ? feedback.trim() : null;
     if (advance) {
       const label = entries.find((e) => e.attemptId === target.attemptId)?.label ?? target.label;
@@ -316,7 +320,7 @@ function ItemGrading({
         label,
         previous: { score: target.score, feedback: target.feedback },
       });
-      advanced.current = true;
+      setFocusAnswer(true);
     }
     patchQueue(target.attemptId, score);
     queryClient.setQueryData<EntryData>(
@@ -342,7 +346,7 @@ function ItemGrading({
           }
         : data,
     );
-    drafts.current.delete(attemptId);
+    drafts.delete(attemptId);
     save.mutate(
       { attemptId, score: previous.score, feedback: previous.feedback },
       // Hỏi lại bài sau khi lưu xong để chắc khớp với server, không bắt chuyển bài chờ mạng.
@@ -365,19 +369,13 @@ function ItemGrading({
 
   // Phím tắt (Q293): J/K chuyển bài, 1–5 chấm nhanh; bỏ qua khi đang gõ hoặc giữ phím.
   const quick = quickScores(item.points);
-  const keyHandler = useRef<(e: KeyboardEvent) => void>(() => {});
-  keyHandler.current = (e) => {
+  useWindowKeydown((e) => {
     if ((e.target as HTMLElement).closest('input, textarea, [contenteditable]')) return;
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.defaultPrevented) return;
     if (e.key === 'j' || e.key === 'J') go(1);
     else if (e.key === 'k' || e.key === 'K') go(-1);
     else if (/^[1-5]$/.test(e.key)) grade(quick[Number(e.key) - 1] as number, true);
-  };
-  useEffect(() => {
-    const on = (e: KeyboardEvent) => keyHandler.current(e);
-    window.addEventListener('keydown', on);
-    return () => window.removeEventListener('keydown', on);
-  }, []);
+  });
 
   if (queue.isPending) return <ListSkeleton rows={4} />;
   if (queue.isError) return <ErrorMessage>{errorMessage(t, queue.error)}</ErrorMessage>;
@@ -503,12 +501,10 @@ function ItemGrading({
             index={index}
             count={visible.length}
             saving={saving > 0}
-            initialFeedback={drafts.current.get(entry.data.attemptId) ?? entry.data.feedback ?? ''}
-            focusAnswer={advanced.current}
-            onFocused={() => {
-              advanced.current = false;
-            }}
-            onDraft={(text) => drafts.current.set(entry.data.attemptId, text)}
+            initialFeedback={drafts.get(entry.data.attemptId) ?? entry.data.feedback ?? ''}
+            focusAnswer={focusAnswer}
+            onFocused={() => setFocusAnswer(false)}
+            onDraft={(text) => drafts.set(entry.data.attemptId, text)}
             onGrade={grade}
             onPrev={() => go(-1)}
             onNext={() => go(1)}

@@ -52,13 +52,6 @@ export function QuestionRandomPick({
   const [batch, setBatch] = useState<Batch | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
   useEffect(() => {
     if (open) input.current?.select();
   }, [open]);
@@ -74,20 +67,26 @@ export function QuestionRandomPick({
       const kept = removeBatch(chosen, replace);
       return pickRandomQuestions({ ...filter, count, excludeIds: [...existing, ...kept.keys()] });
     },
-    onSuccess: ({ items }, { count, replace }) => {
-      // Hộp đã đóng trong lúc chờ: lựa chọn đã bỏ, không tick lại.
-      if (!mounted.current) return;
-      const kept = removeBatch(chosen, replace);
-      const next = addBatch(kept, items.map(pickedOf), room);
-      onChosen(next);
-      setBatch({
-        filterKey,
-        ids: items.map((item) => item.id).filter((id) => !kept.has(id) && next.has(id)),
-        asked: count,
-      });
-      if (open) close();
-    },
   });
+  // Tick các câu vừa rút. Đặt ở lời gọi `mutate` (không ở `useMutation`) vì TanStack Query bỏ callback này khi thành phần đã gỡ
+  // hoặc lượt đã `reset` (đóng hộp trong lúc chờ): lựa chọn đã bỏ thì không tick lại, khỏi cần cờ "còn gắn".
+  const draw = (count: number, replace: string[]) =>
+    pick.mutate(
+      { count, replace },
+      {
+        onSuccess: ({ items }) => {
+          const kept = removeBatch(chosen, replace);
+          const next = addBatch(kept, items.map(pickedOf), room);
+          onChosen(next);
+          setBatch({
+            filterKey,
+            ids: items.map((item) => item.id).filter((id) => !kept.has(id) && next.has(id)),
+            asked: count,
+          });
+          if (open) close();
+        },
+      },
+    );
 
   function close() {
     setOpen(false);
@@ -102,7 +101,7 @@ export function QuestionRandomPick({
     setInvalid(count === null);
     if (count === null || pick.isPending) return;
     onFilterUsed();
-    pick.mutate({ count, replace: [] });
+    draw(count, []);
   };
 
   const shown = batch && (batch.ids.length === 0 || batch.ids.some((id) => chosen.has(id)));
@@ -200,7 +199,7 @@ export function QuestionRandomPick({
                   className="text-sm"
                   loading={pick.isPending && !open}
                   disabled={redoCount < 1}
-                  onClick={() => pick.mutate({ count: redoCount, replace: batch.ids })}
+                  onClick={() => draw(redoCount, batch.ids)}
                 >
                   {t('exam.picker.random.redo')}
                 </Button>

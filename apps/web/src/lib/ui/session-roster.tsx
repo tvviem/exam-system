@@ -22,6 +22,7 @@ import {
   setExtraMinutes,
   setRosterVariant,
 } from '../sessions';
+import { useResetState } from '../use-reset-state';
 import {
   Badge,
   Button,
@@ -277,13 +278,12 @@ function RosterList({ session, readOnly }: { session: SessionSummary; readOnly: 
   const refresh = useRosterRefresh(session.id);
   const queryClient = useQueryClient();
   const [text, setText] = useState('');
-  const [page, setPage] = useState(1);
   const [sort, setSort] = useState<RosterSort>('name');
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [support, setSupport] = useState<{ kind: 'email' | 'link'; row: TrackingRow } | null>(null);
   const q = useDebounced(text.trim());
-  // biome-ignore lint/correctness/useExhaustiveDependencies: về trang 1 khi đổi từ khóa
-  useEffect(() => setPage(1), [q, sort]);
+  // Đổi từ khóa hay cách xếp thì về trang 1.
+  const [page, setPage] = useResetState(1, JSON.stringify([q, sort]));
   const roster = useQuery(
     rosterQuery(session.id, { q: q || undefined, page, sort: sort === 'name' ? undefined : sort }),
   );
@@ -661,7 +661,12 @@ function ExtraMinutes({
   const { t } = useTranslation();
   const toast = useToast();
   const [value, setValue] = useState(String(user.extraMinutes));
-  useEffect(() => setValue(String(user.extraMinutes)), [user.extraMinutes]);
+  // Số phút từ server đổi (lưu xong, người khác sửa) thì ô hiện số mới; chỉnh ngay khi dựng, không qua Effect.
+  const [seen, setSeen] = useState(user.extraMinutes);
+  if (seen !== user.extraMinutes) {
+    setSeen(user.extraMinutes);
+    setValue(String(user.extraMinutes));
+  }
   const save = useMutation({
     mutationFn: (minutes: number) => setExtraMinutes(sessionId, user.userId, minutes),
     onSuccess: onSaved,
