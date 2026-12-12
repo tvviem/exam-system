@@ -41,6 +41,10 @@ Nạp skill ngay khi bắt đầu việc, trước khi thiết kế hoặc viế
 - Nội dung PR: `pr`
 - Rà soát: hai trục Standards và Spec, chạy ngay trong phiên chính
 
+## Mã React
+
+Chỉ dùng `useEffect` để đồng bộ với hệ thống ngoài React (mạng, socket, hẹn giờ, DOM, thư viện ngoài). Đọc API trình duyệt hoặc kho ngoài thì dùng `useSyncExternalStore`; Effect cần prop/state mới nhất mà không chạy lại thì dùng `useEffectEvent` (không gán `ref.current` trong lúc render); giá trị suy ra thì tính khi render; đặt lại state khi prop đổi thì đổi `key` hoặc đặt lại trong hàm xử lý sự kiện. Bảng đầy đủ ở [ADR-0011](docs/adr/0011-effect-chi-de-dong-bo-voi-he-thong-ngoai.md).
+
 ## Hiệu năng
 
 Phản hồi tức thời là yêu cầu hàng đầu của chủ dự án: chờ quá 2–3 giây là đã chậm, mục tiêu là cỡ mili giây. Khi viết hoặc chạy test, xem cả thời gian (không chỉ đúng/sai); thao tác hay yêu cầu nào quá khoảng 300 ms là đáng xem lại, quá 1 giây là lỗi. Ngân sách và số đo hiện có ở [docs/architecture.md](docs/architecture.md), mục "Ngân sách phản hồi".

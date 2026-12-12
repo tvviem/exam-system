@@ -1,10 +1,10 @@
 ---
-status: proposed
+status: accepted
 ---
 
 # Effect chỉ để đồng bộ với hệ thống ngoài React; bật React Compiler sau khi đo
 
-Đề xuất ngày 12/12/2026, chờ chủ dự án duyệt (Q596–Q599). Chủ dự án hỏi: nên thay `useEffect` bằng kỹ thuật nào mới hơn để giao diện tối ưu hơn? ADR này trả lời bằng tài liệu React chính thức (react.dev, tra qua Context7) cho đúng bản đang dùng: React 19.3.1, Vite 8, `@vitejs/plugin-react` 6.
+Chủ dự án duyệt ngày 12/12/2026 (Q596–Q599), chấp nhận cả bốn đề xuất. Chủ dự án hỏi: nên thay `useEffect` bằng kỹ thuật nào mới hơn để giao diện tối ưu hơn? ADR này trả lời bằng tài liệu React chính thức (react.dev, tra qua Context7) cho đúng bản đang dùng: React 19.3.1, Vite 8, `@vitejs/plugin-react` 6.
 
 ## Bối cảnh
 
@@ -37,9 +37,9 @@ Như vậy khoảng 29 trên 76 chỗ (38%) nên đổi; 47 chỗ là đúng ch�
 
 Trang làm bài (`take-attempt.tsx` và `lib/take/`) có 11 Effect thuộc nhóm D, E. Đây là đường đi quan trọng nhất của hệ thống (bất biến: ghi PostgreSQL trước khi báo lưu, server quyết định thời gian), nên làm sau cùng và cẩn thận nhất.
 
-## Quyết định (đề xuất)
+## Quyết định
 
-1. **Quy ước viết mã:** chỉ dùng Effect để đồng bộ với hệ thống ngoài React. Các việc ở bảng đầu dùng đúng kỹ thuật tương ứng. Thêm một mục ngắn vào tài liệu quy ước frontend để người viết mã và tác tử AI cùng theo.
+1. **Quy ước viết mã:** chỉ dùng Effect để đồng bộ với hệ thống ngoài React. Các việc ở bảng đầu dùng đúng kỹ thuật tương ứng. Ghi một mục ngắn "Mã React" trong AGENTS.md để người viết mã và tác tử AI cùng theo.
 2. **Rà theo đợt, mỗi đợt một PR nhỏ,** theo nhóm B → C → D → E, khu quản trị và ra đề trước, trang làm bài sau cùng. Mỗi PR viết test trước theo `tdd` cho hành vi có thể đổi (đặt lại trang khi đổi bộ lọc, phím tắt chấm bài, đồng bộ toàn màn hình…), giữ nguyên hành vi người dùng thấy, và ghi thời gian chạy test theo mục "Hiệu năng" của AGENTS.md.
 3. **React Compiler: thử đo rồi mới quyết, sau khi rà xong nhóm C, D, E.** Trình biên dịch tự ghi nhớ thành phần và giá trị, nên bỏ được phần lớn `useMemo`/`useCallback`. Nhưng nó giả định mã theo "luật của React" (không ghi ref trong lúc render, không đổi state trong Effect một cách vòng vo); bật trước khi rà thì dễ gặp hành vi khó đoán. Cách thử: nhánh riêng, `reactCompilerPreset` của `@vitejs/plugin-react` qua `@rolldown/plugin-babel`, chế độ `annotation` (chỉ biên dịch thành phần có `"use memo"`) cho vài màn đông dữ liệu (Theo dõi 300 người, danh sách Câu hỏi, Chấm bài), rồi đo trước/sau: thời gian build, cỡ gói JS của trang làm bài, thời gian render khi socket đẩy cập nhật. Chỉ bật rộng (`infer`) khi số đo tốt hơn rõ ràng.
 
@@ -56,9 +56,9 @@ Trang làm bài (`take-attempt.tsx` và `lib/take/`) có 11 Effect thuộc nhóm
 - React Compiler qua Babel làm build chậm hơn: `@vitejs/plugin-react` 6 đã bỏ Babel mặc định, bật trình biên dịch là thêm lại một lượt Babel. Phải đo trước khi chốt (bước 3).
 - Bản thử Ván chơi (nhánh `prototype/van-choi`) đã viết theo quy ước này; G1 làm thật sẽ theo luôn.
 
-## Câu hỏi cần chủ dự án quyết
+## Câu hỏi đã quyết (12/12/2026)
 
-| Mã | Câu hỏi | Đề xuất |
+| Mã | Câu hỏi | Quyết định |
 |---|---|---|
 | Q596 | Chấp nhận quy ước "Effect chỉ để đồng bộ với hệ thống ngoài React" và bảng kỹ thuật ở trên? | Chấp nhận |
 | Q597 | Rà 29 chỗ theo đợt B → C → D → E, mỗi đợt một PR nhỏ có test, trang làm bài sau cùng và không làm sát ngày thi? | Đồng ý; khoảng 4–5 PR |
