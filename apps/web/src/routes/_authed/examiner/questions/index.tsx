@@ -54,6 +54,7 @@ import { useToast } from '../../../../lib/ui/toast';
 import { TopicCombobox } from '../../../../lib/ui/topic-combobox';
 import { TopicManager } from '../../../../lib/ui/topic-manager';
 import { TopicNav } from '../../../../lib/ui/topic-nav';
+import { useResetState } from '../../../../lib/use-reset-state';
 
 function tagsFromSearch(value: unknown): string[] | undefined {
   const tags = [value ?? []]
@@ -63,6 +64,9 @@ function tagsFromSearch(value: unknown): string[] | undefined {
     .filter(Boolean);
   return tags.length > 0 ? [...new Set(tags)].slice(0, TAG_FILTER_MAX) : undefined;
 }
+
+/** Chưa chọn câu nào; dùng chung một bảng rỗng (mọi thao tác chọn đều tạo bảng mới, không sửa bảng này). */
+const NO_SELECTION = new Set<string>();
 
 export const Route = createFileRoute('/_authed/examiner/questions/')({
   validateSearch: (search: Record<string, unknown>): QuestionListParams => ({
@@ -87,7 +91,19 @@ function QuestionBankPage() {
   const topics = useQuery(topicsQuery());
   const questions = useQuery(questionsQuery(search));
   const [q, setQ] = useState(search.q ?? '');
-  const [selected, setSelected] = useState<Set<string>>(new Set());
+  // Đổi bộ lọc hoặc trang thì bỏ chọn, để thao tác hàng loạt không chạm vào dòng đã khuất.
+  const [selected, setSelected] = useResetState<Set<string>>(
+    NO_SELECTION,
+    JSON.stringify([
+      search.q,
+      search.topicId,
+      search.type,
+      search.tag,
+      search.tagMatch,
+      search.archived,
+      search.page,
+    ]),
+  );
   const [managing, setManaging] = useState(false);
   const [choosingType, setChoosingType] = useState(false);
   const [pickingTopic, setPickingTopic] = useState(false);
@@ -114,21 +130,6 @@ function QuestionBankPage() {
     }, 300);
     return () => clearTimeout(timer);
   }, [q, search.q, navigate]);
-
-  // Đổi bộ lọc hoặc trang thì bỏ chọn, để thao tác hàng loạt không chạm vào dòng đã khuất.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: chỉ cần theo dõi tham số tìm
-  useEffect(
-    () => setSelected(new Set()),
-    [
-      search.q,
-      search.topicId,
-      search.type,
-      search.tag,
-      search.tagMatch,
-      search.archived,
-      search.page,
-    ],
-  );
 
   const setFilter = (patch: Partial<QuestionListParams>) =>
     navigate({ search: (s) => ({ ...s, ...patch, page: undefined }) });

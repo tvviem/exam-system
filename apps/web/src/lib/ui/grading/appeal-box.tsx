@@ -13,6 +13,7 @@ import {
 } from '../../appeals';
 import { errorMessage } from '../../errors';
 import { formatDateTime } from '../../format';
+import { useNow } from '../../use-now';
 import { Button, Dialog, ErrorMessage, PrimaryButton } from '..';
 import { useToast } from '../toast';
 
@@ -41,9 +42,11 @@ const isSubject = (appeal: MyAppeal, subject: AppealSubject) =>
 export function AppealSummary({ sessionId }: { sessionId: string }) {
   const { t } = useTranslation();
   const appeals = useQuery(myAppealsQuery(sessionId));
+  // Thời hạn Phúc khảo tính theo phút; server vẫn là nơi quyết định còn gửi được hay không.
+  const now = useNow(60_000);
   if (!appeals.data) return null;
   const data = appeals.data;
-  const left = remainingText(data.appealUntil ?? '', Date.now(), {
+  const left = remainingText(data.appealUntil ?? '', now, {
     day: t('appeal.unit.day'),
     hour: t('appeal.unit.hour'),
     minute: t('appeal.unit.minute'),
@@ -78,11 +81,12 @@ export function AppealBox({
   const { t } = useTranslation();
   const appeals = useQuery(myAppealsQuery(sessionId));
   const [open, setOpen] = useState(false);
+  const now = useNow(60_000);
   if (!appeals.data) return null;
   const data = appeals.data;
   const mine = data.appeals.find((appeal) => isSubject(appeal, subject));
   if (mine) return <AppealStatus appeal={mine} />;
-  if (!canSend(data, Date.now())) return null;
+  if (!canSend(data, now)) return null;
   const left = data.limit - data.used;
   if (left <= 0) {
     return (

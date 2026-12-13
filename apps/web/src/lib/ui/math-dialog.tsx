@@ -29,7 +29,8 @@ export default function MathDialog({
   const host = useRef<HTMLDivElement>(null);
   const [latex, setLatex] = useState(initial.latex);
   const [display, setDisplay] = useState(initial.display);
-  const [problem, setProblem] = useState<'invalid' | 'forbidden' | null>(null);
+  // Kết quả kiểm tra bất đồng bộ (MathLive) gắn với đúng chuỗi đã kiểm, để không dùng nhầm kết quả của chuỗi cũ.
+  const [checked, setChecked] = useState<{ latex: string; invalid: boolean } | null>(null);
 
   // Dựng ô MathLive; bàn phím ảo gắn vào <dialog> để không bị lớp phủ của hộp thoại che.
   useEffect(() => {
@@ -52,21 +53,20 @@ export default function MathDialog({
     };
   }, [initial.latex, t]);
 
+  // Trống hay có lệnh bị cấm thì biết ngay khi dựng; còn lại hỏi MathLive (bất đồng bộ, hệ thống ngoài React).
+  const quick = !latex.trim() ? null : hasForbiddenLatex(latex) ? 'forbidden' : undefined;
   useEffect(() => {
+    if (quick !== undefined) return;
     let cancelled = false;
-    if (!latex.trim()) {
-      setProblem(null);
-    } else if (hasForbiddenLatex(latex)) {
-      setProblem('forbidden');
-    } else {
-      void latexError(latex).then((error) => {
-        if (!cancelled) setProblem(error ? 'invalid' : null);
-      });
-    }
+    void latexError(latex).then((error) => {
+      if (!cancelled) setChecked({ latex, invalid: Boolean(error) });
+    });
     return () => {
       cancelled = true;
     };
-  }, [latex]);
+  }, [latex, quick]);
+  const problem: 'invalid' | 'forbidden' | null =
+    quick !== undefined ? quick : checked?.latex === latex && checked.invalid ? 'invalid' : null;
 
   const ready = latex.trim().length > 0 && problem === null;
   return (

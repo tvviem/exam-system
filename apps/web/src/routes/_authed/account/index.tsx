@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { ChevronRight, MonitorSmartphone } from 'lucide-react';
-import { type FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ACADEMIC_DEGREES,
@@ -84,16 +84,12 @@ function ProfileCard({ account }: { account: Account }) {
     academicTitle: profile?.academicTitle ?? '',
   };
   const [form, setForm] = useState(initial);
-  // Nạp lại biểu mẫu khi dữ liệu từ server đổi (sau khi lưu).
-  useEffect(() => {
-    setForm({
-      fullName: account.fullName,
-      dateOfBirth: account.dateOfBirth ?? '',
-      gender: account.gender ?? '',
-      academicDegree: account.examinerProfile?.academicDegree ?? '',
-      academicTitle: account.examinerProfile?.academicTitle ?? '',
-    });
-  }, [account]);
+  // Nạp lại biểu mẫu khi dữ liệu từ server đổi (sau khi lưu); chỉnh ngay khi dựng, không qua Effect.
+  const [seen, setSeen] = useState(account);
+  if (seen !== account) {
+    setSeen(account);
+    setForm(initial);
+  }
 
   const dirty = JSON.stringify(form) !== JSON.stringify(initial);
   const save = useMutation({

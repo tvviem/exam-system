@@ -18,7 +18,7 @@ import {
   Superscript as SuperscriptIcon,
   Underline as UnderlineIcon,
 } from 'lucide-react';
-import { lazy, Suspense, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { authoringCodeBlock } from './code-extensions';
 import { type ImageAttrs, ImageNode } from './image-extension';
@@ -143,17 +143,15 @@ export default function RichTextEditor({
   const { t } = useTranslation();
   // `pos` rỗng là chèn công thức mới tại con trỏ; có số là sửa công thức đang có ở vị trí đó.
   const [math, setMath] = useState<{ pos: number | null; attrs: MathAttrs } | null>(null);
-  const editMath = useRef((pos: number, attrs: MathAttrs) => setMath({ pos, attrs }));
   // Tương tự cho Hình minh họa: `attrs` rỗng là chèn ảnh mới.
   const [image, setImage] = useState<{ pos: number | null; attrs: ImageAttrs | null } | null>(null);
-  const editImage = useRef((pos: number, attrs: ImageAttrs) => setImage({ pos, attrs }));
   const [codeTooLong, setCodeTooLong] = useState(false);
   const extensions = useMemo(
     () => [
       ...baseExtensions,
       authoringCodeBlock(() => setCodeTooLong(true)),
-      MathNode.configure({ onEdit: (pos, attrs) => editMath.current(pos, attrs) }),
-      ImageNode.configure({ onEdit: (pos, attrs) => editImage.current(pos, attrs) }),
+      MathNode.configure({ onEdit: (pos, attrs) => setMath({ pos, attrs }) }),
+      ImageNode.configure({ onEdit: (pos, attrs) => setImage({ pos, attrs }) }),
     ],
     [],
   );

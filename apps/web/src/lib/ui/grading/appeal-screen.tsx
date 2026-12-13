@@ -2,7 +2,7 @@ import type { RichText } from '@exam/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { ArrowLeft, ArrowRight, CircleCheck, TriangleAlert } from 'lucide-react';
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   type AppealDetail,
@@ -19,6 +19,7 @@ import { ListSkeleton } from '../admin';
 import { QuestionView, type QuestionViewData } from '../question-view';
 import { RichTextView } from '../rich-text-view';
 import { useToast } from '../toast';
+import { useWindowKeydown } from '../use-window-keydown';
 import { appealValueText } from './appeal-box';
 import { appealSubject } from './appeals-panel';
 import { KeyCorrectionDialog } from './key-correction-dialog';
@@ -55,22 +56,13 @@ export function AppealScreen({
     if (row) onAppeal(row.id);
   };
   // J/K như màn Chấm; bỏ qua khi đang gõ.
-  const goRef = useRef(go);
-  goRef.current = go;
-  const indexRef = useRef(index);
-  indexRef.current = index;
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
-      const target = event.target as HTMLElement | null;
-      if (target?.closest('input, textarea, select, [contenteditable="true"], dialog[open]'))
-        return;
-      if (event.key === 'j' || event.key === 'J') goRef.current(indexRef.current + 1);
-      else if (event.key === 'k' || event.key === 'K') goRef.current(indexRef.current - 1);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  useWindowKeydown((event) => {
+    if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('input, textarea, select, [contenteditable="true"], dialog[open]')) return;
+    if (event.key === 'j' || event.key === 'J') go(index + 1);
+    else if (event.key === 'k' || event.key === 'K') go(index - 1);
+  });
 
   if (list.isPending) return <ListSkeleton rows={5} />;
   if (list.isError) return <ErrorMessage>{errorMessage(t, list.error)}</ErrorMessage>;

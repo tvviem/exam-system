@@ -12,12 +12,13 @@ import {
   Turtle,
   WifiOff,
 } from 'lucide-react';
-import { createContext, type ReactNode, useContext, useSyncExternalStore } from 'react';
+import { createContext, type ReactNode, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 import { undoSecondsLeft } from '../../force-confirm';
 import type { MonitorPerson } from '../../monitor';
 import { type Counts, remainingSecondsAt } from '../../monitor-view';
 import { warningOf } from '../../take/clock';
+import { useMonotonicNow } from '../../use-now';
 import { Badge } from '..';
 
 // Các mảnh dùng chung của màn Theo dõi (docs/plan/slice-4.md, Q252–Q254; docs/ui-design.md mục 10).
@@ -74,43 +75,20 @@ export const SnapshotClock = createContext<{ serverNow: string; receivedAt: numb
   receivedAt: 0,
 });
 
-// Một đồng hồ 1 giây dùng chung: chỉ các ô "Còn lại" đăng ký, nên mỗi giây không vẽ lại cả danh sách.
-const listeners = new Set<() => void>();
-let ticker: ReturnType<typeof setInterval> | undefined;
-let second = Math.floor(performance.now() / 1000);
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  if (listeners.size === 1) {
-    ticker = setInterval(() => {
-      second = Math.floor(performance.now() / 1000);
-      for (const notify of listeners) notify();
-    }, 1000);
-  }
-  return () => {
-    listeners.delete(listener);
-    if (listeners.size === 0) clearInterval(ticker);
-  };
-}
-const useSecond = () =>
-  useSyncExternalStore(
-    subscribe,
-    () => second,
-    () => second,
-  );
-
 /** Giây còn lại của một người theo ảnh chụp mới nhất; `null` nếu đã nộp hoặc chưa vào. */
 export function useRemaining(person: MonitorPerson): number | null {
   const { serverNow, receivedAt } = useContext(SnapshotClock);
-  useSecond();
+  // Chỉ các ô "Còn lại" đăng ký nhịp 1 giây, nên mỗi giây không vẽ lại cả danh sách.
+  const now = useMonotonicNow();
   if (person.state === 'submitted' || person.state === 'suspended') return null;
-  return remainingSecondsAt(person.deadline, serverNow, performance.now() - receivedAt);
+  return remainingSecondsAt(person.deadline, serverNow, Math.max(0, now - receivedAt));
 }
 
 /** Giây còn lại của cửa sổ Hoàn tác Buộc nộp theo ảnh chụp mới nhất (trôi mỗi giây); `null` nếu không có. */
 export function useUndoLeft(undoUntil: string | null): number | null {
   const { serverNow, receivedAt } = useContext(SnapshotClock);
-  useSecond();
-  return undoSecondsLeft(undoUntil, serverNow, performance.now() - receivedAt);
+  const now = useMonotonicNow();
+  return undoSecondsLeft(undoUntil, serverNow, Math.max(0, now - receivedAt));
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');

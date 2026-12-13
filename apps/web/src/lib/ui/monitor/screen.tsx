@@ -18,6 +18,7 @@ import {
 import { realtime } from '../../realtime';
 import { matchesVariant, monitorVariantOptions } from '../../session-variants';
 import { useMediaQuery } from '../../use-media-query';
+import { useResetState } from '../../use-reset-state';
 import { Button, Dialog, ErrorMessage, SearchField, SelectField } from '..';
 import { ListSkeleton } from '../admin';
 import { Chip } from '../chips';
@@ -89,22 +90,21 @@ function MonitorBody({
   live,
 }: {
   sessionId: string;
-  data: MonitorSnapshot;
+  data: MonitorSnapshot & { receivedAt: number };
   offline: boolean;
   live: boolean;
 }) {
   const { t } = useTranslation();
   const { people, totalItems } = data;
   const clock = useMemo(
-    () => ({ serverNow: data.serverNow, receivedAt: performance.now() }),
-    [data],
+    () => ({ serverNow: data.serverNow, receivedAt: data.receivedAt }),
+    [data.serverNow, data.receivedAt],
   );
   const [view, setView] = useState<MonitorView>(() => defaultViewFor(people.length));
   const [filter, setFilter] = useState<FilterKey | null>(null);
   const [cls, setCls] = useState('');
   const [variantNo, setVariantNo] = useState('');
   const [query, setQuery] = useState('');
-  const [limit, setLimit] = useState(PAGE_SIZE);
   const [selectMode, setSelectMode] = useState(false);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [openId, setOpenId] = useState<string | null>(null);
@@ -139,9 +139,11 @@ function MonitorBody({
         (!q || foldText(`${p.fullName} ${p.code ?? ''}`).includes(q)),
     );
   }, [people, filter, cls, variantNo, query]);
-  // Đổi bộ lọc thì quay về đợt đầu.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: chỉ chạy khi bộ lọc đổi
-  useEffect(() => setLimit(PAGE_SIZE), [filter, cls, variantNo, query, view]);
+  // Đổi bộ lọc hay chế độ xem thì quay về đợt đầu.
+  const [limit, setLimit] = useResetState(
+    PAGE_SIZE,
+    JSON.stringify([filter, cls, variantNo, query, view]),
+  );
   const visible = view === 'grid' ? shown : shown.slice(0, limit);
   const byId = useMemo(() => new Map(people.map((p) => [p.userId, p])), [people]);
 

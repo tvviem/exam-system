@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorMessage } from '../../../../lib/errors';
 import { formatDateTime } from '../../../../lib/format';
@@ -61,11 +61,11 @@ function NewSessionPage() {
     }
   };
 
-  // Vào bước cuối mà chưa có mã thì gợi ý sẵn một mã chưa dùng trong Khung giờ này.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: chỉ chạy khi đổi bước
-  useEffect(() => {
-    if (group === 'rules' && !draft.accessCode) void suggest();
-  }, [group]);
+  // Vào bước cuối mà chưa có mã thì gợi ý sẵn một mã chưa dùng trong Khung giờ này (ngay trong lúc bấm, không qua Effect).
+  const goToStep = (next: number) => {
+    setStep(next);
+    if (STEPS[next] === 'rules' && !draft.accessCode) void suggest();
+  };
 
   const create = useMutation({
     mutationFn: () => createSession(inputOf(draft)),
@@ -126,7 +126,7 @@ function NewSessionPage() {
       <StickyActionBar align="end">
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           {step > 0 && (
-            <Button onClick={() => setStep(step - 1)}>{t('session.wizard.back')}</Button>
+            <Button onClick={() => goToStep(step - 1)}>{t('session.wizard.back')}</Button>
           )}
           {last ? (
             <PrimaryButton
@@ -137,7 +137,7 @@ function NewSessionPage() {
               {create.isPending ? t('session.wizard.creating') : t('session.wizard.submit')}
             </PrimaryButton>
           ) : (
-            <PrimaryButton disabled={!stepOk} onClick={() => setStep(step + 1)}>
+            <PrimaryButton disabled={!stepOk} onClick={() => goToStep(step + 1)}>
               {t('session.wizard.next')}
             </PrimaryButton>
           )}
