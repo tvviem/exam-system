@@ -1,10 +1,10 @@
 ---
-status: proposed
+status: accepted
 ---
 
 # React Compiler chế độ `annotation`, chỉ bật ở màn có số đo chứng minh lợi
 
-Trả lời Q599 của [ADR-0011](0011-effect-chi-de-dong-bo-voi-he-thong-ngoai.md): đo React Compiler trên nhánh riêng sau khi rà xong Effect, rồi quyết bật hay không. Số đo lấy ngày 13/12/2026 trên `main` 76b2d33 (React 19.3.1, Vite 8, `@vitejs/plugin-react` 6.1.2), nhánh đo `do/react-compiler` (commit e17aed5: cấu hình chọn bằng biến `RC`, `'use memo'` cho màn Theo dõi).
+Chủ dự án duyệt ngày 13/12/2026, đồng ý cả bốn đề xuất Q600–Q603. Trả lời Q599 của [ADR-0011](0011-effect-chi-de-dong-bo-voi-he-thong-ngoai.md): đo React Compiler trên nhánh riêng sau khi rà xong Effect, rồi quyết bật hay không. Số đo lấy ngày 13/12/2026 trên `main` 76b2d33 (React 19.3.1, Vite 8, `@vitejs/plugin-react` 6.1.2), nhánh đo `do/react-compiler` (commit e17aed5: cấu hình chọn bằng biến `RC`, `'use memo'` cho màn Theo dõi).
 
 ## Bối cảnh
 
@@ -69,7 +69,7 @@ Ghi chú:
   - đụng thêm 310 hàm (gồm trang làm bài) mà không có số đo nào cho thấy lợi ở đó;
   - làm hỏng một hành vi thật và đẩy khu làm bài vượt ngân sách.
 
-## Quyết định (đề xuất)
+## Quyết định
 
 1. **Bật React Compiler qua Babel, chế độ `annotation`.**
    - Dùng `babel-plugin-react-compiler` 1.0, `@babel/core` 7, `@rolldown/plugin-babel` 0.2 (đúng khoảng phiên bản mà plugin-react 6 khai báo).
@@ -97,9 +97,9 @@ Ghi chú:
 - Thành phần đọc đối tượng thay đổi bên trong mà giữ nguyên tham chiếu (trình soạn TipTap, đối tượng của thư viện ngoài) **không** được đánh dấu, trừ khi đọc qua cơ chế đăng ký của thư viện (TipTap có `useEditorState`). Lỗi kiểu này ESLint không bắt được; chỉ E2E bắt được.
 - Luật của `eslint-plugin-react-hooks` (ADR-0011, Q598) vẫn kiểm mọi thành phần, nên mã chưa đánh dấu vẫn sẵn sàng để bật sau.
 
-## Câu hỏi chờ quyết
+## Câu hỏi đã quyết (13/12/2026)
 
-| Mã | Câu hỏi | Đề xuất |
+| Mã | Câu hỏi | Quyết định |
 |---|---|---|
 | Q600 | Bật React Compiler qua Babel, chế độ `annotation`, đánh dấu cả mô-đun Theo dõi? | Có |
 | Q601 | Không bật `infer` cho cả ứng dụng lúc này? | Đúng, vì số đo không cho thấy thêm lợi; xem lại khi bản Rust ổn định |
