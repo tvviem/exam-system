@@ -32,6 +32,7 @@ export function PersonPanel({
   closeOnEscape: boolean;
   onClose: () => void;
 }) {
+  'use memo';
   const { t } = useTranslation();
   // Màn rộng từ 1024 px thì chi tiết nằm trong ngăn kéo bên phải; hẹp hơn thì là bottom sheet (Dialog).
   const wide = useMediaQuery(WIDE_SCREEN);
@@ -81,6 +82,7 @@ function PanelBody({
   handlers: PanelHandlers;
   hideTitle?: boolean;
 }) {
+  'use memo';
   const { t } = useTranslation();
   const live = isLive(person);
   const id = person.userId;
@@ -154,6 +156,7 @@ function PanelBody({
 }
 
 function Stat({ label, value }: { label: string; value: ReactNode }) {
+  'use memo';
   return (
     <div className="flex flex-col gap-0.5">
       <dt className="text-fg-muted">{label}</dt>
@@ -164,6 +167,7 @@ function Stat({ label, value }: { label: string; value: ReactNode }) {
 
 /** Tầng bảo vệ thứ hai của Buộc nộp (Q278): Người ra đề thấy ngay mình còn bao lâu để mở lại bài của người này. */
 function UndoBanner({ person, onUndo }: { person: MonitorPerson; onUndo: () => void }) {
+  'use memo';
   const { t } = useTranslation();
   const left = useUndoLeft(person.undoUntil);
   return (

@@ -26,6 +26,7 @@ export function ConfirmDialog({
   onConfirm: () => void;
   onClose: () => void;
 }) {
+  'use memo';
   const { t } = useTranslation();
   return (
     <Dialog open onClose={onClose} title={title}>
@@ -59,6 +60,7 @@ export function ExtendDialog({
   onConfirm: (input: { minutes: number; reason: string; batchId: string }) => void;
   onClose: () => void;
 }) {
+  'use memo';
   const { t } = useTranslation();
   const [batchId] = useState(() => newId());
   const [preset, setPreset] = useState(5);
@@ -143,6 +145,7 @@ export function ReasonDialog({
   onConfirm: (reason: string) => void;
   onClose: () => void;
 }) {
+  'use memo';
   const { t } = useTranslation();
   const [reason, setReason] = useState('');
   return (
@@ -190,6 +193,7 @@ export function ForceDialog({
   onConfirm: () => void;
   onClose: () => void;
 }) {
+  'use memo';
   const { t } = useTranslation();
   const [typed, setTyped] = useState('');
   const phrase = confirmPhraseOf(people, scope);
@@ -268,6 +272,7 @@ export function UndoDialog({
   onConfirm: () => void;
   onClose: () => void;
 }) {
+  'use memo';
   const { t } = useTranslation();
   const [only] = people;
   return (
