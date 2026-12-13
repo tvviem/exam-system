@@ -28,6 +28,7 @@ export function useMonitorActions(options: {
   onDone: () => void;
   onGroupForced: () => void;
 }) {
+  'use memo';
   const { sessionId, byId, entryClosed } = options;
   const { t } = useTranslation();
   const toast = useToast();

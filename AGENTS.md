@@ -47,6 +47,8 @@ Chỉ dùng `useEffect` để đồng bộ với hệ thống ngoài React (mạ
 
 `pnpm lint` chạy thêm ESLint với các luật của `eslint-plugin-react-hooks` (bộ phân tích của React Compiler). Mã hiện không còn vi phạm nào: vi phạm mới thì sửa, không tắt luật hay ghi nhận để bỏ qua.
 
+React Compiler bật ở chế độ `annotation` ([ADR-0012](docs/adr/0012-react-compiler-che-do-annotation.md)): chỉ hàm có `'use memo'` ở dòng đầu thân hàm được biên dịch, hiện là mô-đun màn Theo dõi. Đánh dấu thêm màn khác chỉ khi có số đo trước/sau; không đánh dấu trang làm bài, hay thành phần đọc đối tượng thay đổi bên trong (trình soạn TipTap). `src/lib/react-compiler.test.ts` kiểm mỗi chỉ thị đều được biên dịch.
+
 ## Hiệu năng
 
 Phản hồi tức thời là yêu cầu hàng đầu của chủ dự án: chờ quá 2–3 giây là đã chậm, mục tiêu là cỡ mili giây. Khi viết hoặc chạy test, xem cả thời gian (không chỉ đúng/sai); thao tác hay yêu cầu nào quá khoảng 300 ms là đáng xem lại, quá 1 giây là lỗi. Ngân sách và số đo hiện có ở [docs/architecture.md](docs/architecture.md), mục "Ngân sách phản hồi".

@@ -49,6 +49,7 @@ export function StateBadge({
   state: MonitorState;
   waiting?: WaitingState;
 }) {
+  'use memo';
   const { t } = useTranslation();
   // Người chưa có Lượt nhưng đã nhập mã: "Đang chờ" (còn trực tuyến) hoặc "Chờ · mất kết nối" thay cho "Chưa vào" (Q284).
   if (state === 'not_started' && waiting !== 'none') {
@@ -77,6 +78,7 @@ export const SnapshotClock = createContext<{ serverNow: string; receivedAt: numb
 
 /** Giây còn lại của một người theo ảnh chụp mới nhất; `null` nếu đã nộp hoặc chưa vào. */
 export function useRemaining(person: MonitorPerson): number | null {
+  'use memo';
   const { serverNow, receivedAt } = useContext(SnapshotClock);
   // Chỉ các ô "Còn lại" đăng ký nhịp 1 giây, nên mỗi giây không vẽ lại cả danh sách.
   const now = useMonotonicNow();
@@ -86,6 +88,7 @@ export function useRemaining(person: MonitorPerson): number | null {
 
 /** Giây còn lại của cửa sổ Hoàn tác Buộc nộp theo ảnh chụp mới nhất (trôi mỗi giây); `null` nếu không có. */
 export function useUndoLeft(undoUntil: string | null): number | null {
+  'use memo';
   const { serverNow, receivedAt } = useContext(SnapshotClock);
   const now = useMonotonicNow();
   return undoSecondsLeft(undoUntil, serverNow, Math.max(0, now - receivedAt));
@@ -100,6 +103,7 @@ export const clockText = (seconds: number) => {
 
 /** Giờ còn lại, đổi màu và có biểu tượng khi sắp hết (còn 5 phút, còn 1 phút) như đồng hồ của Người dự thi. */
 export function Remaining({ person }: { person: MonitorPerson }) {
+  'use memo';
   const { t } = useTranslation();
   const left = useRemaining(person);
   if (left === null) return <span className="text-fg-muted">–</span>;
@@ -125,6 +129,7 @@ export function Remaining({ person }: { person: MonitorPerson }) {
 }
 
 export function ProgressBar({ value, max }: { value: number; max: number }) {
+  'use memo';
   return (
     <span className="flex items-center gap-2">
       <span className="h-2 w-16 overflow-hidden rounded-full bg-border" aria-hidden>
@@ -160,6 +165,7 @@ export function SummaryBar({
   active: keyof Counts | null;
   onPick: (key: keyof Counts) => void;
 }) {
+  'use memo';
   const { t } = useTranslation();
   return (
     <section
@@ -190,6 +196,7 @@ export function SummaryBar({
 
 /** Các dấu hiệu "Cần chú ý" (Q252) của một người, mỗi dấu hiệu một huy hiệu có biểu tượng và chữ. */
 export function ReasonBadges({ person, total }: { person: MonitorPerson; total: number }) {
+  'use memo';
   const { t } = useTranslation();
   const badge: Record<AttentionReason, ReactNode> = {
     disconnected: (

@@ -35,6 +35,7 @@ function Check({
   label: string;
   onChange: () => void;
 }) {
+  'use memo';
   return (
     <label className="-m-2 inline-flex size-12 shrink-0 cursor-pointer items-center justify-center pointer-fine:size-9">
       <input
@@ -64,6 +65,7 @@ export function CardsView({
   onOpen,
   onExtend,
 }: ViewProps) {
+  'use memo';
   const { t } = useTranslation();
   return (
     <ul className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
@@ -125,6 +127,7 @@ export function TableView({
   onPress,
   onToggleAll,
 }: ViewProps) {
+  'use memo';
   const { t } = useTranslation();
   // Ở bảng, Mã đề có cột riêng; ở dạng thẻ (điện thoại) thì nằm trong dòng định danh.
   const nameCell = (p: MonitorPerson, withVariant = false) => (
@@ -246,6 +249,7 @@ const SEAT_LOOK: Record<MonitorPerson['state'], string> = {
 
 /** Dòng dưới của ô: chỉ phần này đăng ký đồng hồ 1 giây, nên mỗi giây không vẽ lại cả trăm ô. */
 function SeatFoot({ p, glyph }: { p: MonitorPerson; glyph: boolean }) {
+  'use memo';
   const { t } = useTranslation();
   const left = useRemaining(p);
   const text = glyph
@@ -297,6 +301,7 @@ function Seat({
   picked: boolean;
   onPress: () => void;
 }) {
+  'use memo';
   const { t } = useTranslation();
   const pct = totalItems > 0 ? Math.round((p.answered / totalItems) * 100) : 0;
   const glyph = {
@@ -354,6 +359,7 @@ function Seat({
 }
 
 export function GridView({ people, totalItems, selected, openId, onPress }: ViewProps) {
+  'use memo';
   const { t } = useTranslation();
   const groups = useMemo(() => {
     const map = new Map<string, MonitorPerson[]>();

@@ -1,9 +1,10 @@
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import babel from '@rolldown/plugin-babel';
 import tailwindcss from '@tailwindcss/vite';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
-import react from '@vitejs/plugin-react';
+import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 
 /** Điền mã bản dựng vào `sw.js` (băm danh sách file trong /assets): mỗi bản dựng một kho vỏ ứng dụng riêng. */
@@ -47,6 +48,8 @@ export default defineConfig({
   plugins: [
     tanstackRouter({ target: 'react', autoCodeSplitting: true }),
     react(),
+    // React Compiler chỉ biên dịch hàm có 'use memo' trong thân (ADR-0012); tệp không có chữ đó không qua Babel.
+    babel({ presets: [reactCompilerPreset({ compilationMode: 'annotation' })] }),
     tailwindcss(),
     serviceWorkerBuildId(),
   ],
