@@ -36,6 +36,7 @@ export function MonitorDialogs({
   notStarted: number;
   onClose: () => void;
 }) {
+  'use memo';
   const { t } = useTranslation();
   // Người còn Hoàn tác được trong hộp Hoàn tác; hook gọi trước khi thoát sớm để thứ tự hook không đổi.
   const undoPeople =

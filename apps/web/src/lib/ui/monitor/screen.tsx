@@ -44,6 +44,7 @@ const PAGE_SIZE = 100;
  * người, một nhóm hoặc cả phòng để Cộng giờ và Buộc nộp. Cập nhật bằng cách hỏi lại mỗi 5 giây (Socket.IO ở 4d-3).
  */
 export function MonitorScreen({ sessionId }: { sessionId: string }) {
+  'use memo';
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [live, setLive] = useState(false);
@@ -94,6 +95,7 @@ function MonitorBody({
   offline: boolean;
   live: boolean;
 }) {
+  'use memo';
   const { t } = useTranslation();
   const { people, totalItems } = data;
   const clock = useMemo(
@@ -508,6 +510,7 @@ function UndoBar({
   until: string | null;
   onUndo: () => void;
 }) {
+  'use memo';
   const { t } = useTranslation();
   const left = useUndoLeft(until);
   return (
@@ -533,6 +536,7 @@ function ProgressDistribution({
   people: MonitorSnapshot['people'];
   totalItems: number;
 }) {
+  'use memo';
   const { t } = useTranslation();
   const buckets = useMemo(() => {
     const out = Array.from({ length: 8 }, (_, i) => ({

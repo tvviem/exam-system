@@ -1,9 +1,10 @@
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import babel from '@rolldown/plugin-babel';
 import tailwindcss from '@tailwindcss/vite';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
-import react from '@vitejs/plugin-react';
+import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 
 /** Điền mã bản dựng vào `sw.js` (băm danh sách file trong /assets): mỗi bản dựng một kho vỏ ứng dụng riêng. */
@@ -43,10 +44,41 @@ function securityHeaders(): Record<string, string> {
   );
 }
 
+/** ĐO THỬ (Q599): RC=babel-annotation | babel-infer | oxc-annotation | oxc-infer; bỏ trống là không bật. */
+const rc = process.env.RC ?? '';
+const [rcEngine, rcMode] = rc.split('-') as [string, 'annotation' | 'infer'];
+const compilerPlugins =
+  rcEngine === 'babel'
+    ? [
+        react(),
+        babel({
+          presets: [
+            reactCompilerPreset({
+              compilationMode: rcMode,
+              ...(process.env.RC_LOG && {
+                logger: {
+                  logEvent: (
+                    file: string | null,
+                    e: { kind: string; fnName?: string | null; reason?: string; detail?: unknown },
+                  ) =>
+                    appendFileSync(
+                      process.env.RC_LOG as string,
+                      `${JSON.stringify({ file, kind: e.kind, fn: e.fnName, detail: String((e as { detail?: { reason?: string } }).detail?.reason ?? e.reason ?? '') })}\n`,
+                    ),
+                },
+              }),
+            } as Parameters<typeof reactCompilerPreset>[0]),
+          ],
+        }),
+      ]
+    : rcEngine === 'oxc'
+      ? [react({ compiler: { compilationMode: rcMode } })]
+      : [react()];
+
 export default defineConfig({
   plugins: [
     tanstackRouter({ target: 'react', autoCodeSplitting: true }),
-    react(),
+    ...compilerPlugins,
     tailwindcss(),
     serviceWorkerBuildId(),
   ],
