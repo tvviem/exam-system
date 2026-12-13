@@ -1,6 +1,6 @@
 import { NUDGE_JITTER_MAX_MS, REALTIME_EVENT, REALTIME_JOIN } from '@exam/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { reopenWatchLeftMs } from '../force-confirm';
 import { realtime } from '../realtime';
 import { attemptQueryKey, fetchAttemptOnline } from '../take';
@@ -24,11 +24,10 @@ export function useReopenWatch(options: {
 }) {
   const queryClient = useQueryClient();
   const { attemptId, submittedAt, reason, serverNow } = options;
-  const mounted = useRef(performance.now());
-
   useEffect(() => {
-    const left = () =>
-      reopenWatchLeftMs(submittedAt, reason, serverNow, performance.now() - mounted.current);
+    // `serverNow` là giờ server lúc nhận trạng thái này: đo khoảng đã trôi từ lúc bắt đầu theo dõi trạng thái đó.
+    const since = performance.now();
+    const left = () => reopenWatchLeftMs(submittedAt, reason, serverNow, performance.now() - since);
     if (left() <= 0) return;
     let disposed = false;
     let busy = false;

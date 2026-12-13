@@ -14,8 +14,7 @@
       "**/*.json",
       "**/*.css",
       "!**/drizzle/meta",
-      "!**/routeTree.gen.ts",
-      "!eslint-suppressions.json"
+      "!**/routeTree.gen.ts"
     ]
   },
   "formatter": {

@@ -45,7 +45,7 @@ Nạp skill ngay khi bắt đầu việc, trước khi thiết kế hoặc viế
 
 Chỉ dùng `useEffect` để đồng bộ với hệ thống ngoài React (mạng, socket, hẹn giờ, DOM, thư viện ngoài). Đọc API trình duyệt hoặc kho ngoài thì dùng `useSyncExternalStore`; Effect cần prop/state mới nhất mà không chạy lại thì dùng `useEffectEvent` (không gán `ref.current` trong lúc render); giá trị suy ra thì tính khi render; đặt lại state khi prop đổi thì đổi `key` hoặc đặt lại trong hàm xử lý sự kiện. Bảng đầy đủ ở [ADR-0011](docs/adr/0011-effect-chi-de-dong-bo-voi-he-thong-ngoai.md).
 
-`pnpm lint` chạy thêm ESLint với các luật của `eslint-plugin-react-hooks`. Vi phạm cũ được ghi trong `eslint-suppressions.json`, chờ rà theo đợt; đừng thêm vào đó. Sửa xong một chỗ cũ thì chạy `pnpm lint:react --prune-suppressions` để xóa dòng tương ứng.
+`pnpm lint` chạy thêm ESLint với các luật của `eslint-plugin-react-hooks` (bộ phân tích của React Compiler). Mã hiện không còn vi phạm nào: vi phạm mới thì sửa, không tắt luật hay ghi nhận để bỏ qua.
 
 ## Hiệu năng
 

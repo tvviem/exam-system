@@ -17,7 +17,15 @@ import {
   Timer,
   TriangleAlert,
 } from 'lucide-react';
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorMessage } from '../errors';
 import { candidateVariantLabel } from '../session-variants';
@@ -201,37 +209,39 @@ function useAttemptSession(view: AttemptView): RunnerSession {
       alive.current = false;
     };
   }, []);
-  const { drain, change } = saver;
-  const unsavedRef = useRef(0);
-  unsavedRef.current = saver.unsaved;
+  const { drain, change, unsavedNow } = saver;
+  // Lý do dừng phát hiện được trong một vòng bất đồng bộ (sau `await`): ghi vào state ở lời hứa, không ngay trong Effect.
+  const stopWith = useCallback((reason: StopReason | null) => {
+    if (reason) setStop(reason);
+  }, []);
 
-  /** Lượt đã đóng ở server (hết giờ, bị Hủy): lấy trạng thái "đã nộp" thật; mất mạng thì thử lại cho đến khi được. */
-  const closeNow = useCallback(async () => {
+  /**
+   * Lượt đã đóng ở server (hết giờ, bị Hủy): lấy trạng thái "đã nộp" thật; mất mạng thì thử lại cho đến khi được. Trả lý do dừng
+   * nếu thiết bị đã bị thu hồi.
+   */
+  const closeNow = useCallback(async (): Promise<StopReason | null> => {
     while (alive.current) {
       try {
         // Hỏi thẳng server: bản sao trên máy không cho biết Lượt đã đóng.
         const state = await fetchAttemptOnline(attemptId);
         // Câu còn chờ gửi khi Lượt đóng sẽ không được nhận: nói rõ, không để mất âm thầm.
+        const lost = unsavedNow();
         queryClient.setQueryData(
           attemptQueryKey(attemptId),
-          state.status === 'submitted' && unsavedRef.current > 0
-            ? { ...state, lostAnswers: unsavedRef.current }
-            : state,
+          state.status === 'submitted' && lost > 0 ? { ...state, lostAnswers: lost } : state,
         );
-        return;
+        return null;
       } catch (error) {
-        if (stopReasonOf(error) === 'DEVICE_REVOKED') {
-          setStop('DEVICE_REVOKED');
-          return;
-        }
+        if (stopReasonOf(error) === 'DEVICE_REVOKED') return 'DEVICE_REVOKED';
         await sleep(3000);
       }
     }
-  }, [attemptId, queryClient]);
+    return null;
+  }, [attemptId, queryClient, unsavedNow]);
 
   useEffect(() => {
-    if (stop === 'ATTEMPT_CLOSED') void closeNow();
-  }, [stop, closeNow]);
+    if (stop === 'ATTEMPT_CLOSED') void closeNow().then(stopWith);
+  }, [stop, closeNow, stopWith]);
 
   // Máy ngủ hoặc tab bị ẩn làm đồng hồ trình duyệt chậm lại: khi hiện lại, hỏi server giờ chính xác (cũng biết nếu Lượt đã đóng).
   const { resync } = countdown;
@@ -262,19 +272,20 @@ function useAttemptSession(view: AttemptView): RunnerSession {
     },
     onError: (error) => {
       const reason = stopReasonOf(error);
-      if (reason === 'ATTEMPT_CLOSED') void closeNow();
+      if (reason === 'ATTEMPT_CLOSED') void closeNow().then(stopWith);
       else if (reason) setStop(reason);
     },
   });
 
   // Hết giờ: nộp ngay, nhưng phải lưu xong các câu còn chờ trước; mất mạng thì thử lại cho đến khi được (server vẫn tự
   // đóng Lượt sau ân hạn, nên Lượt không bao giờ treo).
+  // Đã hết giờ một lần thì giữ màn "đang nộp" (chỉnh ngay khi dựng, không qua Effect).
   const [timedOut, setTimedOut] = useState(false);
+  if (countdown.warning === 'over' && !timedOut) setTimedOut(true);
   const expiring = useRef(false);
-  const expire = useCallback(async () => {
-    if (expiring.current) return;
+  const expire = useCallback(async (): Promise<StopReason | null> => {
+    if (expiring.current) return null;
     expiring.current = true;
-    setTimedOut(true);
     while (alive.current) {
       if (!(await drain())) {
         await sleep(3000);
@@ -284,18 +295,19 @@ function useAttemptSession(view: AttemptView): RunnerSession {
         const state = await submitAttempt(attemptId);
         void forgetAttemptLocally(attemptId);
         queryClient.setQueryData(attemptQueryKey(attemptId), state);
-        return;
+        return null;
       } catch (error) {
         const reason = stopReasonOf(error);
         if (reason === 'ATTEMPT_CLOSED') return closeNow();
-        if (reason) return setStop(reason);
+        if (reason) return reason;
         await sleep(3000);
       }
     }
+    return null;
   }, [drain, queryClient, attemptId, closeNow]);
   useEffect(() => {
-    if (countdown.warning === 'over') void expire();
-  }, [countdown.warning, expire]);
+    if (timedOut) void expire().then(stopWith);
+  }, [timedOut, expire, stopWith]);
 
   const setValue = (itemId: string, value: unknown, kind: 'choice' | 'text' = 'choice') => {
     setAnswers((previous) => withValue(previous, itemId, value));
@@ -442,9 +454,7 @@ function AttemptScreen({
   const remaining = remainingOf(progress);
   // Bộ lọc không còn câu nào (vừa làm xong, bỏ đánh dấu): tắt lọc để bảng không trống.
   const reviewEmpty = review !== null && indexesOfKind(cells, review).length === 0;
-  useEffect(() => {
-    if (reviewEmpty) setReview(null);
-  }, [reviewEmpty]);
+  if (reviewEmpty) setReview(null);
 
   // Chiều cao thanh trên (đồng hồ + thông báo ghim) đổi theo nội dung: neo cuộn của từng câu chừa đúng chỗ đó, nên
   // nhảy tới câu không bị thanh trên che mất tiêu đề (Q282).
@@ -972,12 +982,11 @@ function NoticeStack({
   const shown = ordered[0];
   const shownId = shown?.id;
   const autoClose = shown !== undefined && shown.kind !== 'warning';
-  // `onDismiss` đổi mỗi lần vẽ lại (đồng hồ chạy mỗi giây): giữ trong ref để bộ đếm 15 giây không bị đặt lại.
-  const dismiss = useRef(onDismiss);
-  dismiss.current = onDismiss;
+  // `onDismiss` đổi mỗi lần vẽ lại (đồng hồ chạy mỗi giây): Effect Event để bộ đếm 15 giây không bị đặt lại.
+  const dismiss = useEffectEvent(onDismiss);
   useEffect(() => {
     if (!shownId || !autoClose) return;
-    const timer = setTimeout(() => dismiss.current(shownId), AUTO_DISMISS_MS);
+    const timer = setTimeout(() => dismiss(shownId), AUTO_DISMISS_MS);
     return () => clearTimeout(timer);
   }, [shownId, autoClose]);
   if (!shown) return null;

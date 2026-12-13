@@ -4,7 +4,7 @@ import {
   REALTIME_EVENT,
   REALTIME_JOIN,
 } from '@exam/shared';
-import { useEffect, useRef } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 import { realtime } from '../realtime';
 import { sendHeartbeat } from '../take';
 import { newId } from '../uuid';
@@ -51,13 +51,16 @@ export function useHeartbeat(options: {
   onStop: (reason: StopReason) => void;
   onNotices: (notices: Notice[]) => void;
 }) {
-  const callbacks = useRef(options);
-  callbacks.current = options;
   const { attemptId, active } = options;
+  // Các hàm báo ra ngoài luôn là bản mới nhất mà không khởi động lại vòng heartbeat (useEffectEvent, ADR-0011).
+  const firstSince = useEffectEvent(() => options.since);
+  const onServerTime = useEffectEvent(options.onServerTime);
+  const onStop = useEffectEvent(options.onStop);
+  const onNotices = useEffectEvent(options.onNotices);
 
   useEffect(() => {
     if (!active) return;
-    let state: HeartbeatState = emptyBeats(storedCursor(attemptId) ?? callbacks.current.since);
+    let state: HeartbeatState = emptyBeats(storedCursor(attemptId) ?? firstSince());
     let stopped = false;
     let disposed = false;
     let sending = false;
@@ -85,24 +88,24 @@ export function useHeartbeat(options: {
         storeCursor(attemptId, state.cursor);
         if (reply.status === 'submitted') {
           stopped = true;
-          callbacks.current.onStop('ATTEMPT_CLOSED');
+          onStop('ATTEMPT_CLOSED');
         } else if (!reply.deviceOk) {
           stopped = true;
-          callbacks.current.onStop('DEVICE_REVOKED');
+          onStop('DEVICE_REVOKED');
         } else {
           if (reply.deadline)
-            callbacks.current.onServerTime({
+            onServerTime({
               deadline: reply.deadline,
               serverNow: reply.serverNow,
             });
-          if (acked.fresh.length > 0) callbacks.current.onNotices(acked.fresh);
+          if (acked.fresh.length > 0) onNotices(acked.fresh);
         }
       } catch (error) {
         if (disposed) return;
         const reason = stopReasonOf(error);
         if (reason) {
           stopped = true;
-          callbacks.current.onStop(reason);
+          onStop(reason);
         }
         // Lỗi mạng: giữ nguyên sự kiện, nhịp sau gửi lại cùng mã nên server không ghi trùng.
       } finally {

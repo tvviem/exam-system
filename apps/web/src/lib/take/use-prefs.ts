@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useMediaQuery } from '../use-media-query';
 import { defaultViewMode, PREFS_KEY, type Prefs, parsePrefs, WIDE_PX } from './prefs';
 
@@ -16,24 +16,17 @@ export function usePrefs() {
   // Chỉ dựng lại khi vượt ngưỡng bề rộng, không phải mỗi lần đổi kích thước cửa sổ.
   const wide = useMediaQuery(WIDE_QUERY);
 
-  // Ghi vào localStorage sau khi dựng, không ghi trong hàm cập nhật state (React có thể gọi hàm đó hai lần).
-  const first = useRef(true);
-  useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
+  // Ghi ngay lúc người dùng đổi (không qua Effect và cờ "lần dựng đầu"); không ghi trong hàm cập nhật state vì React có thể
+  // gọi hàm đó hai lần.
+  const update = (change: Partial<Prefs>) => {
+    const next = { ...prefs, ...change };
+    setPrefs(next);
     try {
-      localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+      localStorage.setItem(PREFS_KEY, JSON.stringify(next));
     } catch {
       // Không lưu được thì thôi.
     }
-  }, [prefs]);
-
-  const update = useCallback(
-    (change: Partial<Prefs>) => setPrefs((previous) => ({ ...previous, ...change })),
-    [],
-  );
+  };
 
   const mode = prefs.viewMode === 'auto' ? defaultViewMode(wide ? WIDE_PX : 0) : prefs.viewMode;
   return { prefs, update, mode, wide };
