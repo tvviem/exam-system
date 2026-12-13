@@ -284,6 +284,16 @@ Mọi ô mật khẩu dùng `PasswordField` (`password-fields.test.ts` giữ):
 - Không chặn sao chép, dán hay trình quản lý mật khẩu (trợ năng, WCAG 2.2 "Accessible Authentication").
 - Đang hiện thì tắt tự viết hoa, tự sửa chính tả của bàn phím.
 
+## 18. Giao diện Ván chơi (12/12/2026)
+
+Ván chơi là ôn tập tại lớp, không phải làm bài thi, nên **nguyên tắc 1 và 5 (yên tĩnh, tránh vui nhộn) không áp dụng** cho Bảng điều khiển ván, Màn chiếu và điện thoại của Người chơi. Mọi trang của Phiên thi giữ nguyên các nguyên tắc ở mục 1. Thiết kế đầy đủ ở [docs/plan/van-choi-tai-lop-thiet-ke.md](plan/van-choi-tai-lop-thiet-ke.md).
+
+- Vẫn giữ nguyên tắc 2–4: mọi trạng thái (đã chốt, chốt khi hết giờ, đúng, sai) có chữ hoặc biểu tượng, không chỉ màu hay chuyển động; vùng chạm 48 px; chạm là thấy đổi trong 100 ms.
+- Chữ giữ Be Vietnam Pro. Màu Cảnh tươi hơn bảng màu thi, nhưng nút và chữ vẫn đạt tương phản 4,5:1.
+- Hoạt họa Bảng điều khiển và Màn chiếu bằng Canvas 2D tự viết (Q589); điện thoại dùng CSS transform. `prefers-reduced-motion` thay nhảy, rơi, pháo giấy bằng mờ dần và đổi màu.
+- Không làm người sai xấu hổ: Màn chiếu mặc định hiện tên gọi, không loại ai; người sai rơi xuống vùng nguy hiểm của Cảnh rồi chơi tiếp.
+- Âm thanh chỉ bật trên Màn chiếu; điện thoại tắt mặc định.
+
 ## Quyết định (Q71–Q75)
 
 | Câu | Câu hỏi | Quyết định |

@@ -14,7 +14,7 @@ Dùng đúng thuật ngữ trong [GLOSSARY.md](GLOSSARY.md) (ví dụ Người r
 
 ## Bất biến của hệ thống
 
-- Đáp án đúng chỉ tồn tại ở server: không có trong response API nào gửi cho Người dự thi, kể cả sau khi Công bố kết quả.
+- Đáp án đúng chỉ tồn tại ở server: không có trong response API nào gửi cho Người dự thi, kể cả sau khi Công bố kết quả. Ngoại lệ duy nhất: Vòng đã Hé lộ của Ván chơi ([ADR-0013](docs/adr/0013-van-choi-he-lo-dap-an.md)).
 - Server quyết định thời gian (`deadline`) và điểm; client chỉ hiển thị.
 - Câu trả lời được ghi vào PostgreSQL trước khi API báo lưu thành công.
 - Lượt làm bài, Chấm và Phúc khảo chỉ đọc bản chụp trong `exam_items.snapshot`.
