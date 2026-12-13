@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import { apiFetch } from './api';
 
 /** Hai loại liên kết đặt mật khẩu ở trang công khai. */
@@ -59,14 +59,14 @@ export function takeTokenFromHash(): string {
  * lại): trả mã mới để trang dùng làm `key` và dựng lại từ đầu thay vì giữ kết quả của liên kết cũ.
  */
 export function useLinkToken(): string {
-  const [token, setToken] = useState(takeTokenFromHash);
-  useEffect(() => {
-    const onChange = () => {
-      const next = takeTokenFromHash();
-      if (next) setToken(next);
-    };
-    window.addEventListener('hashchange', onChange);
-    return () => window.removeEventListener('hashchange', onChange);
-  }, []);
-  return token;
+  return useSyncExternalStore(subscribeHash, takeTokenFromHash);
+}
+
+/** Báo React đọc lại khi mảnh `#` mang mã mới; `takeTokenFromHash` đã giữ mã và xóa nó khỏi thanh địa chỉ. */
+function subscribeHash(notify: () => void) {
+  const onChange = () => {
+    if (takeTokenFromHash()) notify();
+  };
+  window.addEventListener('hashchange', onChange);
+  return () => window.removeEventListener('hashchange', onChange);
 }

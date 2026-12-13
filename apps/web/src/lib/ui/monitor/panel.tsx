@@ -3,16 +3,9 @@ import { type ReactNode, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { MonitorPerson } from '../../monitor';
 import { isLive } from '../../monitor-view';
+import { useMediaQuery, WIDE_SCREEN } from '../../use-media-query';
 import { Badge, Button, Dialog } from '..';
-import {
-  clockText,
-  ProgressBar,
-  ReasonBadges,
-  Remaining,
-  StateBadge,
-  useMedia,
-  useUndoLeft,
-} from './parts';
+import { clockText, ProgressBar, ReasonBadges, Remaining, StateBadge, useUndoLeft } from './parts';
 
 export interface PanelHandlers {
   onExtend: (userId: string) => void;
@@ -40,7 +33,8 @@ export function PersonPanel({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const wide = useMedia('(min-width: 1024px)');
+  // Màn rộng từ 1024 px thì chi tiết nằm trong ngăn kéo bên phải; hẹp hơn thì là bottom sheet (Dialog).
+  const wide = useMediaQuery(WIDE_SCREEN);
   useEffect(() => {
     if (!wide || !person || !closeOnEscape) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();

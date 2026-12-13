@@ -250,3 +250,26 @@ test('Theo dõi: rời màn hình nhiều lần thì Cần chú ý; Cảnh cáo 
     sv1.getByRole('alert').filter({ hasText: 'Mở tab khác trong giờ thi' }),
   ).toBeVisible();
 });
+
+test('Theo dõi: kéo cửa sổ qua mốc 1024 px thì ngăn chi tiết đổi giữa ngăn kéo bên phải và bottom sheet, không mất người đang mở', async ({
+  browser,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'đổi bề rộng cửa sổ chỉ có ý nghĩa trên máy tính');
+  const { examiner, sessionId, candidate } = await room(browser, 'desktop', 'mq');
+  await candidate(1);
+  await examiner.setViewportSize({ width: 1280, height: 800 });
+  await openMonitor(examiner, sessionId);
+  await openPerson(examiner, /Thí sinh Theo dõi 1/);
+  const drawer = examiner.getByRole('complementary', { name: /Thí sinh Theo dõi 1/ });
+  const sheet = examiner.getByRole('dialog', { name: /Thí sinh Theo dõi 1/ });
+  await expect(drawer).toBeVisible();
+  await expect(sheet).toHaveCount(0);
+
+  await examiner.setViewportSize({ width: 1023, height: 800 });
+  await expect(sheet).toBeVisible();
+  await expect(drawer).toHaveCount(0);
+
+  await examiner.setViewportSize({ width: 1024, height: 800 });
+  await expect(drawer).toBeVisible();
+  await expect(sheet).toHaveCount(0);
+});

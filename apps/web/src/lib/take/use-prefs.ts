@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useMediaQuery } from '../use-media-query';
 import { defaultViewMode, PREFS_KEY, type Prefs, parsePrefs, WIDE_PX } from './prefs';
 
 const WIDE_QUERY = `(min-width: ${WIDE_PX}px)`;
@@ -13,13 +14,7 @@ export function usePrefs() {
     }
   });
   // Chỉ dựng lại khi vượt ngưỡng bề rộng, không phải mỗi lần đổi kích thước cửa sổ.
-  const [wide, setWide] = useState(() => window.matchMedia(WIDE_QUERY).matches);
-  useEffect(() => {
-    const query = window.matchMedia(WIDE_QUERY);
-    const onChange = () => setWide(query.matches);
-    query.addEventListener('change', onChange);
-    return () => query.removeEventListener('change', onChange);
-  }, []);
+  const wide = useMediaQuery(WIDE_QUERY);
 
   // Ghi vào localStorage sau khi dựng, không ghi trong hàm cập nhật state (React có thể gọi hàm đó hai lần).
   const first = useRef(true);

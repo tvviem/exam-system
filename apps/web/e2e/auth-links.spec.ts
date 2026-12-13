@@ -97,6 +97,23 @@ test('E-02: mã bị xóa khỏi thanh địa chỉ sau khi đọc, và trang kh
   await expect(page.getByText('Liên kết không hợp lệ')).toBeVisible();
 });
 
+test('E-02b: dán liên kết khác vào cùng tab (chỉ đổi mảnh #): trang dựng lại theo mã mới và lại xóa mã khỏi thanh địa chỉ', async ({
+  page,
+}, testInfo) => {
+  const cu = await seed(testInfo.project.name, 'dan-cu', { usedMinutesAgo: 30 });
+  const moi = await seed(testInfo.project.name, 'dan-moi');
+  await page.goto(`/activate#${cu.token}`);
+  await expect(page.getByRole('heading', { name: 'Liên kết đã được dùng' })).toBeVisible();
+
+  await page.evaluate((token) => {
+    window.location.hash = token;
+  }, moi.token);
+  await expect(page.getByRole('heading', { name: 'Kích hoạt tài khoản' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Liên kết đã được dùng' })).toHaveCount(0);
+  expect(new URL(page.url()).hash).toBe('');
+  expect(page.url()).not.toContain(moi.token);
+});
+
 test('E-03: liên kết đặt lại mật khẩu: mật khẩu yếu bị báo lỗi ngay tại ô, đặt đúng thì thành công', async ({
   page,
 }, testInfo) => {
