@@ -63,4 +63,4 @@ Trang làm bài (`take-attempt.tsx` và `lib/take/`) có 11 Effect thuộc nhóm
 | Q596 | Chấp nhận quy ước "Effect chỉ để đồng bộ với hệ thống ngoài React" và bảng kỹ thuật ở trên? | Chấp nhận |
 | Q597 | Rà 29 chỗ theo đợt B → C → D → E, mỗi đợt một PR nhỏ có test, trang làm bài sau cùng và không làm sát ngày thi? | Đồng ý; khoảng 4–5 PR |
 | Q598 | Thêm ESLint chỉ với `eslint-plugin-react-hooks` vào CI để máy kiểm các luật mới (Biome không có)? | Có, chạy cùng Biome, chỉ bật luật của plugin này |
-| Q599 | React Compiler: thử đo trên nhánh riêng sau khi rà xong, chế độ `annotation` trước, chỉ bật rộng khi số đo tốt hơn? | Đồng ý; quyết bật hay không bằng ADR sau khi có số đo |
+| Q599 | React Compiler: thử đo trên nhánh riêng sau khi rà xong, chế độ `annotation` trước, chỉ bật rộng khi số đo tốt hơn? | Đồng ý; quyết bật hay không bằng ADR sau khi có số đo (đã đo: [ADR-0012](0012-react-compiler-che-do-annotation.md)) |
