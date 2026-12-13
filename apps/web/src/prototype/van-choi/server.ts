@@ -37,6 +37,7 @@ interface RoundRecord {
 
 interface Player extends HostPlayer {
   lastSeen: number;
+  autoCommitted: boolean;
   /** Kịch bản của người chơi giả trong vòng hiện tại. */
   plan: { at: number; option: number; commit?: boolean }[];
   skill: number;
@@ -175,6 +176,7 @@ class Game {
     for (const p of this.players.values()) {
       p.lean = null;
       p.committed = false;
+      p.autoCommitted = false;
       p.path = [];
       p.last = null;
       if (p.bot) this.planBot(p);
@@ -240,6 +242,7 @@ class Game {
     for (const p of this.players.values()) {
       if (!p.committed && p.lean !== null) {
         p.committed = true;
+        p.autoCommitted = true;
         p.records.set(this.roundIndex, {
           option: p.lean,
           commitMs: this.totalMs(),
@@ -404,6 +407,7 @@ class Game {
             correct: p.correct,
             lean: p.lean,
             committed: p.committed,
+            autoCommitted: p.autoCommitted,
             last: p.last,
           }
         : null,
@@ -490,6 +494,7 @@ function fresh(id: string, fullName: string, avatar: Avatar, bot: boolean): Play
     correct: 0,
     lean: null,
     committed: false,
+    autoCommitted: false,
     path: [],
     last: null,
     lastSeen: Date.now(),

@@ -276,3 +276,7 @@ Góp ý của chủ dự án sau lần chạy thử đầu (12/12/2026), đã s�
 - Bảng mạch làm lại theo phong cách neon: nền xanh đêm, đường mạch có gói dữ liệu chạy, chip viền phát sáng, Vùng lỗi đỏ nhấp nháy.
 - React: đọc dữ liệu máy chủ và trạng thái toàn màn hình bằng `useSyncExternalStore`, gọi lại từ Canvas và phím tắt bằng `useEffectEvent`, chỉnh state ngay khi render thay cho Effect đặt lại state; `useEffect` chỉ còn ở chỗ đồng bộ với hệ thống ngoài React (bộ vẽ, kênh mạng, hẹn giờ, trình nghe sự kiện).
 
+Góp ý lần chạy thử thứ hai (13/12/2026): người chơi đã chạm Phương án mà không bấm Chốt thì sao khi hết giờ? Máy chủ chốt Lựa chọn tạm đang có (đúng nghĩa **Chốt** ở mục 3), chấm như người tự chốt nhưng thời điểm chốt tính bằng hết giờ. Đã sửa trong G0:
+- Điện thoại báo rõ hệ thống đã chốt thay: "Hết giờ: đã chốt B theo lựa chọn của bạn", nhãn "Chốt khi hết giờ" trên Phương án, và sau Hé lộ là "Đã chốt B khi hết giờ".
+- Hết giờ hoặc đã chốt thì điện thoại chỉ hiện điều máy chủ đã ghi, không hiện lựa chọn trên máy. Lần chạm cuối tới máy chủ sau hạn (mạng chậm) thì báo "Lần chạm C đến máy chủ sau khi hết giờ nên không được tính", để không ai tưởng mình chọn C trong khi hệ thống ghi A.
+- Bài học cho G1: máy chủ thật phải từ chối mọi Lựa chọn tạm và Chốt đến sau `deadline` ngay khi nhận (G0 chỉ kiểm hạn theo nhịp 100 ms nên còn nhận một lần chạm trễ trong nhịp đó). Kiểm thử tích hợp có ca "chạm sau hạn bị từ chối" và "hết giờ chốt Lựa chọn tạm".

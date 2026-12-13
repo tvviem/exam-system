@@ -112,9 +112,13 @@ function Game({ player, state }: { player: ReturnType<typeof usePlayer>; state: 
   // Chỉnh state ngay khi render (không ghi ref trong lúc render, không cần Effect).
   const [heldScore, setHeldScore] = useState(me.score);
   if ((state.phase !== 'revealed' || shown) && heldScore !== me.score) setHeldScore(me.score);
-  // Lựa chọn hiện ngay trên máy này (không chờ máy chủ); máy chủ vẫn là nơi quyết định.
+  // Lựa chọn hiện ngay trên máy này (không chờ máy chủ) trong lúc còn chọn được. Đã chốt hoặc hết giờ thì chỉ hiện điều máy
+  // chủ đã ghi: lần chạm cuối có thể chưa tới máy chủ trước hạn, khi đó máy chủ chốt lựa chọn trước đó (hoặc không có gì).
   const [local, setLocal] = useState<{ round: number; option: number } | null>(null);
-  const selected = local?.round === state.roundIndex ? local.option : me.lean;
+  const localNow = local?.round === state.roundIndex ? local.option : null;
+  const choosing = state.phase === 'thinking' && !me.committed;
+  const selected = choosing ? (localNow ?? me.lean) : me.lean;
+  const lateTap = !choosing && localNow !== null && localNow !== me.lean;
 
   if (state.phase === 'lobby') {
     return (
@@ -194,7 +198,7 @@ function Game({ player, state }: { player: ReturnType<typeof usePlayer>; state: 
               <RichTextView doc={o} className="min-w-0 flex-1 font-serif text-lg" />
               {isSel && !revealed && (
                 <span className="text-sm font-semibold">
-                  {me.committed ? 'Đã chốt' : 'Đang chọn'}
+                  {me.autoCommitted ? 'Chốt khi hết giờ' : me.committed ? 'Đã chốt' : 'Đang chọn'}
                 </span>
               )}
               {isKey && <span className="font-semibold text-success">✓</span>}
@@ -213,8 +217,19 @@ function Game({ player, state }: { player: ReturnType<typeof usePlayer>; state: 
               me.committed &&
               `Đã chốt ${OPTION_LABELS[me.lean ?? 0]}. Chờ Hé lộ… (${state.committedCount}/${state.playerCount})`}
             {state.phase === 'closed' &&
-              (me.committed ? 'Hết giờ. Chờ Hé lộ…' : 'Hết giờ rồi, câu sau nhé!')}
-            {revealed && 'Nhìn lên Màn chiếu nghe giảng nhé.'}
+              (me.autoCommitted
+                ? `Hết giờ: đã chốt ${OPTION_LABELS[me.lean ?? 0]} theo lựa chọn của bạn. Chờ Hé lộ…`
+                : me.committed
+                  ? 'Hết giờ. Chờ Hé lộ…'
+                  : 'Hết giờ rồi, câu sau nhé!')}
+            {revealed &&
+              `${me.autoCommitted ? `Đã chốt ${OPTION_LABELS[me.lean ?? 0]} khi hết giờ. ` : ''}Nhìn lên Màn chiếu nghe giảng nhé.`}
+            {lateTap && (
+              <span className="mt-1 block text-warning">
+                {localNow !== null &&
+                  `Lần chạm ${OPTION_LABELS[localNow]} đến máy chủ sau khi hết giờ nên không được tính.`}
+              </span>
+            )}
           </p>
           {state.phase === 'thinking' && !me.committed && (
             <button

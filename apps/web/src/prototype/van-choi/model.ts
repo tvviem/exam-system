@@ -277,10 +277,23 @@ export interface PlayerState {
   question: (Omit<RoundQuestion, 'key'> & { key: number | null }) | null;
   deadline: number | null;
   serverNow: number;
-  me: Pick<
-    HostPlayer,
-    'id' | 'fullName' | 'avatar' | 'score' | 'streak' | 'correct' | 'lean' | 'committed' | 'last'
-  > | null;
+  me:
+    | (Pick<
+        HostPlayer,
+        | 'id'
+        | 'fullName'
+        | 'avatar'
+        | 'score'
+        | 'streak'
+        | 'correct'
+        | 'lean'
+        | 'committed'
+        | 'last'
+      > & {
+        /** Hệ thống chốt thay khi hết giờ (hoặc Hé lộ sớm) bằng Lựa chọn tạm đang có; người chơi chưa bấm Chốt. */
+        autoCommitted: boolean;
+      })
+    | null;
   rank: number | null;
   /** Số bậc tăng (dương) hoặc giảm (âm) sau lần Hé lộ gần nhất. */
   rankDelta: number;
