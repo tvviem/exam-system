@@ -389,3 +389,47 @@ _Avoid_: hạn khiếu nại
 **Chốt kết quả** (`Finalize`):
 Trạng thái Kết quả không còn thay đổi được, sau khi hết Thời hạn phúc khảo và mọi Phúc khảo đã được xử lý.
 _Avoid_: khóa điểm
+
+## Ván chơi
+
+**Ván chơi** (`LiveGame`):
+Một lần Người ra đề cho cả lớp cùng trả lời các Câu hỏi của một Bộ đề đã Phát hành, từng câu một, theo nhịp Người ra đề điều khiển, có Hé lộ sau mỗi câu. Không phải Phiên thi và không tạo Lượt làm bài.
+_Avoid_: quiz, game show, phòng chơi
+
+**Mã ván** (`GameCode`):
+Mã 6 chữ số do hệ thống sinh khi mở Ván chơi; Người dự thi nhập hoặc quét QR để vào. Khác Mã vào thi.
+_Avoid_: PIN, mã phòng
+
+**Người chơi** (`Player`):
+Một Người dự thi đã vào một Ván chơi, mang tên hiển thị và nhân vật trong ván đó.
+_Avoid_: thí sinh
+
+**Vòng** (`Round`):
+Phần của Ván chơi dành cho một Câu hỏi (hoặc một Mệnh đề của Chùm đúng/sai): mở câu, thời gian suy nghĩ, Chốt, Hé lộ.
+_Avoid_: lượt, câu
+
+**Lựa chọn tạm** (`Lean`):
+Phương án Người chơi đang chạm chọn trong Vòng, đổi tự do trước khi Chốt. Không phải Câu trả lời; chỉ Người ra đề thấy.
+_Avoid_: nháp
+
+**Chốt** (`Commit`):
+Người chơi xác nhận Lựa chọn tạm thành lựa chọn cuối của Vòng. Hết giờ thì hệ thống Chốt Lựa chọn tạm đang có. Khác Chốt kết quả.
+_Avoid_: khóa (trùng Khóa đăng nhập), nộp
+
+**Hé lộ** (`Reveal`):
+Người ra đề công bố Phương án đúng của Vòng cho cả lớp, kèm hoạt họa.
+_Avoid_: cắt dây, lật đáp án
+
+**Màn chiếu** (`StageView`):
+Màn hình chiếu cho cả lớp xem; mặc định không hiện tên thật và che Lựa chọn tạm đến lúc Hé lộ.
+
+**Bảng điều khiển ván** (`HostConsole`):
+Màn hình riêng của Người ra đề trong Ván chơi: thấy tên thật, Lựa chọn tạm trực tiếp, ai chưa Chốt, và các nút điều nhịp.
+
+**Cảnh** (`Scene`):
+Bộ hình và hoạt họa của một Ván chơi, ví dụ Bến đảo hay Trạm vũ trụ. Không liên quan Chủ đề câu hỏi.
+_Avoid_: chủ đề, theme
+
+**Câu đã lộ đáp án** (`ExposedQuestion`):
+Câu hỏi đã được Hé lộ trong ít nhất một Ván chơi.
+_Avoid_: câu cũ, câu hỏng
