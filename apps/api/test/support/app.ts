@@ -69,6 +69,7 @@ export async function createTestApp(
   if (!options.realMessageBuilder) builder.overrideProvider(MESSAGE_BUILDER).useValue(messages);
   const moduleRef = await builder.compile();
   queue.registry = moduleRef.get(JobRegistry);
+  queue.clock = clock;
   const app = moduleRef.createNestApplication<NestFastifyApplication>(new FastifyAdapter(), {
     logger: false,
   });

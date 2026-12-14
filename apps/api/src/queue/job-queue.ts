@@ -38,13 +38,26 @@ export interface JobPayloads {
   'backup.check': Record<string, never>;
   /** Gửi các thư đến hạn trong hàng đợi `email_outbox` (ADR-0009); `enqueue` kích ngay, cron mỗi phút làm lưới an toàn. */
   'mail.dispatch': Record<string, never>;
+  /** Đóng vòng Ván chơi đúng `deadline` (xếp với độ trễ khi mở vòng và +10 giây), Chốt thay, báo điện thoại (ADR-0014). */
+  'live-game.close-round': { roundId: string };
+  /** Tự Kết thúc Ván chơi không có thao tác nào trong 3 giờ (Q607), mỗi 10 phút. */
+  'live-game.sweep': Record<string, never>;
 }
 export type JobName = keyof JobPayloads;
 export type JobHandler<N extends JobName> = (payload: JobPayloads[N]) => Promise<void>;
 
 /** Nghiệp vụ chỉ biết cổng này; BullMQ là adapter, test dùng bản chạy tại chỗ. */
+export interface EnqueueOptions {
+  /** Chạy sau chừng này mili giây (job hẹn giờ). */
+  delayMs?: number;
+}
+
 export interface JobQueue {
-  enqueue<N extends JobName>(name: N, payload: JobPayloads[N]): Promise<void>;
+  enqueue<N extends JobName>(
+    name: N,
+    payload: JobPayloads[N],
+    options?: EnqueueOptions,
+  ): Promise<void>;
   /** Đặt job lặp theo lịch cron; gọi lại với cùng tên thì cập nhật lịch, không nhân đôi. */
   schedule<N extends JobName>(name: N, cron: string, payload: JobPayloads[N]): Promise<void>;
   /** Xóa bản ghi của các job đã chạy xong (trạng thái nghiệp vụ nằm ở PostgreSQL). Trả số bản ghi đã xóa. */

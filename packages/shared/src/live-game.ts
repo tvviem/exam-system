@@ -1,0 +1,32 @@
+// Hợp đồng kênh đẩy của Ván chơi giữa api và trình duyệt (ADR-0014, docs/plan/van-choi-g1.md mục 3). Khác kênh của Phiên thi:
+// tin **mang dữ liệu** (cùng dạng với REST `GET /games/:id/host` và `GET /play/:gameId`), vì hỏi lại REST sau mỗi lần chạm
+// quá chậm. REST vẫn là nguồn sự thật và đường dự phòng khi kênh đứt.
+
+/** Thông điệp trình duyệt gửi lên (có xác nhận). */
+export const LIVE_SEND = {
+  /** `{gameId, as: 'host' | 'player'}` → `{ok}`: vào phòng Bảng điều khiển (chủ ván) hoặc phòng Người chơi. */
+  join: 'game.join',
+  /** `{gameId, round, option}` → `LiveAck`: Lựa chọn tạm; tới sau `deadline` thì bị từ chối ngay. */
+  lean: 'game.lean',
+  /** `{gameId, round, option}` → `LiveCommitAck`: Chốt, xác nhận sau khi đã ghi PostgreSQL. */
+  commit: 'game.commit',
+} as const;
+
+/** Sự kiện server đẩy xuống. */
+export const LIVE_EVENT = {
+  /** Phòng Bảng điều khiển: trạng thái đầy đủ như `GET /games/:id/host`, gộp tối đa một tin mỗi `LIVE_HOST_COALESCE_MS`. */
+  host: 'game.host',
+  /** Từng Người chơi: trạng thái riêng như `GET /play/:gameId`, khi đổi pha (mở vòng, +10 giây, hết giờ, Hé lộ, kết thúc). */
+  state: 'game.state',
+} as const;
+
+/** Nhịp gộp tin cho Bảng điều khiển: 300 người chạm dồn dập vẫn chỉ 10 tin mỗi giây. */
+export const LIVE_HOST_COALESCE_MS = 100;
+
+export type LiveAck = { ok: true } | { ok: false; reason: string };
+export type LiveCommitAck =
+  | { ok: true; committed: string; auto: boolean }
+  | { ok: false; reason: string };
+
+export const gameHostRoom = (gameId: string) => `game:${gameId}:host`;
+export const gamePlayersRoom = (gameId: string) => `game:${gameId}:players`;

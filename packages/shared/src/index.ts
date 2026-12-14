@@ -7,6 +7,7 @@ export * from './draw.js';
 export * from './exam.js';
 export * from './grading.js';
 export * from './health.js';
+export * from './live-game.js';
 export * from './monitor.js';
 export * from './pagination.js';
 export * from './paper.js';

@@ -1,15 +1,19 @@
 import { Module } from '@nestjs/common';
 import { IdentityModule } from '../identity/identity.module';
 import { LeanStore } from './lean-store';
+import { LiveEvents } from './live-events';
 import { GamesController, PlayController } from './live-game.controller';
+import { LiveGameGateway } from './live-game.gateway';
+import { LiveGameJobs } from './live-game.jobs';
 import { LiveGameService } from './live-game.service';
 import { PlayService } from './play.service';
 
 // Ván chơi tại lớp (docs/plan/van-choi-g1.md). Cổng EXAM_CATALOG, EXAM_CONTENT do các module nối dây cung cấp toàn cục;
-// quyền truy cập (AuthGuard) do IdentityModule đăng ký toàn cục.
+// quyền truy cập (AuthGuard) do IdentityModule đăng ký toàn cục. Cổng socket dùng chung máy chủ Socket.IO của
+// `RealtimeModule` (bước bắt tay ở đó); ở worker (không có máy chủ HTTP) cổng không chạy.
 @Module({
   imports: [IdentityModule],
   controllers: [GamesController, PlayController],
-  providers: [LiveGameService, PlayService, LeanStore],
+  providers: [LiveGameService, PlayService, LeanStore, LiveEvents, LiveGameGateway, LiveGameJobs],
 })
 export class LiveGameModule {}
