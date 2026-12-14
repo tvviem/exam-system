@@ -1,6 +1,6 @@
 # Ván chơi G1: module `live-game`, Câu chọn một, giao diện đơn giản
 
-> Trạng thái: **proposed** (14/12/2026). Lát G1 của [van-choi-tai-lop-thiet-ke.md](van-choi-tai-lop-thiet-ke.md) mục 11. Quyết định đã có: Q584–Q595, [ADR-0013](../adr/0013-van-choi-he-lo-dap-an.md), [ADR-0014](../adr/0014-van-choi-tin-day-mang-du-lieu.md). Câu hỏi mới: Q604–Q609 (mục 6).
+> Trạng thái: **accepted** (14/12/2026): chủ dự án đồng ý toàn bộ kế hoạch, Q604–Q609 theo đề xuất. Lát G1 của [van-choi-tai-lop-thiet-ke.md](van-choi-tai-lop-thiet-ke.md) mục 11. Quyết định đã có: Q584–Q595, [ADR-0013](../adr/0013-van-choi-he-lo-dap-an.md), [ADR-0014](../adr/0014-van-choi-tin-day-mang-du-lieu.md). Quyết định mới: Q604–Q609 (mục 6).
 
 ## 1. Phạm vi
 
@@ -79,7 +79,7 @@ Kiểm ở biên công khai, không kiểm hàm bên trong:
 
 ## 6. Câu hỏi cần quyết
 
-| Mã | Câu hỏi | Đề xuất |
+| Mã | Câu hỏi | Đã chốt (theo đề xuất) |
 |---|---|---|
 | Q604 | Mã ván: 6 chữ số, chỉ duy nhất trong các ván chưa kết thúc? | **Có**; sinh ngẫu nhiên, thử lại khi trùng |
 | Q605 | Tên hiển thị của Người chơi lấy từ đâu? | **Tên gọi** (phần cuối họ tên tài khoản), G1 chưa cho tự đặt |
