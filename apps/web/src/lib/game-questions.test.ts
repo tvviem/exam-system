@@ -1,0 +1,81 @@
+import { describe, expect, it } from 'vitest';
+import type { ExamDetail } from './exams';
+import { gameQuestions, groupByTopic } from './game-questions';
+
+type Item = ExamDetail['sections'][number]['items'][number];
+const item = (
+  questionId: string,
+  topicName: string,
+  tags: string[],
+  type: Item['question']['type'] = 'single_choice',
+): Item => ({
+  questionId,
+  points: 1,
+  question: {
+    type,
+    preview: `Câu ${questionId}`,
+    topicName,
+    tags,
+    defaultPoints: 1,
+    archived: false,
+  },
+});
+const exam = (...sections: Item[][]) =>
+  ({ sections: sections.map((items, i) => ({ id: `s${i}`, items })) }) as unknown as ExamDetail;
+
+describe('gameQuestions', () => {
+  it('chỉ giữ Câu chọn một theo thứ tự trong Bộ đề, đếm số câu bị bỏ và số câu theo tag', () => {
+    const result = gameQuestions(
+      exam(
+        [item('a', 'Kiểm thử', ['chương 3', 'nhận biết']), item('b', 'Kiểm thử', [], 'essay')],
+        [
+          item('c', 'Quy trình', ['chương 3']),
+          item('d', 'Quy trình', ['vận dụng'], 'multiple_choice'),
+        ],
+      ),
+    );
+    expect(result.questions.map((q) => q.questionId)).toEqual(['a', 'c']);
+    expect(result.skipped).toBe(2);
+    expect(result.tagCounts).toEqual(
+      expect.arrayContaining([
+        { tag: 'chương 3', count: 2 },
+        { tag: 'nhận biết', count: 1 },
+      ]),
+    );
+    expect(result.tagCounts).toHaveLength(2);
+  });
+});
+
+describe('groupByTopic', () => {
+  const { questions } = gameQuestions(
+    exam(
+      [
+        item('a', 'Quy trình', ['chương 3', 'nhận biết']),
+        item('b', 'Kiểm thử', ['chương 4', 'nhận biết']),
+      ],
+      [item('c', 'Quy trình', ['chương 4', 'vận dụng']), item('d', 'Kiểm thử', [])],
+    ),
+  );
+  const ids = (groups: ReturnType<typeof groupByTopic>) =>
+    groups.map((g) => [g.topicName, g.questions.map((q) => q.questionId)]);
+
+  it('nhóm theo Chủ đề, Chủ đề theo lần xuất hiện đầu tiên trong Bộ đề', () => {
+    expect(ids(groupByTopic(questions, [], 'all'))).toEqual([
+      ['Quy trình', ['a', 'c']],
+      ['Kiểm thử', ['b', 'd']],
+    ]);
+  });
+
+  it('lọc tag: cùng loại là "hoặc", khác loại là "và"; Chủ đề không còn câu thì ẩn', () => {
+    expect(ids(groupByTopic(questions, ['chương 3', 'chương 4'], 'all'))).toEqual([
+      ['Quy trình', ['a', 'c']],
+      ['Kiểm thử', ['b']],
+    ]);
+    expect(ids(groupByTopic(questions, ['chương 4', 'nhận biết'], 'all'))).toEqual([
+      ['Kiểm thử', ['b']],
+    ]);
+    expect(ids(groupByTopic(questions, ['chương 3', 'vận dụng'], 'any'))).toEqual([
+      ['Quy trình', ['a', 'c']],
+    ]);
+  });
+});

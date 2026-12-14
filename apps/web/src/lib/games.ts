@@ -44,7 +44,7 @@ export interface HostView {
     phase: RoundPhase;
     deadline: string;
     serverNow: string;
-    question: { stem: RichText; options: GameOption[]; key: string };
+    question: { questionId: string; stem: RichText; options: GameOption[]; key: string };
     counts: Record<string, number>;
     committed: number;
     waiting: { userId: string; name: string }[];
@@ -115,11 +115,18 @@ export const playQuery = (gameId: string) =>
     queryFn: async () => received(await apiFetch<PlayerState>(`/play/${gameId}`)),
   });
 
-export const createGame = (body: { examId: string; roundSeconds: number }) =>
-  apiFetch<{ id: string; code: string; rounds: number; skipped: number }>('/games', {
-    method: 'POST',
-    body,
-  });
+type CreatedGame = { id: string; code: string; rounds: number; skipped: number };
+
+/** `questionIds`: các câu Người ra đề chọn (theo Chủ đề, tag); không nêu là lấy mọi Câu chọn một của Bộ đề. */
+export const createGame = (body: {
+  examId: string;
+  roundSeconds: number;
+  questionIds?: string[];
+}) => apiFetch<CreatedGame>('/games', { method: 'POST', body });
+
+/** "Tạo lại": ván mới cùng Bộ đề, các câu và thời gian mỗi câu của ván cũ. */
+export const againGame = (gameId: string) =>
+  apiFetch<CreatedGame>(`/games/${gameId}/again`, { method: 'POST' });
 
 type HostAction = 'rounds' | 'rounds/current/extend' | 'rounds/current/reveal' | 'end';
 export const hostAction = async (gameId: string, action: HostAction) =>

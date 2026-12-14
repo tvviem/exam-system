@@ -241,7 +241,8 @@
     "VALIDATION_key_single_needs_one": "Câu chọn một cần đúng một Phương án đúng.",
     "VALIDATION_key_statements": "Đáp án mới cần đủ các Mệnh đề của chùm.",
     "VALIDATION_essay_has_no_key": "Câu tự luận không có đáp án để đính chính.",
-    "VALIDATION_same_email": "Email mới trùng với email hiện tại."
+    "VALIDATION_same_email": "Email mới trùng với email hiện tại.",
+    "VALIDATION_not_playable": "Có câu không thuộc Bộ đề hoặc không phải Câu chọn một. Tải lại rồi chọn lại."
   },
   "passwordPolicy": {
     "too_short": "Mật khẩu mới phải có ít nhất 10 ký tự.",
@@ -2763,7 +2764,7 @@
   "game": {
     "title": "Ván chơi",
     "intro": "Ôn tập tại lớp: chiếu Mã ván, học sinh vào bằng điện thoại, mỗi câu một vòng có giờ.",
-    "listEmpty": "Chưa có Ván chơi nào. Mở một Bộ đề đã Phát hành và bấm “Tạo Ván chơi”.",
+    "listEmpty": "Chưa có Ván chơi nào. Tạo ván từ một Bộ đề đã Phát hành, chọn các câu theo Chủ đề.",
     "listMeta": "{{exam}} · {{rounds}} câu · {{players}} người chơi",
     "created": "Tạo lúc {{when}}",
     "status": {
@@ -2774,11 +2775,30 @@
     "create": {
       "action": "Tạo Ván chơi",
       "title": "Tạo Ván chơi",
-      "body": "Mỗi Câu chọn một của Bộ đề là một vòng; các Loại câu khác được bỏ qua. Đáp án của từng câu hiện cho học sinh sau khi Hé lộ.",
       "seconds": "Thời gian mỗi câu (giây)",
       "secondsHint": "Từ 5 đến 120 giây.",
       "submit": "Tạo ván",
-      "skipped": "Đã bỏ {{count}} câu không phải Chọn một."
+      "examSearch": "Tìm Bộ đề đã Phát hành",
+      "examSearchHint": "Gõ vài chữ của tên Bộ đề, có dấu hay không dấu đều được.",
+      "examList": "Bộ đề đã Phát hành",
+      "examMeta": "{{items}} câu · Phát hành {{when}}",
+      "examNone": "Chưa có Bộ đề nào đã Phát hành.",
+      "examsLink": "Mở trang Bộ đề",
+      "examNotFound": "Không có Bộ đề đã Phát hành nào khớp tên này.",
+      "examChosen": "Bộ đề:",
+      "changeExam": "Đổi Bộ đề",
+      "noPlayable": "Bộ đề này không có Câu chọn một nào để chơi.",
+      "noMatch": "Không có câu nào khớp các tag đang lọc.",
+      "skippedNote_one": "{{count}} câu không phải Câu chọn một, không dùng được trong Ván chơi.",
+      "skippedNote_other": "{{count}} câu không phải Câu chọn một, không dùng được trong Ván chơi.",
+      "topicCount": "{{count}}/{{total}} câu đã chọn",
+      "all": "Chọn cả",
+      "none": "Bỏ chọn cả",
+      "allOfTopic": "Chọn cả các câu đang hiện của Chủ đề {{topic}}",
+      "noneOfTopic": "Bỏ chọn các câu đang hiện của Chủ đề {{topic}}",
+      "noneChosen": "Chưa chọn câu nào.",
+      "chosen_one": "Đã chọn {{count}} câu · khoảng {{minutes}} phút",
+      "chosen_other": "Đã chọn {{count}} câu · khoảng {{minutes}} phút"
     },
     "host": {
       "code": "Mã ván",
