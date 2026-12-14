@@ -5,7 +5,8 @@ import { createTestApp, type TestApp } from './support/app';
 import { sql } from './support/db';
 import { publishedExam } from './support/exams';
 import { hours, minutes, seconds } from './support/fake-clock';
-import { call, login } from './support/http';
+import { call, login, upload } from './support/http';
+import { jpeg } from './support/images';
 import { essay, singleChoice } from './support/question-bank';
 import { resetState } from './support/reset';
 import { DEFAULT_PASSWORD, seedUser } from './support/users';
@@ -331,5 +332,66 @@ describe('ván bị bỏ dở (Q607)', () => {
     t.clock.advance(hours(2));
     await sweep();
     expect(await statusOf(busy.id)).toBe('ended');
+  });
+});
+
+describe('danh sách ván của Người ra đề', () => {
+  it('ván mới nhất trước, kèm tên Bộ đề, số câu và số Người chơi; người khác không thấy', async () => {
+    const first = await createGame();
+    t.clock.advance(minutes(1));
+    const second = await createGame();
+    await join(an, second.code);
+    const res = await api(gv, 'GET', '/games');
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json().items).toEqual([
+      expect.objectContaining({
+        id: second.id,
+        code: second.code,
+        status: 'lobby',
+        examTitle: expect.any(String),
+        rounds: 2,
+        players: 1,
+      }),
+      expect.objectContaining({ id: first.id, players: 0 }),
+    ]);
+    expect((await api(gv2, 'GET', '/games')).json().items).toEqual([]);
+  });
+});
+
+describe('Hình minh họa trong Ván chơi', () => {
+  it('chủ ván và Người chơi đã vào ván xem được ảnh trong Bộ đề; người khác, ảnh ngoài Bộ đề thì 404', async () => {
+    const image = async (seed: number) => {
+      const res = await upload(
+        t.app,
+        '/api/illustrations',
+        { filename: 'h.jpg', content: await jpeg(400, 300, seed) },
+        { cookie: gv },
+      );
+      await t.queue.drain();
+      return res.json().id as string;
+    };
+    const inside = await image(1);
+    const outside = await image(2);
+    const topic = (await api(gv, 'POST', '/topics', { name: 'Hình' })).json();
+    const question = await api(gv, 'POST', '/questions', {
+      ...singleChoice(topic.id),
+      stem: {
+        type: 'doc',
+        content: [
+          { type: 'paragraph', content: [{ type: 'text', text: 'Xem hình' }] },
+          { type: 'image', attrs: { illustrationId: inside, alt: 'Hình' } },
+        ],
+      },
+    });
+    const examWithImage = await buildExam(gv, 'Có hình', [question.json().id]);
+    const game = (await api(gv, 'POST', '/games', { examId: examWithImage })).json();
+    await join(an, game.code);
+    const media = (cookie: string, id: string) =>
+      api(cookie, 'GET', `/game-media/${game.id}/${id}/480`);
+    expect((await media(an, inside)).statusCode).toBe(200);
+    expect((await media(gv, inside)).statusCode).toBe(200);
+    expect((await media(binh, inside)).statusCode).toBe(404); // chưa vào ván
+    expect((await media(gv2, inside)).statusCode).toBe(404);
+    expect((await media(an, outside)).statusCode).toBe(404);
   });
 });

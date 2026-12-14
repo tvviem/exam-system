@@ -106,3 +106,11 @@ Kiểm ở biên công khai, không kiểm hàm bên trong:
 - Q607: job `live-game.sweep` mỗi 10 phút Kết thúc ván không có thao tác nào (tạo, vào ván, mở, đóng, Hé lộ vòng) trong 3 giờ.
 - Script `pnpm -C apps/api load:game`; số đo ở [architecture.md](../architecture.md), mục Ngân sách phản hồi.
 
+
+## 9. Ghi chú khi làm G1c (15/12/2026)
+
+- Người ra đề: nút **Tạo Ván chơi** ở Bộ đề đã Phát hành (hỏi thời gian mỗi câu 5–120 giây), mục menu **Ván chơi** (`/examiner/games`, thêm `GET /games`: 50 ván mới nhất), Bảng điều khiển `/examiner/games/:id`: Mã ván cỡ lớn, nút điều nhịp, số người theo từng Phương án, ai chưa Chốt, 5 người dẫn đầu sau Hé lộ, danh sách Người chơi; ván đã kết thúc có nút **Tạo lại** (Q606).
+- Bảng điều khiển chỉ đánh dấu Đáp án đúng **sau Hé lộ**, dù server có gửi: màn hình này hay được chiếu lên cho cả lớp.
+- Người chơi: mục menu **Ván chơi** (`/play`) nhập Mã ván, rồi `/play/:gameId`: chạm Phương án đổi ngay trên máy, gửi Lựa chọn tạm và Chốt qua socket, đứt kênh thì qua REST; hết giờ hiện "Hết giờ: đã chốt phương án B thay bạn."; chạm trễ báo "lần chạm này không được tính".
+- Hình minh họa: `GET /api/game-media/:gameId/:id/:cỡ` qua cổng `GAME_MEDIA` (chủ ván hoặc Người chơi đã vào ván, ảnh nằm trong Bộ đề).
+- E2E `e2e/van-choi.spec.ts`: hai trình duyệt, vòng 5 giây, đồng hồ thật.

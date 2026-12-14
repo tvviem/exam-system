@@ -5,6 +5,7 @@ import { ConfigModule } from './config/config.module';
 import { DbModule } from './db/db.module';
 import { ExamUsageWiringModule } from './exam-usage-wiring.module';
 import { HealthModule } from './health/health.module';
+import { LiveGamePortsWiringModule } from './live-game-ports-wiring.module';
 import { PinoLoggerModule } from './logger';
 import { MediaModule } from './media/media-store';
 import { AuditModule } from './modules/audit/audit.module';
@@ -46,6 +47,7 @@ import { SessionUsageWiringModule } from './session-usage-wiring.module';
     ExamUsageWiringModule,
     SessionModule,
     LiveGameModule,
+    LiveGamePortsWiringModule,
     SessionUsageWiringModule,
     SessionPortsWiringModule,
     AttemptPortsWiringModule,

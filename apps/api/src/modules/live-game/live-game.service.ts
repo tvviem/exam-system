@@ -17,6 +17,7 @@ import { roundPoints } from './round-points';
 const EXTEND_MS = 10_000;
 const CODE_ATTEMPTS = 20;
 const LEADERBOARD_SIZE = 5;
+const LIST_LIMIT = 50;
 /** Ván không có thao tác nào chừng này thì tự Kết thúc (Q607). */
 const IDLE_END_MS = 3 * 60 * 60 * 1000;
 
@@ -94,6 +95,35 @@ export class LiveGameService {
           throw error;
       }
     }
+  }
+
+  /** Các ván của Người ra đề, mới nhất trước (tối đa `LIST_LIMIT`). */
+  async listOwned(ownerId: string) {
+    const rows = await this.db
+      .select({
+        id: liveGames.id,
+        examId: liveGames.examId,
+        code: liveGames.code,
+        status: liveGames.status,
+        roundSeconds: liveGames.roundSeconds,
+        rounds: sql<number>`cardinality(${liveGames.itemIds})`,
+        players: sql<number>`(select count(*)::int from live_game_players p where p.game_id = ${liveGames.id})`,
+        createdAt: liveGames.createdAt,
+        endedAt: liveGames.endedAt,
+      })
+      .from(liveGames)
+      .where(eq(liveGames.ownerId, ownerId))
+      .orderBy(desc(liveGames.createdAt))
+      .limit(LIST_LIMIT);
+    const titles = await this.catalog.titlesOf([...new Set(rows.map((r) => r.examId))]);
+    return {
+      items: rows.map((r) => ({
+        ...r,
+        examTitle: titles.get(r.examId) ?? null,
+        createdAt: r.createdAt.toISOString(),
+        endedAt: r.endedAt?.toISOString() ?? null,
+      })),
+    };
   }
 
   async owned(ownerId: string, id: string): Promise<Game> {
@@ -256,6 +286,7 @@ export class LiveGameService {
       .slice(0, LEADERBOARD_SIZE);
     return {
       id: game.id,
+      examId: game.examId,
       status: game.status,
       code: game.code,
       roundSeconds: game.roundSeconds,

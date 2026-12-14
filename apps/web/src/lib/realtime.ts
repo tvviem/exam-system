@@ -10,6 +10,8 @@ export interface SocketLike {
   on(event: string, handler: (...args: unknown[]) => void): unknown;
   off(event: string, handler: (...args: unknown[]) => void): unknown;
   emit(event: string, payload: unknown, ack?: (reply: JoinAck) => void): unknown;
+  /** Gửi có xác nhận, hết hạn thì lỗi (Ván chơi: Lựa chọn tạm, Chốt). */
+  timeout?(ms: number): { emitWithAck(event: string, payload: unknown): Promise<unknown> };
   disconnect(): unknown;
 }
 
@@ -95,7 +97,18 @@ export function createRealtime(loadSocket: () => Promise<SocketLike>) {
     };
   }
 
-  return { subscribe };
+  /**
+   * Gửi một thông điệp có xác nhận trên kết nối đang có (chỉ khi đã có màn đăng ký phòng). Không có kết nối, đứt, hay quá hạn thì
+   * lỗi để nơi gọi chuyển sang REST (ADR-0014: REST là đường dự phòng).
+   */
+  async function send<T>(event: string, payload: unknown, timeoutMs = 3000): Promise<T> {
+    if (!socket) throw new Error('OFFLINE');
+    const s = await socket;
+    if (!s.connected || !s.timeout) throw new Error('OFFLINE');
+    return (await s.timeout(timeoutMs).emitWithAck(event, payload)) as T;
+  }
+
+  return { subscribe, send };
 }
 
 export const realtime = createRealtime(async () => {

@@ -1,0 +1,127 @@
+import { expect, type Page, test } from '@playwright/test';
+import { ORIGIN, signIn } from './take-support';
+
+// Ván chơi G1c (docs/plan/van-choi-g1.md mục 5, seam 4): một ván hai câu từ đầu đến cuối với hai trình duyệt. Câu 1 Người chơi
+// chạm rồi Chốt; câu 2 chỉ chạm, không Chốt, và thấy "Hết giờ: đã chốt…" do server Chốt thay. Đồng hồ thật (vòng 5 giây).
+
+const rich = (text: string) => ({
+  type: 'doc',
+  content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
+});
+const empty = { type: 'doc', content: [{ type: 'paragraph' }] };
+
+/** Bộ đề hai Câu chọn một (Đáp án đúng là Phương án A), Phát hành, qua API của Người ra đề. */
+async function seedExam(examiner: Page, tag: string) {
+  const headers = { origin: ORIGIN };
+  const post = async (url: string, data: unknown) => {
+    const res = await examiner.request.post(url, { headers, data });
+    expect(res.ok(), await res.text()).toBe(true);
+    return res.json();
+  };
+  const topic = await post('/api/topics', { name: `Ván chơi ${tag}` });
+  const questions = [];
+  const rounds: [string, string, string][] = [
+    ['Thủ đô của Việt Nam?', 'Hà Nội', 'Huế'],
+    ['Sông dài nhất Việt Nam?', 'Sông Đồng Nai', 'Sông Hồng'],
+  ];
+  for (const [stem, right, wrong] of rounds) {
+    questions.push(
+      await post('/api/questions', {
+        topicId: topic.id,
+        tags: [],
+        type: 'single_choice',
+        stem: rich(`${stem} ${tag}`),
+        defaultPoints: 1,
+        payload: {
+          options: [
+            { id: 'o1', content: rich(right) },
+            { id: 'o2', content: rich(wrong) },
+          ],
+          key: ['o1'],
+          shuffleOptions: false,
+        },
+      }),
+    );
+  }
+  const exam = await post('/api/exams', { title: `Đề Ván chơi ${tag}` });
+  const saved = await examiner.request.put(`/api/exams/${exam.id}`, {
+    headers,
+    data: {
+      title: `Đề Ván chơi ${tag}`,
+      instructions: empty,
+      version: exam.version,
+      sections: [
+        {
+          id: exam.sections[0].id,
+          title: null,
+          instructions: empty,
+          items: questions.map((q) => ({ questionId: q.id, points: 1 })),
+        },
+      ],
+    },
+  });
+  expect(saved.ok(), await saved.text()).toBe(true);
+  await post(`/api/exams/${exam.id}/publish`, { version: (await saved.json()).version });
+  return exam.id as string;
+}
+
+test('một ván hai câu: Chốt câu 1, câu 2 chỉ chạm thì hết giờ được Chốt thay; Hé lộ, Kết thúc', async ({
+  browser,
+}, testInfo) => {
+  const project = testInfo.project.name;
+  const examiner = await (await browser.newContext()).newPage();
+  const player = await (await browser.newContext()).newPage();
+  await signIn(examiner, `e2e-vc-gv-${project}`);
+  await signIn(player, `e2e-vc-sv-${project}`);
+  const examId = await seedExam(examiner, project);
+
+  // Người ra đề tạo ván từ Bộ đề đã Phát hành.
+  await examiner.goto(`/examiner/exams/${examId}`);
+  await examiner.getByRole('button', { name: 'Tạo Ván chơi' }).click();
+  const dialog = examiner.getByRole('dialog', { name: 'Tạo Ván chơi' });
+  await dialog.getByLabel('Thời gian mỗi câu (giây)').fill('5');
+  await dialog.getByRole('button', { name: 'Tạo ván' }).click();
+  await expect(examiner.getByRole('heading', { name: 'Ván chơi', exact: true })).toBeVisible();
+  const code = (await examiner.getByTestId('game-code').textContent())?.replace(/\D/g, '') ?? '';
+  expect(code).toMatch(/^\d{6}$/);
+
+  // Người chơi vào bằng Mã ván từ mục menu.
+  await player.goto('/play');
+  await player.getByLabel('Mã ván').fill(code);
+  await player.getByRole('button', { name: 'Vào ván' }).click();
+  await expect(player.getByText('Đã vào ván. Chờ Người ra đề bắt đầu…')).toBeVisible();
+  await expect(examiner.getByText(`Nguyễn Người Chơi ${project}`)).toBeVisible();
+
+  // Câu 1: chạm Huế rồi đổi sang Hà Nội, Chốt.
+  await examiner.getByRole('button', { name: 'Bắt đầu câu 1' }).click();
+  await expect(player.getByText('Câu 1/2')).toBeVisible();
+  await player.getByRole('button', { name: /Huế/ }).click();
+  await player.getByRole('button', { name: /Hà Nội/ }).click();
+  await expect(player.getByRole('button', { name: /Hà Nội/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await player.getByRole('button', { name: 'Chốt' }).click();
+  await expect(player.getByText('Đã chốt phương án A. Chờ Hé lộ…')).toBeVisible();
+  await expect(examiner.getByText('Đã chốt: 1/1')).toBeVisible();
+  await examiner.getByRole('button', { name: 'Hé lộ' }).click();
+  await expect(player.getByText(/^Đúng! \+1\.\d{3} điểm$/)).toBeVisible();
+
+  // Câu 2: chỉ chạm Sông Hồng, không Chốt; hết giờ server Chốt thay.
+  await examiner.getByRole('button', { name: 'Bắt đầu câu 2' }).click();
+  await expect(player.getByText('Câu 2/2')).toBeVisible();
+  await player.getByRole('button', { name: /Sông Hồng/ }).click();
+  await expect(player.getByText('Hết giờ: đã chốt phương án B thay bạn.')).toBeVisible({
+    timeout: 10_000,
+  });
+  await expect(examiner.getByText('Hết giờ')).toBeVisible();
+  await examiner.getByRole('button', { name: 'Hé lộ' }).click();
+  await expect(player.getByText('Chưa đúng. Đáp án: A')).toBeVisible();
+
+  await examiner.getByRole('button', { name: 'Kết thúc ván' }).click();
+  await examiner
+    .getByRole('dialog', { name: 'Kết thúc ván' })
+    .getByRole('button', { name: 'Kết thúc ván' })
+    .click();
+  await expect(player.getByText(/^Ván đã kết thúc\. Tổng điểm của bạn: 1\.\d{3}$/)).toBeVisible();
+});

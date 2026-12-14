@@ -4,6 +4,7 @@ import { IllustrationFilesService } from './illustrations/illustration-files.ser
 import { IllustrationProcessJob } from './illustrations/illustration-process.job';
 import {
   CandidateMediaController,
+  GameMediaController,
   IllustrationsController,
   MediaController,
   PreviewMediaController,
@@ -32,6 +33,7 @@ import { QuestionBankOwnedContent } from './transfer/question-bank-owned-content
     CandidateMediaController,
     PreviewMediaController,
     ReviewMediaController,
+    GameMediaController,
     QuestionImportsController,
   ],
   providers: [

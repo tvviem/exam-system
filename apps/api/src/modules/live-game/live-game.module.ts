@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { IdentityModule } from '../identity/identity.module';
+import { GameMediaService } from './game-media.service';
 import { LeanStore } from './lean-store';
 import { LiveEvents } from './live-events';
 import { GamesController, PlayController } from './live-game.controller';
@@ -14,6 +15,15 @@ import { PlayService } from './play.service';
 @Module({
   imports: [IdentityModule],
   controllers: [GamesController, PlayController],
-  providers: [LiveGameService, PlayService, LeanStore, LiveEvents, LiveGameGateway, LiveGameJobs],
+  providers: [
+    LiveGameService,
+    PlayService,
+    LeanStore,
+    LiveEvents,
+    LiveGameGateway,
+    LiveGameJobs,
+    GameMediaService,
+  ],
+  exports: [GameMediaService],
 })
 export class LiveGameModule {}

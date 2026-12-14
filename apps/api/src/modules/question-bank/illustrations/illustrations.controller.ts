@@ -15,6 +15,7 @@ import { z } from 'zod';
 import { ApiError, validationFailed } from '../../../common/api-error';
 import { CANDIDATE_MEDIA, type CandidateMedia } from '../../../common/candidate-media';
 import { DEVICE_COOKIE } from '../../../common/device-cookie';
+import { GAME_MEDIA, type GameMedia } from '../../../common/game-media';
 import { pageSchema } from '../../../common/pagination';
 import { RESULT_MEDIA, type ResultMedia } from '../../../common/result-media';
 import { ENV } from '../../../config/config.module';
@@ -204,6 +205,32 @@ export class ReviewMediaController {
     if (!(await this.resultMedia.canReview(user.id, sessionId, id))) {
       throw new ApiError('NOT_FOUND');
     }
+    const key = await this.illustrations.variantKeyAfterAccessCheck(id, side.data);
+    return sendVariant(reply, this.env, this.media, key);
+  }
+}
+
+/** Ảnh trong Ván chơi: chủ ván hoặc Người chơi đã vào ván. Quyền do cổng `GAME_MEDIA` quyết định; người khác nhận 404. */
+@Controller('game-media')
+export class GameMediaController {
+  constructor(
+    private readonly illustrations: IllustrationsService,
+    @Inject(GAME_MEDIA) private readonly gameMedia: GameMedia,
+    @Inject(MEDIA_STORE) private readonly media: MediaStore,
+    @Inject(ENV) private readonly env: Env,
+  ) {}
+
+  @Get(':gameId/:id/:variant')
+  async serve(
+    @Param('gameId', ParseUUIDPipe) gameId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('variant') variant: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    const side = variantSchema.safeParse(variant);
+    if (!side.success) throw validationFailed('variant', 'invalid');
+    if (!(await this.gameMedia.canView(user.id, gameId, id))) throw new ApiError('NOT_FOUND');
     const key = await this.illustrations.variantKeyAfterAccessCheck(id, side.data);
     return sendVariant(reply, this.env, this.media, key);
   }

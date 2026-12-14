@@ -36,11 +36,15 @@
       "account": "Tài khoản",
       "gradingDelegates": "Ủy quyền",
       "backup": "Sao lưu",
-      "mailQueue": "Hàng đợi thư"
+      "mailQueue": "Hàng đợi thư",
+      "games": "Ván chơi",
+      "play": "Ván chơi"
     },
     "questionBank": "Ngân hàng câu hỏi",
     "exams": "Bộ đề",
-    "sessions": "Phiên thi"
+    "sessions": "Phiên thi",
+    "games": "Ván chơi",
+    "play": "Ván chơi"
   },
   "health": {
     "heading": "Trạng thái hệ thống",
@@ -2755,5 +2759,79 @@
     "code": "mã",
     "email": "email",
     "classLabel": "lớp"
+  },
+  "game": {
+    "title": "Ván chơi",
+    "intro": "Ôn tập tại lớp: chiếu Mã ván, học sinh vào bằng điện thoại, mỗi câu một vòng có giờ.",
+    "listEmpty": "Chưa có Ván chơi nào. Mở một Bộ đề đã Phát hành và bấm “Tạo Ván chơi”.",
+    "listMeta": "{{exam}} · {{rounds}} câu · {{players}} người chơi",
+    "created": "Tạo lúc {{when}}",
+    "status": {
+      "lobby": "Đang chờ",
+      "playing": "Đang chơi",
+      "ended": "Đã kết thúc"
+    },
+    "create": {
+      "action": "Tạo Ván chơi",
+      "title": "Tạo Ván chơi",
+      "body": "Mỗi Câu chọn một của Bộ đề là một vòng; các Loại câu khác được bỏ qua. Đáp án của từng câu hiện cho học sinh sau khi Hé lộ.",
+      "seconds": "Thời gian mỗi câu (giây)",
+      "secondsHint": "Từ 5 đến 120 giây.",
+      "submit": "Tạo ván",
+      "skipped": "Đã bỏ {{count}} câu không phải Chọn một."
+    },
+    "host": {
+      "code": "Mã ván",
+      "codeHint": "Học sinh mở mục Ván chơi trên điện thoại và nhập mã này.",
+      "players": "Người chơi ({{count}})",
+      "noPlayers": "Chưa có ai vào ván.",
+      "round": "Câu {{ordinal}}/{{total}}",
+      "start": "Bắt đầu câu {{ordinal}}",
+      "extend": "+10 giây",
+      "reveal": "Hé lộ",
+      "end": "Kết thúc ván",
+      "endConfirm": "Kết thúc ván? Học sinh không chơi tiếp được nữa.",
+      "again": "Tạo lại",
+      "committed": "Đã chốt: {{count}}/{{total}}",
+      "waiting": "Chưa chốt: {{names}}",
+      "remaining": "Còn {{seconds}} giây",
+      "phase": {
+        "thinking": "Đang trả lời",
+        "closed": "Hết giờ",
+        "revealed": "Đã Hé lộ"
+      },
+      "count": "{{count}} người",
+      "key": "Đáp án",
+      "keyHidden": "Đáp án hiện khi Hé lộ (màn hình này có thể đang được chiếu).",
+      "leaderboard": "5 người dẫn đầu",
+      "points": "{{points}} điểm",
+      "ended": "Ván đã kết thúc.",
+      "live": "Cập nhật trực tiếp",
+      "polling": "Đang cập nhật định kỳ"
+    },
+    "play": {
+      "title": "Ván chơi",
+      "codeLabel": "Mã ván",
+      "codeHint": "6 chữ số Người ra đề chiếu trên màn hình.",
+      "join": "Vào ván",
+      "joining": "Đang vào…",
+      "lobby": "Đã vào ván. Chờ Người ra đề bắt đầu…",
+      "round": "Câu {{ordinal}}/{{total}}",
+      "remaining": "Còn {{seconds}} giây",
+      "option": "Phương án {{letter}}",
+      "commit": "Chốt",
+      "committed": "Đã chốt phương án {{letter}}. Chờ Hé lộ…",
+      "autoCommitted": "Hết giờ: đã chốt phương án {{letter}} thay bạn.",
+      "timeUpNone": "Hết giờ: bạn chưa chọn phương án nào.",
+      "lateTap": "Đã hết giờ, lần chạm này không được tính.",
+      "pickFirst": "Chạm một phương án rồi bấm Chốt.",
+      "correct": "Đúng! +{{points}} điểm",
+      "wrong": "Chưa đúng. Đáp án: {{letter}}",
+      "missed": "Bạn không trả lời câu này. Đáp án: {{letter}}",
+      "score": "Tổng điểm: {{score}}",
+      "waitNext": "Chờ câu tiếp theo…",
+      "ended": "Ván đã kết thúc. Tổng điểm của bạn: {{score}}",
+      "sendFailed": "Chưa gửi được, kiểm tra mạng rồi thử lại."
+    }
   }
 }

@@ -27,6 +27,11 @@ export class GamesController {
     return this.games.create(user.id, createSchema.parse(body));
   }
 
+  @Get()
+  list(@CurrentUser() user: AuthenticatedUser) {
+    return this.games.listOwned(user.id);
+  }
+
   @Get(':id/host')
   host(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthenticatedUser) {
     return this.games.hostState(user.id, id);
