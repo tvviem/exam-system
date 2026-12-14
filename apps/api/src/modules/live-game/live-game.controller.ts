@@ -1,0 +1,98 @@
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Put } from '@nestjs/common';
+import { z } from 'zod';
+import { CurrentUser, RequireTag } from '../identity/auth/auth.decorators';
+import type { AuthenticatedUser } from '../identity/auth/auth.types';
+import { LiveGameService } from './live-game.service';
+import { PlayService } from './play.service';
+
+const createSchema = z.strictObject({
+  examId: z.uuid(),
+  roundSeconds: z.number().int().min(5).max(120).default(20),
+  leaderboard: z.enum(['off', 'top5', 'full']).default('top5'),
+});
+const joinSchema = z.strictObject({ code: z.string().regex(/^\d{6}$/) });
+const choiceSchema = z.strictObject({
+  round: z.number().int().min(1).max(10_000),
+  option: z.string().min(1).max(64),
+});
+
+/** Bảng điều khiển ván của Người ra đề (docs/plan/van-choi-g1.md mục 3). */
+@RequireTag('examiner')
+@Controller('games')
+export class GamesController {
+  constructor(private readonly games: LiveGameService) {}
+
+  @Post()
+  create(@Body() body: unknown, @CurrentUser() user: AuthenticatedUser) {
+    return this.games.create(user.id, createSchema.parse(body));
+  }
+
+  @Get(':id/host')
+  host(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.games.hostState(user.id, id);
+  }
+
+  @Post(':id/rounds')
+  @HttpCode(200)
+  startRound(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.games.startRound(user.id, id);
+  }
+
+  @Post(':id/rounds/current/extend')
+  @HttpCode(200)
+  extend(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.games.extend(user.id, id);
+  }
+
+  @Post(':id/rounds/current/reveal')
+  @HttpCode(200)
+  reveal(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.games.reveal(user.id, id);
+  }
+
+  @Post(':id/end')
+  @HttpCode(200)
+  end(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.games.end(user.id, id);
+  }
+}
+
+/** Điện thoại của Người chơi: phải đăng nhập tài khoản Người dự thi (Q585). */
+@RequireTag('candidate')
+@Controller('play')
+export class PlayController {
+  constructor(private readonly play: PlayService) {}
+
+  @Post('join')
+  @HttpCode(200)
+  join(@Body() body: unknown, @CurrentUser() user: AuthenticatedUser) {
+    return this.play.join(user, joinSchema.parse(body).code);
+  }
+
+  @Get(':gameId')
+  state(@Param('gameId', ParseUUIDPipe) gameId: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.play.state(user.id, gameId);
+  }
+
+  @Put(':gameId/lean')
+  @HttpCode(204)
+  async lean(
+    @Param('gameId', ParseUUIDPipe) gameId: string,
+    @Body() body: unknown,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    const { round, option } = choiceSchema.parse(body);
+    await this.play.lean(user.id, gameId, round, option);
+  }
+
+  @Post(':gameId/commit')
+  @HttpCode(200)
+  commit(
+    @Param('gameId', ParseUUIDPipe) gameId: string,
+    @Body() body: unknown,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    const { round, option } = choiceSchema.parse(body);
+    return this.play.commit(user.id, gameId, round, option);
+  }
+}

@@ -517,3 +517,40 @@ key_corrections (                         -- Đính chính đáp án → chấm 
   affected_attempts int                   -- số Lượt làm bài đã được chấm lại
 )
 ```
+
+## 6. Ván chơi (module `live-game`, migration `0033_van_choi`)
+
+Thiết kế ở [plan/van-choi-g1.md](plan/van-choi-g1.md). Không tạo Lượt làm bài; điểm Ván chơi không vào Kết quả.
+
+```text
+live_games (
+  id, owner_id → users, exam_id → exams,
+  code text CHECK (~ '^[0-9]{6}$'),        -- Mã ván (Q604): UNIQUE (code) WHERE status <> 'ended'
+  status enum('lobby','playing','ended') DEFAULT 'lobby',
+  round_seconds smallint CHECK (BETWEEN 5 AND 120),
+  leaderboard enum('off','top5','full') DEFAULT 'top5',
+  item_ids uuid[],                         -- exam_items.id của các Câu chọn một, chụp khi tạo ván, theo thứ tự Bộ đề
+  created_at, started_at NULL, ended_at NULL
+)  -- INDEX (owner_id, created_at)
+live_game_players (
+  game_id → live_games ON DELETE CASCADE, user_id → users,
+  display_name text,                       -- họ tên tài khoản lúc vào (Q605)
+  joined_at, PRIMARY KEY (game_id, user_id)
+)
+live_game_rounds (
+  id, game_id → live_games ON DELETE CASCADE, ordinal smallint, exam_item_id → exam_items,
+  opened_at, round_ms int,                 -- thời gian lúc mở, dùng tính thưởng nhanh
+  deadline,                                -- server đặt; +10 giây dời nó
+  closed_at NULL, revealed_at NULL,        -- Câu đã lộ đáp án suy ra từ revealed_at
+  UNIQUE (game_id, ordinal)
+)
+live_game_commits (
+  round_id → live_game_rounds ON DELETE CASCADE, user_id → users,
+  option_id text, auto bool,               -- auto = Chốt thay khi hết giờ
+  committed_at, changes smallint DEFAULT 0, -- số lần đổi Lựa chọn tạm
+  correct bool NULL, points int NULL,      -- ghi lúc Hé lộ
+  PRIMARY KEY (round_id, user_id)
+)
+```
+
+Lựa chọn tạm ở Redis, băm `live:{gameId}:r:{ordinal}` (người → Phương án và số lần chạm), hết hạn sau 1 giờ (ADR-0002, ADR-0014). Đóng vòng khóa dòng `live_game_rounds` (`FOR UPDATE`) rồi ghi Chốt `auto` cho người chưa Chốt; Chốt khóa chia sẻ cùng dòng đó nên không lọt Chốt sau khi vòng đã đóng.

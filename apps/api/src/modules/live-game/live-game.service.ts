@@ -1,0 +1,397 @@
+import { randomInt } from 'node:crypto';
+import type { RichText } from '@exam/shared';
+import { Inject, Injectable } from '@nestjs/common';
+import { and, asc, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
+import { ApiError } from '../../common/api-error';
+import { CLOCK, type Clock } from '../../common/clock';
+import { EXAM_CATALOG, type ExamCatalog } from '../../common/exam-catalog';
+import { EXAM_CONTENT, type ExamContentProvider } from '../../common/exam-content';
+import { uniqueViolationOf } from '../../common/pg-error';
+import { type Database, DB, type Transaction } from '../../db/db.module';
+import { LeanStore } from './lean-store';
+import { liveGameCommits, liveGamePlayers, liveGameRounds, liveGames } from './live-game.schema';
+import { roundPoints } from './round-points';
+
+const EXTEND_MS = 10_000;
+const CODE_ATTEMPTS = 20;
+const LEADERBOARD_SIZE = 5;
+
+export type Game = typeof liveGames.$inferSelect;
+export type Round = typeof liveGameRounds.$inferSelect;
+export type RoundPhase = 'thinking' | 'closed' | 'revealed';
+
+/** Câu chọn một như Ván chơi cần, đọc từ bản chụp; `key` chỉ dùng ở server và Bảng điều khiển. */
+export interface GameQuestion {
+  stem: RichText;
+  options: { id: string; content: RichText }[];
+  key: string;
+}
+
+export interface GameSettingsInput {
+  examId: string;
+  roundSeconds: number;
+  leaderboard: 'off' | 'top5' | 'full';
+}
+
+export const phaseOf = (round: Round): RoundPhase =>
+  round.revealedAt ? 'revealed' : round.closedAt ? 'closed' : 'thinking';
+
+/**
+ * Vòng đời Ván chơi (docs/plan/van-choi-g1.md). Server quyết hạn vòng và điểm. Hết hạn thì vòng được đóng ở lần đọc hoặc
+ * ghi kế tiếp (`closeIfDue`): Lựa chọn tạm chưa Chốt trở thành Chốt `auto` trong cùng giao dịch khóa vòng.
+ */
+@Injectable()
+export class LiveGameService {
+  constructor(
+    @Inject(DB) private readonly db: Database,
+    @Inject(CLOCK) private readonly clock: Clock,
+    @Inject(EXAM_CATALOG) private readonly catalog: ExamCatalog,
+    @Inject(EXAM_CONTENT) private readonly content: ExamContentProvider,
+    private readonly leans: LeanStore,
+  ) {}
+
+  async create(ownerId: string, input: GameSettingsInput) {
+    const status = await this.catalog.statusOwnedBy(ownerId, input.examId);
+    if (!status) throw new ApiError('NOT_FOUND');
+    if (status !== 'published')
+      throw new ApiError('INVALID_STATE', { reason: 'EXAM_NOT_PUBLISHED' });
+    const data = await this.content.contentOf(input.examId);
+    const items = (data?.sections ?? []).flatMap((s) => s.items);
+    const playable = items.filter((i) => i.snapshot.type === 'single_choice');
+    if (playable.length === 0) throw new ApiError('INVALID_STATE', { reason: 'NO_PLAYABLE_ITEMS' });
+
+    for (let attempt = 0; ; attempt++) {
+      const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
+      try {
+        const [game] = await this.db
+          .insert(liveGames)
+          .values({
+            ownerId,
+            examId: input.examId,
+            code,
+            roundSeconds: input.roundSeconds,
+            leaderboard: input.leaderboard,
+            itemIds: playable.map((i) => i.itemId),
+            createdAt: this.clock.now(),
+          })
+          .returning();
+        const created = game as Game;
+        return {
+          id: created.id,
+          code,
+          rounds: playable.length,
+          skipped: items.length - playable.length,
+        };
+      } catch (error) {
+        if (uniqueViolationOf(error) !== 'live_games_open_code_uq' || attempt >= CODE_ATTEMPTS)
+          throw error;
+      }
+    }
+  }
+
+  async owned(ownerId: string, id: string): Promise<Game> {
+    const [game] = await this.db
+      .select()
+      .from(liveGames)
+      .where(and(eq(liveGames.id, id), eq(liveGames.ownerId, ownerId)));
+    if (!game) throw new ApiError('NOT_FOUND');
+    return game;
+  }
+
+  async byOpenCode(code: string): Promise<Game | null> {
+    const [game] = await this.db
+      .select()
+      .from(liveGames)
+      .where(and(eq(liveGames.code, code), ne(liveGames.status, 'ended')));
+    return game ?? null;
+  }
+
+  async byId(id: string): Promise<Game | null> {
+    const [game] = await this.db.select().from(liveGames).where(eq(liveGames.id, id));
+    return game ?? null;
+  }
+
+  /** Vòng mới nhất của ván (vòng đang chạy hoặc vừa Hé lộ), đã đóng nếu quá hạn. */
+  async currentRound(game: Game): Promise<Round | null> {
+    const [round] = await this.db
+      .select()
+      .from(liveGameRounds)
+      .where(eq(liveGameRounds.gameId, game.id))
+      .orderBy(desc(liveGameRounds.ordinal))
+      .limit(1);
+    if (!round) return null;
+    if (!round.closedAt && this.clock.now() >= round.deadline) return this.close(game, round.id);
+    return round;
+  }
+
+  async startRound(ownerId: string, id: string) {
+    const game = await this.owned(ownerId, id);
+    if (game.status === 'ended') throw new ApiError('INVALID_STATE', { reason: 'GAME_ENDED' });
+    const current = await this.currentRound(game);
+    if (current && !current.revealedAt) {
+      throw new ApiError('INVALID_STATE', { reason: 'ROUND_NOT_REVEALED' });
+    }
+    const ordinal = (current?.ordinal ?? 0) + 1;
+    const itemId = game.itemIds[ordinal - 1];
+    if (!itemId) throw new ApiError('INVALID_STATE', { reason: 'NO_MORE_ROUNDS' });
+    const now = this.clock.now();
+    const roundMs = game.roundSeconds * 1000;
+    await this.db.transaction(async (tx) => {
+      await tx
+        .insert(liveGameRounds)
+        .values({
+          gameId: game.id,
+          ordinal,
+          examItemId: itemId,
+          openedAt: now,
+          roundMs,
+          deadline: new Date(now.getTime() + roundMs),
+        })
+        .onConflictDoNothing();
+      await tx
+        .update(liveGames)
+        .set({ status: 'playing', startedAt: game.startedAt ?? now })
+        .where(eq(liveGames.id, game.id));
+    });
+    return this.hostState(ownerId, id);
+  }
+
+  async extend(ownerId: string, id: string) {
+    const game = await this.owned(ownerId, id);
+    const round = await this.currentRound(game);
+    if (!round || round.closedAt) throw new ApiError('INVALID_STATE', { reason: 'ROUND_CLOSED' });
+    await this.db
+      .update(liveGameRounds)
+      .set({
+        deadline: sql`${liveGameRounds.deadline} + make_interval(secs => ${EXTEND_MS / 1000})`,
+      })
+      .where(and(eq(liveGameRounds.id, round.id), isNull(liveGameRounds.closedAt)));
+    return this.hostState(ownerId, id);
+  }
+
+  /** Hé lộ: đóng vòng nếu còn mở (Chốt thay), chấm và ghi điểm từng Chốt. Gọi lại khi đã Hé lộ thì không đổi gì. */
+  async reveal(ownerId: string, id: string) {
+    const game = await this.owned(ownerId, id);
+    const current = await this.currentRound(game);
+    if (!current) throw new ApiError('INVALID_STATE', { reason: 'NO_ROUND' });
+    const round = current.closedAt ? current : await this.close(game, current.id);
+    if (!round.revealedAt) {
+      const question = await this.question(game, round);
+      await this.db.transaction(async (tx) => {
+        const [locked] = await tx
+          .select()
+          .from(liveGameRounds)
+          .where(eq(liveGameRounds.id, round.id))
+          .for('update');
+        if (locked?.revealedAt) return;
+        const commits = await tx
+          .select()
+          .from(liveGameCommits)
+          .where(eq(liveGameCommits.roundId, round.id));
+        const streaks = await this.previousStreaks(tx, game.id, round.ordinal);
+        for (const c of commits) {
+          const correct = c.optionId === question.key;
+          const elapsedMs = c.auto
+            ? round.roundMs
+            : c.committedAt.getTime() - round.openedAt.getTime();
+          const streak = correct ? (streaks.get(c.userId) ?? 0) + 1 : 0;
+          await tx
+            .update(liveGameCommits)
+            .set({
+              correct,
+              points: roundPoints({ correct, elapsedMs, roundMs: round.roundMs, streak }),
+            })
+            .where(
+              and(eq(liveGameCommits.roundId, round.id), eq(liveGameCommits.userId, c.userId)),
+            );
+        }
+        await tx
+          .update(liveGameRounds)
+          .set({ revealedAt: this.clock.now() })
+          .where(eq(liveGameRounds.id, round.id));
+      });
+    }
+    return this.hostState(ownerId, id);
+  }
+
+  async end(ownerId: string, id: string) {
+    const game = await this.owned(ownerId, id);
+    if (game.status !== 'ended') {
+      await this.db
+        .update(liveGames)
+        .set({ status: 'ended', endedAt: this.clock.now() })
+        .where(eq(liveGames.id, game.id));
+    }
+    return this.hostState(ownerId, id);
+  }
+
+  async hostState(ownerId: string, id: string) {
+    const game = await this.owned(ownerId, id);
+    const players = await this.players(game.id);
+    const round = await this.currentRound(game);
+    const scores = await this.scores(game.id);
+    const leaderboard = players
+      .map((p) => ({ userId: p.userId, name: p.displayName, score: scores.get(p.userId) ?? 0 }))
+      .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, 'vi'))
+      .slice(0, LEADERBOARD_SIZE);
+    return {
+      id: game.id,
+      status: game.status,
+      code: game.code,
+      roundSeconds: game.roundSeconds,
+      leaderboard,
+      players: players.map((p) => ({ userId: p.userId, name: p.displayName })),
+      round: round ? await this.hostRound(game, round, players) : null,
+    };
+  }
+
+  private async hostRound(
+    game: Game,
+    round: Round,
+    players: { userId: string; displayName: string }[],
+  ) {
+    const question = await this.question(game, round);
+    const commits = await this.commitsOf(round.id);
+    const leans = round.closedAt ? new Map() : await this.leans.all(game.id, round.ordinal);
+    const counts: Record<string, number> = {};
+    for (const p of players) {
+      const option = commits.get(p.userId)?.optionId ?? leans.get(p.userId)?.option;
+      if (option) counts[option] = (counts[option] ?? 0) + 1;
+    }
+    return {
+      ordinal: round.ordinal,
+      total: game.itemIds.length,
+      phase: phaseOf(round),
+      deadline: round.deadline.toISOString(),
+      serverNow: this.clock.now().toISOString(),
+      question,
+      counts,
+      committed: commits.size,
+      waiting: players
+        .filter((p) => !commits.has(p.userId))
+        .map((p) => ({ userId: p.userId, name: p.displayName })),
+    };
+  }
+
+  /** Đóng vòng: khóa dòng vòng, đặt `closed_at`, Chốt thay Lựa chọn tạm của người chưa Chốt. */
+  async close(game: Game, roundId: string): Promise<Round> {
+    return this.db.transaction(async (tx) => {
+      const [round] = await tx
+        .select()
+        .from(liveGameRounds)
+        .where(eq(liveGameRounds.id, roundId))
+        .for('update');
+      if (!round) throw new ApiError('NOT_FOUND');
+      if (round.closedAt) return round;
+      const now = this.clock.now();
+      const closedAt = new Date(Math.min(now.getTime(), round.deadline.getTime()));
+      const leans = await this.leans.all(game.id, round.ordinal);
+      if (leans.size > 0) {
+        await tx
+          .insert(liveGameCommits)
+          .values(
+            [...leans].map(([userId, lean]) => ({
+              roundId,
+              userId,
+              optionId: lean.option,
+              auto: true,
+              committedAt: closedAt,
+              changes: lean.picks - 1,
+            })),
+          )
+          .onConflictDoNothing();
+      }
+      const [closed] = await tx
+        .update(liveGameRounds)
+        .set({ closedAt })
+        .where(eq(liveGameRounds.id, roundId))
+        .returning();
+      return closed as Round;
+    });
+  }
+
+  async question(game: Game, round: Round): Promise<GameQuestion> {
+    const items = await this.content.itemsOf(game.examId, [round.examItemId]);
+    const snapshot = items.get(round.examItemId)?.snapshot;
+    if (snapshot?.type !== 'single_choice') throw new ApiError('NOT_FOUND');
+    const payload = snapshot.payload as {
+      options: { id: string; content: RichText }[];
+      key: string[];
+    };
+    return {
+      stem: snapshot.stem as RichText,
+      options: payload.options.map(({ id, content }) => ({ id, content })),
+      key: payload.key[0] as string,
+    };
+  }
+
+  async players(gameId: string) {
+    return this.db
+      .select({ userId: liveGamePlayers.userId, displayName: liveGamePlayers.displayName })
+      .from(liveGamePlayers)
+      .where(eq(liveGamePlayers.gameId, gameId))
+      .orderBy(asc(liveGamePlayers.joinedAt));
+  }
+
+  async commitsOf(roundId: string) {
+    const rows = await this.db
+      .select()
+      .from(liveGameCommits)
+      .where(eq(liveGameCommits.roundId, roundId));
+    return new Map(rows.map((r) => [r.userId, r]));
+  }
+
+  /** Tổng điểm của từng Người chơi qua các vòng đã Hé lộ. */
+  async scores(gameId: string): Promise<Map<string, number>> {
+    const rows = await this.db
+      .select({
+        userId: liveGameCommits.userId,
+        score: sql<number>`coalesce(sum(${liveGameCommits.points}), 0)::int`,
+      })
+      .from(liveGameCommits)
+      .innerJoin(liveGameRounds, eq(liveGameRounds.id, liveGameCommits.roundId))
+      .where(eq(liveGameRounds.gameId, gameId))
+      .groupBy(liveGameCommits.userId);
+    return new Map(rows.map((r) => [r.userId, r.score]));
+  }
+
+  /** Số vòng đúng liên tiếp ngay trước vòng `ordinal` của từng người (vòng không Chốt làm đứt chuỗi). */
+  private async previousStreaks(
+    tx: Transaction,
+    gameId: string,
+    ordinal: number,
+  ): Promise<Map<string, number>> {
+    const rounds = await tx
+      .select({ id: liveGameRounds.id })
+      .from(liveGameRounds)
+      .where(and(eq(liveGameRounds.gameId, gameId), sql`${liveGameRounds.ordinal} < ${ordinal}`))
+      .orderBy(desc(liveGameRounds.ordinal));
+    if (rounds.length === 0) return new Map();
+    const commits = await tx
+      .select({
+        roundId: liveGameCommits.roundId,
+        userId: liveGameCommits.userId,
+        correct: liveGameCommits.correct,
+      })
+      .from(liveGameCommits)
+      .where(
+        inArray(
+          liveGameCommits.roundId,
+          rounds.map((r) => r.id),
+        ),
+      );
+    const correct = new Set(
+      commits.filter((c) => c.correct).map((c) => `${c.roundId}:${c.userId}`),
+    );
+    const streaks = new Map<string, number>();
+    for (const userId of new Set(commits.map((c) => c.userId))) {
+      let n = 0;
+      for (const r of rounds) {
+        if (!correct.has(`${r.id}:${userId}`)) break;
+        n++;
+      }
+      streaks.set(userId, n);
+    }
+    return streaks;
+  }
+}

@@ -1,0 +1,111 @@
+import { sql } from 'drizzle-orm';
+import {
+  boolean,
+  check,
+  index,
+  integer,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  smallint,
+  text,
+  timestamp,
+  unique,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
+import { idColumn } from '../../db/columns';
+import { examItems, exams } from '../exam/exam.schema';
+import { users } from '../identity/identity.schema';
+
+export const liveGameStatusEnum = pgEnum('live_game_status', ['lobby', 'playing', 'ended']);
+export const leaderboardModeEnum = pgEnum('live_game_leaderboard', ['off', 'top5', 'full']);
+
+/**
+ * Ván chơi (docs/plan/van-choi-g1.md mục 2). `item_ids` là danh sách câu (`exam_items.id`, chỉ Câu chọn một) chụp khi tạo
+ * ván, theo thứ tự Bộ đề; nội dung đọc từ bản chụp qua cổng `EXAM_CONTENT` (ADR-0005). Mã ván không trùng giữa các ván
+ * chưa kết thúc (Q604).
+ */
+export const liveGames = pgTable(
+  'live_games',
+  {
+    id: idColumn(),
+    ownerId: uuid('owner_id')
+      .notNull()
+      .references(() => users.id),
+    examId: uuid('exam_id')
+      .notNull()
+      .references(() => exams.id),
+    code: text('code').notNull(),
+    status: liveGameStatusEnum('status').notNull().default('lobby'),
+    roundSeconds: smallint('round_seconds').notNull(),
+    leaderboard: leaderboardModeEnum('leaderboard').notNull().default('top5'),
+    itemIds: uuid('item_ids').array().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+    startedAt: timestamp('started_at', { withTimezone: true }),
+    endedAt: timestamp('ended_at', { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex('live_games_open_code_uq').on(t.code).where(sql`${t.status} <> 'ended'`),
+    index('live_games_owner_idx').on(t.ownerId, t.createdAt),
+    check('live_games_code_ck', sql`${t.code} ~ '^[0-9]{6}$'`),
+    check('live_games_round_seconds_ck', sql`${t.roundSeconds} between 5 and 120`),
+  ],
+);
+
+/** Người chơi: một Người dự thi đã vào ván (Q605: tên hiển thị là họ tên tài khoản lúc vào). */
+export const liveGamePlayers = pgTable(
+  'live_game_players',
+  {
+    gameId: uuid('game_id')
+      .notNull()
+      .references(() => liveGames.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    displayName: text('display_name').notNull(),
+    joinedAt: timestamp('joined_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.gameId, t.userId] })],
+);
+
+/** Vòng: `deadline` do server đặt (+10 giây dời nó); `round_ms` là thời gian lúc mở, dùng tính thưởng nhanh. */
+export const liveGameRounds = pgTable(
+  'live_game_rounds',
+  {
+    id: idColumn(),
+    gameId: uuid('game_id')
+      .notNull()
+      .references(() => liveGames.id, { onDelete: 'cascade' }),
+    ordinal: smallint('ordinal').notNull(),
+    examItemId: uuid('exam_item_id')
+      .notNull()
+      .references(() => examItems.id),
+    openedAt: timestamp('opened_at', { withTimezone: true }).notNull(),
+    roundMs: integer('round_ms').notNull(),
+    deadline: timestamp('deadline', { withTimezone: true }).notNull(),
+    closedAt: timestamp('closed_at', { withTimezone: true }),
+    revealedAt: timestamp('revealed_at', { withTimezone: true }),
+  },
+  (t) => [unique('live_game_rounds_ordinal_uq').on(t.gameId, t.ordinal)],
+);
+
+/** Chốt của một Người chơi trong một vòng; `auto` là Chốt thay khi hết giờ. `correct`, `points` ghi lúc Hé lộ. */
+export const liveGameCommits = pgTable(
+  'live_game_commits',
+  {
+    roundId: uuid('round_id')
+      .notNull()
+      .references(() => liveGameRounds.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    optionId: text('option_id').notNull(),
+    auto: boolean('auto').notNull(),
+    committedAt: timestamp('committed_at', { withTimezone: true }).notNull(),
+    changes: smallint('changes').notNull().default(0),
+    correct: boolean('correct'),
+    points: integer('points'),
+  },
+  (t) => [primaryKey({ columns: [t.roundId, t.userId] })],
+);
