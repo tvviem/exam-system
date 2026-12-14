@@ -4,6 +4,7 @@ import { type Clock, ClockModule } from '../common/clock';
 import { ConfigModule } from '../config/config.module';
 import { DbModule } from '../db/db.module';
 import { ExamUsageWiringModule } from '../exam-usage-wiring.module';
+import { LiveGamePortsWiringModule } from '../live-game-ports-wiring.module';
 import { MediaModule } from '../media/media-store';
 import { IdentityModule } from '../modules/identity/identity.module';
 import { MailModule } from '../modules/mail/mail.module';
@@ -19,7 +20,7 @@ export class CliModule {
   static create(clock?: Clock): DynamicModule {
     return {
       module: CliModule,
-      // IdentityModule cần cả MediaStore, JobQueue và cổng OWNED_CONTENT dù CLI không dùng tới.
+      // IdentityModule cần cả MediaStore, JobQueue và cổng OWNED_CONTENT (kéo theo question-bank, cần GAME_MEDIA) dù CLI không dùng tới.
       imports: [
         ConfigModule,
         ClockModule.forRoot(clock),
@@ -35,6 +36,7 @@ export class CliModule {
         SessionUsageWiringModule,
         SessionPortsWiringModule,
         AttemptPortsWiringModule,
+        LiveGamePortsWiringModule,
       ],
     };
   }

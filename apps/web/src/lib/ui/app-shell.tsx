@@ -7,6 +7,7 @@ import {
   DatabaseBackup,
   Ellipsis,
   FileText,
+  Gamepad2,
   History,
   Library,
   type LucideIcon,
@@ -104,6 +105,7 @@ export function navFor(me: Me): NavItem[] {
         short: 'nav.short.sessions',
         icon: CalendarClock,
       },
+      { to: '/examiner/games', label: 'nav.games', short: 'nav.short.games', icon: Gamepad2 },
       {
         to: '/examiner/account-requests',
         label: 'nav.accountRequests',
@@ -116,6 +118,7 @@ export function navFor(me: Me): NavItem[] {
     // Người dự thi luôn thấy chỗ quay về Phiên thi, kể cả khi đang xem Tài khoản (Q283): tránh bối rối trước giờ thi.
     return [
       { to: '/take', label: 'nav.takeHome', short: 'nav.short.take', icon: ClipboardCheck },
+      { to: '/play', label: 'nav.play', short: 'nav.short.play', icon: Gamepad2 },
       { to: '/account', label: 'nav.myAccount', short: 'nav.short.account', icon: UserRound },
     ];
   }

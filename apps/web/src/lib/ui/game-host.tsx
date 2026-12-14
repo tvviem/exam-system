@@ -1,0 +1,333 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
+import { Check, Plus, RotateCcw, Square, Timer } from 'lucide-react';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { errorMessage } from '../errors';
+import {
+  createGame,
+  formatPoints,
+  GAME_STATUS_TONE,
+  gameMediaUrl,
+  gamePollMs,
+  type HostView,
+  hostAction,
+  hostQuery,
+  optionLetter,
+  type Received,
+  remainingMs,
+  useGameChannel,
+} from '../games';
+import { useNow } from '../use-now';
+import { Badge, Button, Dialog, ErrorMessage, PrimaryButton, TextField } from '.';
+import { ListSkeleton } from './admin';
+import { MediaSourceContext } from './illustration-image';
+import { PageHeader } from './page-header';
+import { RichTextView } from './rich-text-view';
+import { useToast } from './toast';
+
+// Bảng điều khiển ván dạng danh sách (docs/plan/van-choi-g1.md mục 1): Mã ván, Người chơi, số người theo từng Phương án, ai
+// chưa Chốt, các nút điều nhịp. Màn hình này có thể đang được chiếu nên Đáp án đúng chỉ đánh dấu sau Hé lộ.
+
+export function HostConsole({ gameId }: { gameId: string }) {
+  const { t } = useTranslation();
+  const live = useGameChannel(gameId, 'host');
+  const host = useQuery({ ...hostQuery(gameId), refetchInterval: gamePollMs(live) });
+  if (host.isPending) return <ListSkeleton rows={4} />;
+  if (host.isError) return <ErrorMessage>{errorMessage(t, host.error)}</ErrorMessage>;
+  return (
+    <MediaSourceContext.Provider value={(id, side) => gameMediaUrl(gameId, id, side)}>
+      <HostBody view={host.data} live={live} />
+    </MediaSourceContext.Provider>
+  );
+}
+
+function HostBody({ view, live }: { view: Received<HostView>; live: boolean }) {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const toast = useToast();
+  const [confirmEnd, setConfirmEnd] = useState(false);
+  const act = useMutation({
+    mutationFn: (action: Parameters<typeof hostAction>[1]) => hostAction(view.id, action),
+    onSuccess: (next) => queryClient.setQueryData(hostQuery(view.id).queryKey, next),
+  });
+  const again = useMutation({
+    mutationFn: () => createGame({ examId: view.examId, roundSeconds: view.roundSeconds }),
+    onSuccess: async (game) => {
+      await queryClient.invalidateQueries({ queryKey: ['games', 'list'] });
+      if (game.skipped > 0) toast(t('game.create.skipped', { count: game.skipped }));
+      await navigate({ to: '/examiner/games/$gameId', params: { gameId: game.id } });
+    },
+  });
+  const round = view.round;
+  const ended = view.status === 'ended';
+  const canStart =
+    !ended && (!round || (round.phase === 'revealed' && round.ordinal < round.total));
+  const nextOrdinal = (round?.ordinal ?? 0) + 1;
+
+  return (
+    <section className="flex flex-col gap-4">
+      <PageHeader
+        title={t('game.title')}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge tone={GAME_STATUS_TONE[view.status]}>{t(`game.status.${view.status}`)}</Badge>
+            <span className="text-sm text-fg-muted">
+              {t(live ? 'game.host.live' : 'game.host.polling')}
+            </span>
+          </div>
+        }
+      />
+
+      <div className="flex flex-col gap-1 rounded-xl border border-border bg-surface p-4">
+        <span className="text-sm text-fg-muted">{t('game.host.code')}</span>
+        <span
+          data-testid="game-code"
+          className="font-mono text-5xl font-bold tracking-[0.2em] tabular-nums"
+        >
+          {view.code}
+        </span>
+        <span className="text-sm text-fg-muted">{t('game.host.codeHint')}</span>
+      </div>
+
+      {act.isError && <ErrorMessage>{errorMessage(t, act.error)}</ErrorMessage>}
+      <div className="flex flex-wrap gap-2">
+        {canStart && (
+          <PrimaryButton loading={act.isPending} onClick={() => act.mutate('rounds')}>
+            {t('game.host.start', { ordinal: nextOrdinal })}
+          </PrimaryButton>
+        )}
+        {round?.phase === 'thinking' && !ended && (
+          <Button disabled={act.isPending} onClick={() => act.mutate('rounds/current/extend')}>
+            <Timer aria-hidden className="size-5" />
+            {t('game.host.extend')}
+          </Button>
+        )}
+        {round && round.phase !== 'revealed' && !ended && (
+          <PrimaryButton
+            loading={act.isPending}
+            onClick={() => act.mutate('rounds/current/reveal')}
+          >
+            {t('game.host.reveal')}
+          </PrimaryButton>
+        )}
+        {!ended && (
+          <Button variant="danger-ghost" onClick={() => setConfirmEnd(true)}>
+            <Square aria-hidden className="size-5" />
+            {t('game.host.end')}
+          </Button>
+        )}
+        {ended && (
+          <Button loading={again.isPending} onClick={() => again.mutate()}>
+            <RotateCcw aria-hidden className="size-5" />
+            {t('game.host.again')}
+          </Button>
+        )}
+      </div>
+
+      {ended && <p role="status">{t('game.host.ended')}</p>}
+      {round && <HostRound view={view} round={round} />}
+
+      {view.leaderboard.length > 0 && (round?.phase === 'revealed' || ended) && (
+        <section aria-labelledby="leaderboard-heading" className="flex flex-col gap-2">
+          <h2 id="leaderboard-heading" className="text-base font-semibold">
+            {t('game.host.leaderboard')}
+          </h2>
+          <ol className="flex flex-col gap-1">
+            {view.leaderboard.map((row, index) => (
+              <li
+                key={row.userId}
+                className="flex items-center justify-between gap-2 rounded-lg border border-border bg-surface px-3 py-2"
+              >
+                <span>
+                  {index + 1}. {row.name}
+                </span>
+                <span className="tabular-nums">
+                  {t('game.host.points', { points: formatPoints(row.score) })}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      <section aria-labelledby="players-heading" className="flex flex-col gap-2">
+        <h2 id="players-heading" className="text-base font-semibold">
+          {t('game.host.players', { count: view.players.length })}
+        </h2>
+        {view.players.length === 0 ? (
+          <p className="text-fg-muted">{t('game.host.noPlayers')}</p>
+        ) : (
+          <ul className="flex flex-wrap gap-2">
+            {view.players.map((p) => (
+              <li key={p.userId} className="rounded-full border border-border px-3 py-1 text-sm">
+                {p.name}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <Dialog
+        open={confirmEnd}
+        onClose={() => setConfirmEnd(false)}
+        title={t('game.host.end')}
+        footer={
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button onClick={() => setConfirmEnd(false)}>{t('common.cancel')}</Button>
+            <Button
+              variant="danger"
+              disabled={act.isPending}
+              onClick={() => {
+                setConfirmEnd(false);
+                act.mutate('end');
+              }}
+            >
+              {t('game.host.end')}
+            </Button>
+          </div>
+        }
+      >
+        <p>{t('game.host.endConfirm')}</p>
+      </Dialog>
+    </section>
+  );
+}
+
+function HostRound({
+  view,
+  round,
+}: {
+  view: Received<HostView>;
+  round: NonNullable<HostView['round']>;
+}) {
+  const { t } = useTranslation();
+  const now = useNow(250);
+  const left = Math.ceil(remainingMs(round, view.receivedAt, now) / 1000);
+  const total = view.players.length;
+  const revealed = round.phase === 'revealed';
+  return (
+    <section
+      aria-labelledby="round-heading"
+      className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="round-heading" className="text-lg font-semibold">
+          {t('game.host.round', { ordinal: round.ordinal, total: round.total })}
+        </h2>
+        <span className="flex items-center gap-2">
+          {round.phase === 'thinking' && (
+            <span className="tabular-nums font-semibold" aria-live="off">
+              {t('game.host.remaining', { seconds: left })}
+            </span>
+          )}
+          <Badge tone={round.phase === 'thinking' ? 'primary' : 'neutral'}>
+            {t(`game.host.phase.${round.phase}`)}
+          </Badge>
+        </span>
+      </div>
+      <RichTextView doc={round.question.stem} className="font-serif text-lg" />
+      <ul className="flex flex-col gap-2">
+        {round.question.options.map((option, index) => {
+          const count = round.counts[option.id] ?? 0;
+          const isKey = revealed && option.id === round.question.key;
+          return (
+            <li
+              key={option.id}
+              className={`relative overflow-hidden rounded-lg border px-3 py-2 ${isKey ? 'border-success' : 'border-border'}`}
+            >
+              <span
+                aria-hidden
+                className={`absolute inset-y-0 left-0 ${isKey ? 'bg-success-soft' : 'bg-primary-soft'}`}
+                style={{ width: total > 0 ? `${(count / total) * 100}%` : 0 }}
+              />
+              <span className="relative flex items-start justify-between gap-3">
+                <span className="flex min-w-0 items-start gap-2">
+                  <span className="font-semibold">{optionLetter(index)}.</span>
+                  <RichTextView doc={option.content} className="font-serif" />
+                  {isKey && (
+                    <span className="flex items-center gap-1 text-success">
+                      <Check aria-hidden className="size-5" />
+                      {t('game.host.key')}
+                    </span>
+                  )}
+                </span>
+                <span className="shrink-0 tabular-nums">{t('game.host.count', { count })}</span>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      {!revealed && <p className="text-sm text-fg-muted">{t('game.host.keyHidden')}</p>}
+      <p className="font-medium">{t('game.host.committed', { count: round.committed, total })}</p>
+      {round.phase === 'thinking' && round.waiting.length > 0 && (
+        <p className="text-sm text-fg-muted">
+          {t('game.host.waiting', { names: round.waiting.map((w) => w.name).join(', ') })}
+        </p>
+      )}
+    </section>
+  );
+}
+
+/** Nút "Tạo Ván chơi" ở Bộ đề đã Phát hành: hỏi thời gian mỗi câu rồi mở Bảng điều khiển ván. */
+export function CreateGameButton({ examId }: { examId: string }) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+  const [seconds, setSeconds] = useState('20');
+  const value = Number(seconds);
+  const valid = Number.isInteger(value) && value >= 5 && value <= 120;
+  const create = useMutation({
+    mutationFn: () => createGame({ examId, roundSeconds: value }),
+    onSuccess: async (game) => {
+      await queryClient.invalidateQueries({ queryKey: ['games', 'list'] });
+      if (game.skipped > 0) toast(t('game.create.skipped', { count: game.skipped }));
+      await navigate({ to: '/examiner/games/$gameId', params: { gameId: game.id } });
+    },
+  });
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>
+        <Plus aria-hidden className="size-5" />
+        {t('game.create.action')}
+      </Button>
+      <Dialog
+        open={open}
+        onClose={() => setOpen(false)}
+        title={t('game.create.title')}
+        footer={
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button onClick={() => setOpen(false)}>{t('common.cancel')}</Button>
+            <PrimaryButton
+              loading={create.isPending}
+              disabled={!valid}
+              onClick={() => create.mutate()}
+            >
+              {t('game.create.submit')}
+            </PrimaryButton>
+          </div>
+        }
+      >
+        <div className="flex flex-col gap-3">
+          <p>{t('game.create.body')}</p>
+          <TextField
+            id="game-seconds"
+            label={t('game.create.seconds')}
+            hint={t('game.create.secondsHint')}
+            type="number"
+            inputMode="numeric"
+            min={5}
+            max={120}
+            value={seconds}
+            onChange={(event) => setSeconds(event.target.value)}
+            error={valid ? undefined : t('game.create.secondsHint')}
+          />
+          {create.isError && <ErrorMessage>{errorMessage(t, create.error)}</ErrorMessage>}
+        </div>
+      </Dialog>
+    </>
+  );
+}

@@ -64,6 +64,7 @@ import { ExamItemFilter } from './exam-item-filter';
 import { ExamOverviewCard } from './exam-overview';
 import { ExamPreview } from './exam-preview';
 import { ExamPublishDialog } from './exam-publish-dialog';
+import { CreateGameButton } from './game-host';
 import { KeyCorrectionDialog } from './grading/key-correction-dialog';
 import { PageHeader } from './page-header';
 import { PaperExportDialog } from './paper-export-dialog';
@@ -563,6 +564,7 @@ export function ExamEditor({ exam }: { exam: ExamDetail }) {
                 <Download aria-hidden className="size-5" />
                 {t('paper.action')}
               </Button>
+              {exam.status === 'published' && <CreateGameButton examId={exam.id} />}
               <Button disabled={duplicate.isPending} onClick={() => duplicate.mutate()}>
                 <Copy aria-hidden className="size-5" />
                 {t('exam.duplicate')}
