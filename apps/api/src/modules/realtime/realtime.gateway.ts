@@ -3,7 +3,6 @@ import {
   type JoinAck,
   REALTIME_EVENT,
   REALTIME_JOIN,
-  REALTIME_PATH,
   REALTIME_REDIS_CHANNEL,
   type RealtimeMessage,
   sessionRoom,
@@ -22,6 +21,7 @@ import type { Server, Socket } from 'socket.io';
 import { z } from 'zod';
 import { DEVICE_COOKIE } from '../../common/device-cookie';
 import { REALTIME_ACCESS, type RealtimeAccess } from '../../common/realtime-access';
+import { REALTIME_GATEWAY_OPTIONS, type SocketUser, socketUser } from '../../common/socket-user';
 import { ENV } from '../../config/config.module';
 import type { Env } from '../../config/env';
 import { REDIS } from '../../redis/redis.module';
@@ -44,11 +44,6 @@ const realtimeMessageSchema = z.discriminatedUnion('t', [
   }),
 ]);
 
-interface SocketData {
-  userId: string;
-  deviceKey: string | undefined;
-}
-
 /**
  * Kênh đẩy Socket.IO (PR 4d-3, Q213). Chỉ là phần tăng tốc: tin đẩy không mang dữ liệu, chỉ bảo trình duyệt hỏi lại REST,
  * nên mất kênh hay mất tin thì heartbeat và hỏi lại định kỳ vẫn giữ mọi thứ đúng.
@@ -58,13 +53,7 @@ interface SocketData {
  * - Phòng `attempt:{id}` (Người dự thi, đúng Lượt và đúng thiết bị): `attempt.nudge` đến ngay.
  * - Nguồn tin là kênh Redis `realtime:events`, nên api và worker (job quét) đều báo được và nhiều bản api vẫn đúng.
  */
-@WebSocketGateway({
-  path: REALTIME_PATH,
-  serveClient: false,
-  transports: ['websocket', 'polling'],
-  // Thông điệp lên chỉ là hai lệnh vào phòng nhỏ xíu; chặn gói lớn từ máy khách.
-  maxHttpBufferSize: 4096,
-})
+@WebSocketGateway(REALTIME_GATEWAY_OPTIONS)
 export class RealtimeGateway implements OnGatewayInit, OnApplicationShutdown {
   private readonly log = new Logger(RealtimeGateway.name);
   @WebSocketServer() private server!: Server;
@@ -97,7 +86,7 @@ export class RealtimeGateway implements OnGatewayInit, OnApplicationShutdown {
         if ((this.open.get(userId) ?? 0) >= this.env.REALTIME_MAX_SOCKETS_PER_USER) {
           return next(new Error('TOO_MANY_CONNECTIONS'));
         }
-        const data: SocketData = { userId, deviceKey: cookies[DEVICE_COOKIE] };
+        const data: SocketUser = { userId, deviceKey: cookies[DEVICE_COOKIE] };
         socket.data = data;
         this.open.set(userId, (this.open.get(userId) ?? 0) + 1);
         socket.once('disconnect', () => {
@@ -124,7 +113,7 @@ export class RealtimeGateway implements OnGatewayInit, OnApplicationShutdown {
     if (socket.rooms.size > MAX_ROOMS_PER_SOCKET) return { ok: false };
     const { sessionId } = parsed.data;
     const ok = await this.access
-      .canMonitor((socket.data as SocketData).userId, sessionId)
+      .canMonitor(socketUser(socket).userId, sessionId)
       .catch(() => false);
     if (ok) await socket.join(sessionRoom(sessionId));
     return { ok };
@@ -139,7 +128,7 @@ export class RealtimeGateway implements OnGatewayInit, OnApplicationShutdown {
     if (!parsed.success) return { ok: false };
     if (socket.rooms.size > MAX_ROOMS_PER_SOCKET) return { ok: false };
     const { attemptId } = parsed.data;
-    const { userId, deviceKey } = socket.data as SocketData;
+    const { userId, deviceKey } = socketUser(socket);
     const ok = await this.access.canFollow(userId, attemptId, deviceKey).catch(() => false);
     if (ok) await socket.join(attemptRoom(attemptId));
     return { ok };

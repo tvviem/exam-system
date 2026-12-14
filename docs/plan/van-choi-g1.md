@@ -95,3 +95,14 @@ Kiểm ở biên công khai, không kiểm hàm bên trong:
 - Hết giờ: vòng được đóng ở lần đọc hoặc ghi kế tiếp sau `deadline` (Chốt thay trong cùng giao dịch khóa vòng). G1b thêm job hẹn giờ để báo điện thoại đúng lúc.
 - Điểm vòng: thưởng nhanh `round(300 × (1 − thời gian chốt / thời gian vòng))`, không âm; chuỗi thêm 50 điểm cho mỗi câu đúng liên tiếp trước đó, tối đa 200. Chốt thay khi hết giờ không có thưởng nhanh.
 - Hình minh họa trong Phần dẫn chưa hiện trong Ván chơi; làm cùng giao diện ở G1c.
+
+## 8. Ghi chú khi làm G1b (15/12/2026)
+
+- Cổng socket `LiveGameGateway` nằm trong module `live-game`, dùng chung máy chủ Socket.IO `/ws` và bước bắt tay (cookie, `Origin`) của `RealtimeGateway`; kênh Redis riêng `live-game:events`. Hợp đồng ở `packages/shared/src/live-game.ts`.
+- Vào phòng bằng `game.join {gameId, as}` (chủ ván vào phòng Bảng điều khiển, Người chơi đã vào ván vào phòng Người chơi). Lựa chọn tạm và Chốt qua socket dùng chung logic với REST, trả lý do (`ROUND_CLOSED`, `ALREADY_COMMITTED`...) trong xác nhận.
+- `game.host` gửi **cả trạng thái** Bảng điều khiển (như `GET /games/:id/host`), chưa gửi phần thay đổi: 300 người khoảng 37 KB mỗi tin, 187 KB mỗi giây, đủ cho Wi-Fi lớp học. Gửi phần thay đổi để sau nếu đo trong lớp thấy cần.
+- `game.state` gửi trạng thái **riêng từng Người chơi** (như `GET /play/:gameId`, có Chốt và điểm của mình), dựng một lượt cho cả phòng, khi mở vòng, +10 giây, hết giờ, Hé lộ, kết thúc. Điện thoại không phải hỏi lại REST sau Hé lộ.
+- Hết giờ: job `live-game.close-round` xếp với độ trễ tới `deadline` khi mở vòng và khi +10 giây; job tới sớm (vòng vừa được +10 giây) thì không làm gì. Đóng vòng lười của G1a vẫn giữ làm lưới an toàn khi Redis hay worker hỏng.
+- Q607: job `live-game.sweep` mỗi 10 phút Kết thúc ván không có thao tác nào (tạo, vào ván, mở, đóng, Hé lộ vòng) trong 3 giờ.
+- Script `pnpm -C apps/api load:game`; số đo ở [architecture.md](../architecture.md), mục Ngân sách phản hồi.
+

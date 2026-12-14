@@ -1,11 +1,19 @@
+import type { RichText } from '@exam/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq } from 'drizzle-orm';
 import { ApiError, validationFailed } from '../../common/api-error';
 import { CLOCK, type Clock } from '../../common/clock';
 import { type Database, DB } from '../../db/db.module';
-import { LeanStore } from './lean-store';
+import { type Lean, LeanStore } from './lean-store';
+import { LiveEvents } from './live-events';
 import { liveGameCommits, liveGamePlayers, liveGameRounds } from './live-game.schema';
-import { type Game, LiveGameService, phaseOf, type Round } from './live-game.service';
+import {
+  type Game,
+  LiveGameService,
+  phaseOf,
+  type Round,
+  type RoundPhase,
+} from './live-game.service';
 
 /**
  * Phía Người chơi của Ván chơi. Đáp án đúng chỉ có trong trạng thái của vòng **đã Hé lộ** (ADR-0013); Lựa chọn tạm và Chốt
@@ -18,6 +26,7 @@ export class PlayService {
     @Inject(CLOCK) private readonly clock: Clock,
     private readonly games: LiveGameService,
     private readonly leans: LeanStore,
+    private readonly events: LiveEvents,
   ) {}
 
   async join(user: { id: string; fullName: string }, code: string) {
@@ -32,24 +41,30 @@ export class PlayService {
         joinedAt: this.clock.now(),
       })
       .onConflictDoNothing();
+    this.events.host(game.id);
     return { gameId: game.id };
   }
 
   async state(userId: string, gameId: string) {
     const game = await this.joined(userId, gameId);
-    const round = await this.games.currentRound(game);
-    const scores = await this.games.scores(game.id);
-    return {
-      gameId: game.id,
-      status: game.status,
-      score: scores.get(userId) ?? 0,
-      round: round ? await this.roundView(game, round, userId) : null,
-    };
+    return (await this.statesOf(game, [userId])).get(userId);
+  }
+
+  /** Trạng thái riêng của nhiều Người chơi, dựng một lượt (cho tin đổi pha tới cả phòng). Người chưa vào ván bị bỏ qua. */
+  async statesFor(gameId: string, userIds: string[]) {
+    const game = await this.games.byId(gameId);
+    if (!game) return new Map<string, PlayerState>();
+    const players = new Set((await this.games.players(gameId)).map((p) => p.userId));
+    return this.statesOf(
+      game,
+      [...new Set(userIds)].filter((id) => players.has(id)),
+    );
   }
 
   async lean(userId: string, gameId: string, ordinal: number, option: string) {
     const { game, round } = await this.openRound(userId, gameId, ordinal, option);
     await this.leans.set(game.id, round.ordinal, userId, option);
+    this.events.host(game.id);
   }
 
   /** Chốt: ghi PostgreSQL trước khi báo; gửi lại cùng Phương án thì thành công như cũ (idempotent). */
@@ -84,12 +99,13 @@ export class PlayService {
       return row ?? null;
     });
     if (!saved) throw new ApiError('INVALID_STATE', { reason: 'ROUND_CLOSED' });
+    this.events.host(game.id);
     if (saved.optionId !== option)
       throw new ApiError('INVALID_STATE', { reason: 'ALREADY_COMMITTED' });
     return { committed: saved.optionId, auto: saved.auto };
   }
 
-  private async joined(userId: string, gameId: string): Promise<Game> {
+  async joined(userId: string, gameId: string): Promise<Game> {
     const game = await this.games.byId(gameId);
     if (!game) throw new ApiError('NOT_FOUND');
     const [player] = await this.db
@@ -117,12 +133,31 @@ export class PlayService {
     return { game, round };
   }
 
-  private async roundView(game: Game, round: Round, userId: string) {
+  private async statesOf(game: Game, userIds: string[]): Promise<Map<string, PlayerState>> {
+    const round = await this.games.currentRound(game);
+    const scores = await this.games.scores(game.id);
+    const shared = round ? await this.roundShared(game, round) : null;
+    const states = new Map<string, PlayerState>();
+    for (const userId of userIds) {
+      states.set(userId, {
+        gameId: game.id,
+        status: game.status,
+        score: scores.get(userId) ?? 0,
+        round: shared ? shared.view(userId) : null,
+      });
+    }
+    return states;
+  }
+
+  /** Phần chung của vòng cho mọi Người chơi; `view(userId)` thêm phần riêng. Đáp án chỉ có khi vòng đã Hé lộ. */
+  private async roundShared(game: Game, round: Round) {
     const question = await this.games.question(game, round);
     const phase = phaseOf(round);
-    const commit = (await this.games.commitsOf(round.id)).get(userId);
-    const lean = round.closedAt ? null : await this.leans.of(game.id, round.ordinal, userId);
-    return {
+    const commits = await this.games.commitsOf(round.id);
+    const leans: Map<string, Lean> = round.closedAt
+      ? new Map()
+      : await this.leans.all(game.id, round.ordinal);
+    const base = {
       ordinal: round.ordinal,
       total: game.itemIds.length,
       phase,
@@ -134,20 +169,50 @@ export class PlayService {
         stem: question.stem,
         options: question.options.map(({ id, content }) => ({ id, content })),
       },
-      me: {
-        lean: lean?.option ?? null,
-        committed: commit?.optionId ?? null,
-        auto: commit?.auto ?? false,
+    };
+    return {
+      view: (userId: string): NonNullable<PlayerState['round']> => {
+        const commit = commits.get(userId);
+        return {
+          ...base,
+          me: {
+            lean: leans.get(userId)?.option ?? null,
+            committed: commit?.optionId ?? null,
+            auto: commit?.auto ?? false,
+          },
+          ...(phase === 'revealed'
+            ? {
+                result: {
+                  key: question.key,
+                  correct: commit?.correct ?? false,
+                  points: commit?.points ?? 0,
+                },
+              }
+            : {}),
+        };
       },
-      ...(phase === 'revealed'
-        ? {
-            result: {
-              key: question.key,
-              correct: commit?.correct ?? false,
-              points: commit?.points ?? 0,
-            },
-          }
-        : {}),
     };
   }
+}
+
+/** Trạng thái riêng của một Người chơi: REST `GET /play/:gameId` và tin `game.state` cùng dạng này. */
+export interface PlayerState {
+  gameId: string;
+  status: Game['status'];
+  score: number;
+  round: {
+    ordinal: number;
+    total: number;
+    phase: RoundPhase;
+    deadline: string;
+    serverNow: string;
+    question: {
+      type: 'single_choice';
+      stem: RichText;
+      options: { id: string; content: RichText }[];
+    };
+    me: { lean: string | null; committed: string | null; auto: boolean };
+    /** Chỉ có khi vòng đã Hé lộ (ADR-0013). */
+    result?: { key: string; correct: boolean; points: number };
+  } | null;
 }

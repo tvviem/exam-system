@@ -1,6 +1,6 @@
 import { randomInt } from 'node:crypto';
 import type { RichText } from '@exam/shared';
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { and, asc, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import { ApiError } from '../../common/api-error';
 import { CLOCK, type Clock } from '../../common/clock';
@@ -8,13 +8,17 @@ import { EXAM_CATALOG, type ExamCatalog } from '../../common/exam-catalog';
 import { EXAM_CONTENT, type ExamContentProvider } from '../../common/exam-content';
 import { uniqueViolationOf } from '../../common/pg-error';
 import { type Database, DB, type Transaction } from '../../db/db.module';
+import { JOB_QUEUE, type JobQueue } from '../../queue/job-queue';
 import { LeanStore } from './lean-store';
+import { LiveEvents } from './live-events';
 import { liveGameCommits, liveGamePlayers, liveGameRounds, liveGames } from './live-game.schema';
 import { roundPoints } from './round-points';
 
 const EXTEND_MS = 10_000;
 const CODE_ATTEMPTS = 20;
 const LEADERBOARD_SIZE = 5;
+/** Ván không có thao tác nào chừng này thì tự Kết thúc (Q607). */
+const IDLE_END_MS = 3 * 60 * 60 * 1000;
 
 export type Game = typeof liveGames.$inferSelect;
 export type Round = typeof liveGameRounds.$inferSelect;
@@ -42,12 +46,15 @@ export const phaseOf = (round: Round): RoundPhase =>
  */
 @Injectable()
 export class LiveGameService {
+  private readonly log = new Logger(LiveGameService.name);
   constructor(
     @Inject(DB) private readonly db: Database,
     @Inject(CLOCK) private readonly clock: Clock,
     @Inject(EXAM_CATALOG) private readonly catalog: ExamCatalog,
     @Inject(EXAM_CONTENT) private readonly content: ExamContentProvider,
     private readonly leans: LeanStore,
+    private readonly events: LiveEvents,
+    @Inject(JOB_QUEUE) private readonly queue: JobQueue,
   ) {}
 
   async create(ownerId: string, input: GameSettingsInput) {
@@ -136,8 +143,8 @@ export class LiveGameService {
     if (!itemId) throw new ApiError('INVALID_STATE', { reason: 'NO_MORE_ROUNDS' });
     const now = this.clock.now();
     const roundMs = game.roundSeconds * 1000;
-    await this.db.transaction(async (tx) => {
-      await tx
+    const opened = await this.db.transaction(async (tx) => {
+      const [row] = await tx
         .insert(liveGameRounds)
         .values({
           gameId: game.id,
@@ -147,12 +154,16 @@ export class LiveGameService {
           roundMs,
           deadline: new Date(now.getTime() + roundMs),
         })
-        .onConflictDoNothing();
+        .onConflictDoNothing()
+        .returning();
       await tx
         .update(liveGames)
         .set({ status: 'playing', startedAt: game.startedAt ?? now })
         .where(eq(liveGames.id, game.id));
+      return row;
     });
+    if (opened) await this.scheduleClose(opened);
+    this.events.phase(game.id);
     return this.hostState(ownerId, id);
   }
 
@@ -160,12 +171,15 @@ export class LiveGameService {
     const game = await this.owned(ownerId, id);
     const round = await this.currentRound(game);
     if (!round || round.closedAt) throw new ApiError('INVALID_STATE', { reason: 'ROUND_CLOSED' });
-    await this.db
+    const [extended] = await this.db
       .update(liveGameRounds)
       .set({
         deadline: sql`${liveGameRounds.deadline} + make_interval(secs => ${EXTEND_MS / 1000})`,
       })
-      .where(and(eq(liveGameRounds.id, round.id), isNull(liveGameRounds.closedAt)));
+      .where(and(eq(liveGameRounds.id, round.id), isNull(liveGameRounds.closedAt)))
+      .returning();
+    if (extended) await this.scheduleClose(extended);
+    this.events.phase(game.id);
     return this.hostState(ownerId, id);
   }
 
@@ -210,6 +224,7 @@ export class LiveGameService {
           .set({ revealedAt: this.clock.now() })
           .where(eq(liveGameRounds.id, round.id));
       });
+      this.events.phase(game.id);
     }
     return this.hostState(ownerId, id);
   }
@@ -221,12 +236,17 @@ export class LiveGameService {
         .update(liveGames)
         .set({ status: 'ended', endedAt: this.clock.now() })
         .where(eq(liveGames.id, game.id));
+      this.events.phase(game.id);
     }
     return this.hostState(ownerId, id);
   }
 
   async hostState(ownerId: string, id: string) {
-    const game = await this.owned(ownerId, id);
+    return this.hostView(await this.owned(ownerId, id));
+  }
+
+  /** Trạng thái Bảng điều khiển (có Đáp án đúng): chỉ gửi cho chủ ván, qua REST hoặc phòng `game:{id}:host`. */
+  async hostView(game: Game) {
     const players = await this.players(game.id);
     const round = await this.currentRound(game);
     const scores = await this.scores(game.id);
@@ -273,9 +293,58 @@ export class LiveGameService {
     };
   }
 
+  /**
+   * Job `live-game.close-round`: đóng vòng nếu đã tới hạn. Tới sớm (vòng vừa được +10 giây, job mới đã xếp theo hạn mới) hay
+   * vòng đã đóng thì không làm gì.
+   */
+  async closeIfDue(roundId: string): Promise<void> {
+    const [round] = await this.db
+      .select()
+      .from(liveGameRounds)
+      .where(eq(liveGameRounds.id, roundId));
+    if (!round || round.closedAt || this.clock.now() < round.deadline) return;
+    const game = await this.byId(round.gameId);
+    if (game) await this.close(game, round.id);
+  }
+
+  /**
+   * Job `live-game.sweep` (Q607): Kết thúc các ván không có thao tác nào (tạo, vào ván, mở/đóng/Hé lộ vòng) trong
+   * `IDLE_END_MS`, để Mã ván không bị giữ mãi khi Người ra đề đóng máy. Trả số ván đã Kết thúc.
+   */
+  async endIdle(): Promise<number> {
+    const now = this.clock.now();
+    const before = new Date(now.getTime() - IDLE_END_MS);
+    const ended = await this.db
+      .update(liveGames)
+      .set({ status: 'ended', endedAt: now })
+      .where(
+        and(
+          ne(liveGames.status, 'ended'),
+          sql`greatest(
+            ${liveGames.createdAt},
+            (select max(greatest(r.opened_at, r.closed_at, r.revealed_at)) from live_game_rounds r
+              where r.game_id = ${liveGames.id}),
+            (select max(p.joined_at) from live_game_players p where p.game_id = ${liveGames.id})
+          ) < ${before}`,
+        ),
+      )
+      .returning({ id: liveGames.id });
+    for (const { id } of ended) this.events.phase(id);
+    return ended.length;
+  }
+
+  /** Xếp job đóng vòng đúng hạn. Redis hỏng thì vòng vẫn đóng ở lần đọc hoặc ghi kế tiếp; chỉ trễ tin báo hết giờ. */
+  private async scheduleClose(round: Round) {
+    const delayMs = Math.max(0, round.deadline.getTime() - this.clock.now().getTime());
+    await this.queue
+      .enqueue('live-game.close-round', { roundId: round.id }, { delayMs })
+      .catch((error) => this.log.warn(`Không hẹn giờ đóng vòng được: ${String(error)}`));
+  }
+
   /** Đóng vòng: khóa dòng vòng, đặt `closed_at`, Chốt thay Lựa chọn tạm của người chưa Chốt. */
   async close(game: Game, roundId: string): Promise<Round> {
-    return this.db.transaction(async (tx) => {
+    let closedNow = false;
+    const round = await this.db.transaction(async (tx) => {
       const [round] = await tx
         .select()
         .from(liveGameRounds)
@@ -306,8 +375,11 @@ export class LiveGameService {
         .set({ closedAt })
         .where(eq(liveGameRounds.id, roundId))
         .returning();
+      closedNow = true;
       return closed as Round;
     });
+    if (closedNow) this.events.phase(game.id);
+    return round;
   }
 
   async question(game: Game, round: Round): Promise<GameQuestion> {

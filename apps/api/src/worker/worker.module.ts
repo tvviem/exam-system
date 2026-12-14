@@ -9,6 +9,7 @@ import { MediaModule } from '../media/media-store';
 import { AuditModule } from '../modules/audit/audit.module';
 import { BackupModule } from '../modules/backup/backup.module';
 import { IdentityModule } from '../modules/identity/identity.module';
+import { LiveGameModule } from '../modules/live-game/live-game.module';
 import { MailModule } from '../modules/mail/mail.module';
 import { NotificationsModule } from '../modules/notifications/notifications.module';
 import { QuestionBankModule } from '../modules/question-bank/question-bank.module';
@@ -38,6 +39,7 @@ import { SessionUsageWiringModule } from '../session-usage-wiring.module';
     IdentityModule,
     MailModule,
     QuestionBankModule,
+    LiveGameModule,
     OwnedContentWiringModule,
     ExamUsageWiringModule,
     SessionUsageWiringModule,

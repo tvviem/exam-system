@@ -1,9 +1,10 @@
 import { textDoc } from '@exam/shared';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { JobRegistry } from '../src/queue/job-queue';
 import { createTestApp, type TestApp } from './support/app';
 import { sql } from './support/db';
 import { publishedExam } from './support/exams';
-import { seconds } from './support/fake-clock';
+import { hours, minutes, seconds } from './support/fake-clock';
 import { call, login } from './support/http';
 import { essay, singleChoice } from './support/question-bank';
 import { resetState } from './support/reset';
@@ -309,3 +310,26 @@ async function buildExam(cookie: string, title: string, questionIds: string[]) {
   expect(published.statusCode, published.body).toBe(200);
   return created.id as string;
 }
+
+describe('ván bị bỏ dở (Q607)', () => {
+  const sweep = () => t.app.get(JobRegistry).run('live-game.sweep', {});
+  const statusOf = async (id: string) => (await hostState(id)).json().status;
+
+  it('không có thao tác nào trong 3 giờ thì tự Kết thúc; còn thao tác thì giữ', async () => {
+    const idle = await createGame();
+    const busy = await createGame();
+    await join(an, busy.code);
+    t.clock.advance(hours(2));
+    expect((await startRound(busy.id)).statusCode).toBe(200);
+    t.clock.advance(minutes(59));
+    await sweep();
+    expect(await statusOf(idle.id)).toBe('lobby');
+    t.clock.advance(minutes(2));
+    await sweep();
+    expect(await statusOf(idle.id)).toBe('ended');
+    expect(await statusOf(busy.id)).toBe('playing');
+    t.clock.advance(hours(2));
+    await sweep();
+    expect(await statusOf(busy.id)).toBe('ended');
+  });
+});
