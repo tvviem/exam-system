@@ -53,10 +53,13 @@ const KNOWN_DEBT = new Set([
 describe('A1: ranh giới module', () => {
   const imports = crossModuleSchemaImports();
 
-  it.each(['session', 'attempt', 'grading'])('%s không import bảng của module khác', (module) => {
-    const bad = imports.filter((i) => i.from === module).map((i) => `${i.file} -> ${i.to}`);
-    expect(bad).toEqual([]);
-  });
+  it.each(['session', 'attempt', 'grading', 'live-game'])(
+    '%s không import bảng của module khác',
+    (module) => {
+      const bad = imports.filter((i) => i.from === module).map((i) => `${i.file} -> ${i.to}`);
+      expect(bad).toEqual([]);
+    },
+  );
 
   // Nợ cũ kiểm theo cặp module, chưa theo từng file: thêm file mới trong cặp nợ cũ vẫn lọt (chấp nhận, xóa dần).
   it('không có cặp import bảng chéo module nào mới ngoài danh sách nợ cũ', () => {
@@ -65,7 +68,8 @@ describe('A1: ranh giới module', () => {
         !KNOWN_DEBT.has(pair) &&
         !pair.startsWith('session->') &&
         !pair.startsWith('attempt->') &&
-        !pair.startsWith('grading->'),
+        !pair.startsWith('grading->') &&
+        !pair.startsWith('live-game->'),
     );
     expect(unknown).toEqual([]);
   });

@@ -87,3 +87,11 @@ Kiểm ở biên công khai, không kiểm hàm bên trong:
 | Q607 | Ván bị bỏ dở (Người ra đề đóng máy) thì sao? | Worker tự Kết thúc ván không có thao tác sau **3 giờ** |
 | Q608 | Ai được tạo Ván chơi? | Mọi **Người ra đề**, từ Bộ đề đã Phát hành của chính mình |
 | Q609 | Chia G1 thành ba PR G1a (REST), G1b (kênh đẩy), G1c (web) như mục 4? | **Có**; mỗi PR chờ CI và Thầy đồng ý merge |
+
+## 7. Ghi chú khi làm G1a (15/12/2026)
+
+- Tạo ván sinh Mã ván và vào sảnh luôn; bỏ bước `POST /games/:id/open` riêng (không có trạng thái nào giữa hai bước).
+- Thêm `PUT /play/:gameId/lean` (Lựa chọn tạm qua REST): đường dự phòng khi không có kênh đẩy và để kiểm thử tích hợp G1a; G1b thêm đường Socket.IO dùng chung logic.
+- Hết giờ: vòng được đóng ở lần đọc hoặc ghi kế tiếp sau `deadline` (Chốt thay trong cùng giao dịch khóa vòng). G1b thêm job hẹn giờ để báo điện thoại đúng lúc.
+- Điểm vòng: thưởng nhanh `round(300 × (1 − thời gian chốt / thời gian vòng))`, không âm; chuỗi thêm 50 điểm cho mỗi câu đúng liên tiếp trước đó, tối đa 200. Chốt thay khi hết giờ không có thưởng nhanh.
+- Hình minh họa trong Phần dẫn chưa hiện trong Ván chơi; làm cùng giao diện ở G1c.

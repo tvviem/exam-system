@@ -232,6 +232,13 @@
       "when": 1795660522147,
       "tag": "0032_tim_nguoi_dung",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797212222297,
+      "tag": "0033_van_choi",
+      "breakpoints": true
     }
   ]
 }
