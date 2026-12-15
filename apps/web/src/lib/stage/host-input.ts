@@ -1,6 +1,7 @@
 import type { HostView } from '../games';
 import type { StageInput } from './scene-renderer';
-import { avatarOfSeat, type Phase, type SceneId } from './stage-model';
+import type { Phase, SceneId } from './stage-model';
+import { teamAvatar } from './team-style';
 
 /**
  * Trạng thái Bảng điều khiển → đầu vào bộ vẽ (G2c). Khác Màn chiếu: tên thật đầy đủ, thấy Lựa chọn tạm của mọi người
@@ -28,7 +29,7 @@ export function hostStageInput(view: HostView, sceneId: SceneId = view.scene): S
     players: view.players.map((p, i) => ({
       id: `s${i + 1}`,
       name: p.name,
-      avatar: avatarOfSeat(i + 1),
+      avatar: teamAvatar(i + 1, p.team),
       lean: indexOf(choices.get(p.userId)?.option),
       committed: choices.get(p.userId)?.committed ?? false,
       online: true,

@@ -2808,7 +2808,12 @@
         "top5": "5 người đầu",
         "full": "Đầy đủ mọi người",
         "off": "Tắt"
-      }
+      },
+      "teams": "Chế độ đội",
+      "teamsHint": "Chia người chơi thành các đội cân bằng ngẫu nhiên; điểm đội là trung bình điểm các thành viên.",
+      "teamsNone": "Chơi cá nhân",
+      "teamsCount_one": "{{count}} đội",
+      "teamsCount_other": "{{count}} đội"
     },
     "host": {
       "code": "Mã ván",
@@ -2845,7 +2850,11 @@
       "viewScene": "Cảnh",
       "viewList": "Danh sách",
       "viewLabel": "Cách xem",
-      "sceneLabel": "Cảnh của ván: nhân vật của Người chơi đứng ở chỗ ứng với Phương án đang chọn"
+      "sceneLabel": "Cảnh của ván: nhân vật của Người chơi đứng ở chỗ ứng với Phương án đang chọn",
+      "split": "Chia {{count}} đội",
+      "resplit": "Chia lại {{count}} đội",
+      "splitHint": "Chia ngẫu nhiên cân bằng. Chưa chia thì hệ thống tự chia khi bạn bắt đầu câu 1; người vào sau vào đội ít người nhất.",
+      "teamBoard": "Bảng điểm đội"
     },
     "play": {
       "title": "Ván chơi",
@@ -2872,7 +2881,8 @@
       "sendFailed": "Chưa gửi được, kiểm tra mạng rồi thử lại.",
       "rankUp_other": "Bạn đã tiến {{count}} bậc: hạng {{now}}/{{of}}",
       "rankUp_one": "Bạn đã tiến {{count}} bậc: hạng {{now}}/{{of}}",
-      "rank": "Hạng {{now}}/{{of}}"
+      "rank": "Hạng {{now}}/{{of}}",
+      "yourTeam": "Bạn thuộc"
     },
     "stage": {
       "title": "Màn chiếu",
@@ -2895,7 +2905,10 @@
       "playersIn_other": "{{count}} người đã vào",
       "ended": "Ván đã kết thúc",
       "board": "Bảng vinh danh",
-      "character": "Nhân vật {{seat}}"
+      "character": "Nhân vật {{seat}}",
+      "teamBoard": "Bảng điểm đội",
+      "teamMembers_one": "{{count}} người",
+      "teamMembers_other": "{{count}} người"
     },
     "scene": {
       "label": "Cảnh",
@@ -3002,6 +3015,14 @@
       "timeOf": "{{at}} / {{total}} giây",
       "committed": "Đã Chốt {{count}}/{{total}}",
       "noMoves": "Ván này diễn ra trước khi hệ thống ghi đường đi nên chỉ thấy các lần Chốt."
+    },
+    "team": {
+      "name_1": "Đội Đỏ",
+      "name_2": "Đội Xanh dương",
+      "name_3": "Đội Xanh lá",
+      "name_4": "Đội Vàng",
+      "name_5": "Đội Tím",
+      "name_6": "Đội Ngọc"
     }
   }
 }

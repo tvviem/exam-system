@@ -43,6 +43,8 @@ export const liveGames = pgTable(
     roundSeconds: smallint('round_seconds').notNull(),
     leaderboard: leaderboardModeEnum('leaderboard').notNull().default('top5'),
     itemIds: uuid('item_ids').array().notNull(),
+    /** Chế độ đội (Q622): số đội 2 đến 6; rỗng là chơi cá nhân. */
+    teams: smallint('teams'),
     /** Cảnh (Q594): bộ hình và hoạt họa của Màn chiếu và Bảng điều khiển; không ảnh hưởng luật chơi. */
     scene: liveGameSceneEnum('scene').notNull().default('ben-dao'),
     /** Sương mù của Màn chiếu (Q586): che Lựa chọn tạm và số đếm tới Hé lộ. */
@@ -58,6 +60,7 @@ export const liveGames = pgTable(
     index('live_games_owner_idx').on(t.ownerId, t.createdAt),
     check('live_games_code_ck', sql`${t.code} ~ '^[0-9]{6}$'`),
     check('live_games_round_seconds_ck', sql`${t.roundSeconds} between 5 and 120`),
+    check('live_games_teams_ck', sql`${t.teams} is null or ${t.teams} between 2 and 6`),
   ],
 );
 
@@ -72,6 +75,8 @@ export const liveGamePlayers = pgTable(
       .notNull()
       .references(() => users.id),
     displayName: text('display_name').notNull(),
+    /** Đội (từ 1) khi ván chơi theo đội; rỗng khi chưa chia. */
+    team: smallint('team'),
     joinedAt: timestamp('joined_at', { withTimezone: true }).notNull(),
   },
   (t) => [primaryKey({ columns: [t.gameId, t.userId] })],

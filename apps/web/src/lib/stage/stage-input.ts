@@ -1,6 +1,7 @@
 import type { StageView } from '../games';
 import type { StageInput } from './scene-renderer';
-import { avatarOfSeat, type Phase, type SceneId } from './stage-model';
+import type { Phase, SceneId } from './stage-model';
+import { teamAvatar } from './team-style';
 
 /** Pha của Màn chiếu từ trạng thái server: chưa có Vòng thì là sảnh (hoặc đã kết thúc). */
 export function stagePhase(view: StageView): Phase {
@@ -30,7 +31,7 @@ export function stageInput(view: StageView, sceneId: SceneId = view.scene): Stag
     players: view.players.map((p) => ({
       id: `s${p.seat}`,
       name: p.name ?? '',
-      avatar: avatarOfSeat(p.seat),
+      avatar: teamAvatar(p.seat, p.team),
       lean: indexOf(p.option),
       committed: p.committed,
       online: true,

@@ -80,6 +80,8 @@ Mỗi người nhận ít nhất một: nếu không đạt điều kiện nào 
 ### 4.2 G4b: xếp hạng và đội
 
 > Làm thành hai PR: **G4b1** (hộp chọn mức xếp hạng và "tiến n bậc") và **G4b2** (chế độ đội). G4b1 không đổi dữ liệu: `PlayerState.round.result.rank = {before, now, of}` do hàm thuần `rankMovement` tính (hạng = 1 + số người điểm cao hơn hẳn, đồng điểm đồng hạng); không có khi bảng xếp hạng Tắt. Điện thoại chỉ nhắc "tiến n bậc" khi có tiến, ngược lại chỉ báo "Hạng k/N" và không báo khi ván chỉ có một người.
+>
+> **G4b2 (đã làm):** migration `0037_doi` (`live_games.teams`, `live_game_players.team`). Người ra đề chọn 2–6 đội lúc tạo ván (Tạo lại giữ số đội). Ở sảnh bấm "Chia N đội" (chia lại được); chưa chia thì tự chia khi bắt đầu câu 1; người vào sau khi đã chia hoặc đã bắt đầu vào đội ít người nhất. Điểm đội = trung bình điểm thành viên (làm tròn); đội rỗng bị bỏ. Ván theo đội: Màn chiếu hiện `teamBoard` thay bảng cá nhân (Bảng điều khiển hiện cả hai); nhân vật tô màu đội (`TEAM_HUES`), tên đội luôn kèm chữ. Dòng "tiến n bậc" trên điện thoại vẫn là hạng cá nhân. Bảng điều khiển và Excel tổng kết chưa tách theo đội (làm sau nếu cần).
 
 - Hộp chọn "Bảng xếp hạng: Tắt / 5 người đầu / Đầy đủ" trong hộp thoại tạo ván; mặc định 5 người đầu. Cột đã có, chỉ thêm ô và tham số.
 - Điện thoại: người ngoài nhóm đầu thấy "bạn đã tiến n bậc" sau mỗi Hé lộ (so thứ hạng trước và sau vòng, server tính).

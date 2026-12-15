@@ -30,6 +30,12 @@ export interface GameOption {
   content: RichText;
 }
 
+export interface TeamScore {
+  team: number;
+  score: number;
+  members: number;
+}
+
 /** Bảng điều khiển ván (chỉ chủ ván): có Đáp án đúng của vòng đang chạy. */
 export interface HostView {
   id: string;
@@ -42,7 +48,10 @@ export interface HostView {
   anonymous: boolean;
   scene: SceneId;
   leaderboard: { userId: string; name: string; score: number }[];
-  players: { userId: string; name: string }[];
+  /** Số đội (2 đến 6); null là chơi cá nhân. `teamBoard`: điểm đội là trung bình điểm thành viên. */
+  teams: number | null;
+  teamBoard: TeamScore[];
+  players: { userId: string; name: string; team: number | null }[];
   round: {
     ordinal: number;
     total: number;
@@ -64,6 +73,8 @@ export interface PlayerState {
   status: GameStatus;
   /** Số thứ tự vào ván: chọn nhân vật, trùng với Màn chiếu (Q618). */
   seat: number;
+  /** Đội (từ 1) khi ván theo đội; null khi chưa chia hoặc chơi cá nhân. */
+  team: number | null;
   /** Chờ chừng này mili giây sau khi nhận Hé lộ mới hiện kết quả, vì Màn chiếu đang mở (Q619). */
   stageWaitMs: number;
   score: number;
@@ -180,7 +191,15 @@ export interface StageView {
   fog: boolean;
   anonymous: boolean;
   scene: SceneId;
-  players: { seat: number; name: string | null; committed: boolean; option: string | null }[];
+  players: {
+    seat: number;
+    name: string | null;
+    committed: boolean;
+    option: string | null;
+    team: number | null;
+  }[];
+  teams: number | null;
+  teamBoard: TeamScore[];
   leaderboard: { seat: number; name: string | null; score: number }[];
   round: {
     ordinal: number;
@@ -286,12 +305,18 @@ export const createGame = (body: {
   roundSeconds: number;
   scene?: SceneId;
   leaderboard?: LeaderboardMode;
+  /** Số đội 2 đến 6; không nêu là chơi cá nhân. */
+  teams?: number;
   questionIds?: string[];
 }) => apiFetch<CreatedGame>('/games', { method: 'POST', body });
 
 /** "Tạo lại": ván mới cùng Bộ đề, các câu và thời gian mỗi câu của ván cũ. */
 export const againGame = (gameId: string) =>
   apiFetch<CreatedGame>(`/games/${gameId}/again`, { method: 'POST' });
+
+/** Chia (hoặc chia lại) đội ngẫu nhiên cân bằng ở sảnh. */
+export const splitTeams = async (gameId: string) =>
+  received(await apiFetch<HostView>(`/games/${gameId}/teams/split`, { method: 'POST' }));
 
 type HostAction = 'rounds' | 'rounds/current/extend' | 'rounds/current/reveal' | 'end';
 export const hostAction = async (gameId: string, action: HostAction) =>

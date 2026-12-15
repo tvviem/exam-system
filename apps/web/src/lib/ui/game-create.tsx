@@ -64,6 +64,7 @@ function CreateGameDialog({ onClose }: { onClose: () => void }) {
   const [seconds, setSeconds] = useState('20');
   const [scene, setScene] = useState<SceneId>('ben-dao');
   const [leaderboard, setLeaderboard] = useState<LeaderboardMode>('top5');
+  const [teams, setTeams] = useState('0');
   const value = Number(seconds);
   const validSeconds = Number.isInteger(value) && value >= 5 && value <= 120;
   const detail = useQuery({ ...examQuery(exam?.id ?? ''), enabled: exam !== null });
@@ -87,6 +88,7 @@ function CreateGameDialog({ onClose }: { onClose: () => void }) {
         roundSeconds: value,
         scene,
         leaderboard,
+        ...(Number(teams) >= 2 ? { teams: Number(teams) } : {}),
         questionIds: chosen.map((q) => q.questionId),
       }),
     onSuccess: async (game) => {
@@ -174,6 +176,8 @@ function CreateGameDialog({ onClose }: { onClose: () => void }) {
                 onScene={setScene}
                 leaderboard={leaderboard}
                 onLeaderboard={setLeaderboard}
+                teams={teams}
+                onTeams={setTeams}
               />
             )
           )}
@@ -256,6 +260,8 @@ function QuestionStep({
   onScene,
   leaderboard,
   onLeaderboard,
+  teams,
+  onTeams,
 }: {
   choice: ReturnType<typeof gameQuestions>;
   tags: string[];
@@ -270,6 +276,8 @@ function QuestionStep({
   onScene: (scene: SceneId) => void;
   leaderboard: LeaderboardMode;
   onLeaderboard: (mode: LeaderboardMode) => void;
+  teams: string;
+  onTeams: (teams: string) => void;
 }) {
   const { t } = useTranslation();
   const groups = groupByTopic(choice.questions, tags, match);
@@ -319,6 +327,20 @@ function QuestionStep({
         {LEADERBOARD_MODES.map((mode) => (
           <option key={mode} value={mode}>
             {t(`game.create.leaderboardMode.${mode}`)}
+          </option>
+        ))}
+      </SelectField>
+      <SelectField
+        id="game-teams"
+        label={t('game.create.teams')}
+        hint={t('game.create.teamsHint')}
+        value={teams}
+        onChange={(event) => onTeams(event.target.value)}
+      >
+        <option value="0">{t('game.create.teamsNone')}</option>
+        {[2, 3, 4, 5, 6].map((n) => (
+          <option key={n} value={n}>
+            {t('game.create.teamsCount', { count: n })}
           </option>
         ))}
       </SelectField>

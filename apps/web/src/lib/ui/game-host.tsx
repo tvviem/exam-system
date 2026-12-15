@@ -23,6 +23,7 @@ import {
   type Received,
   remainingMs,
   setStageSettings,
+  splitTeams,
   stageQuery,
   useGameChannel,
 } from '../games';
@@ -38,6 +39,7 @@ import { MediaSourceContext } from './illustration-image';
 import { PageHeader } from './page-header';
 import { RichTextView } from './rich-text-view';
 import { SceneSelect } from './scene-select';
+import { TeamBadge } from './team-badge';
 
 // Bảng điều khiển ván dạng danh sách (docs/plan/van-choi-g1.md mục 1): Mã ván, Người chơi, số người theo từng Phương án, ai
 // chưa Chốt, các nút điều nhịp. Màn hình này có thể đang được chiếu nên Đáp án đúng chỉ đánh dấu sau Hé lộ.
@@ -96,6 +98,10 @@ function HostBody({ view, live }: { view: Received<HostView>; live: boolean }) {
     setPending((prev) => ({ ...prev, ...settings }));
     stageSettings.mutate(settings);
   };
+  const split = useMutation({
+    mutationFn: () => splitTeams(view.id),
+    onSuccess: (next) => queryClient.setQueryData(hostQuery(view.id).queryKey, next),
+  });
   const again = useMutation({
     mutationFn: () => againGame(view.id),
     onSuccess: async (game) => {
@@ -222,6 +228,32 @@ function HostBody({ view, live }: { view: Received<HostView>; live: boolean }) {
       )}
       {round && <HostRound view={view} round={round} />}
 
+      {view.teamBoard.length > 0 && (round?.phase === 'revealed' || ended) && (
+        <section aria-labelledby="team-board-heading" className="flex flex-col gap-2">
+          <h2 id="team-board-heading" className="text-base font-semibold">
+            {t('game.host.teamBoard')}
+          </h2>
+          <ol className="flex flex-col gap-1">
+            {view.teamBoard.map((row, index) => (
+              <li
+                key={row.team}
+                className="flex items-center justify-between gap-2 rounded-lg border border-border bg-surface px-3 py-2"
+              >
+                <span className="flex items-center gap-1.5">
+                  {index + 1}. <TeamBadge team={row.team} />
+                  <span className="text-sm text-fg-muted">
+                    {t('game.stage.teamMembers', { count: row.members })}
+                  </span>
+                </span>
+                <span className="tabular-nums">
+                  {t('game.host.points', { points: formatPoints(row.score) })}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
       {view.leaderboard.length > 0 && (round?.phase === 'revealed' || ended) && (
         <section aria-labelledby="leaderboard-heading" className="flex flex-col gap-2">
           <h2 id="leaderboard-heading" className="text-base font-semibold">
@@ -246,16 +278,36 @@ function HostBody({ view, live }: { view: Received<HostView>; live: boolean }) {
       )}
 
       <section aria-labelledby="players-heading" className="flex flex-col gap-2">
-        <h2 id="players-heading" className="text-base font-semibold">
-          {t('game.host.players', { count: view.players.length })}
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="players-heading" className="text-base font-semibold">
+            {t('game.host.players', { count: view.players.length })}
+          </h2>
+          {view.teams && view.status === 'lobby' && (
+            <Button
+              loading={split.isPending}
+              disabled={view.players.length < view.teams}
+              onClick={() => split.mutate()}
+            >
+              {t(view.players.some((p) => p.team) ? 'game.host.resplit' : 'game.host.split', {
+                count: view.teams,
+              })}
+            </Button>
+          )}
+        </div>
+        {view.teams && view.status === 'lobby' && (
+          <p className="text-sm text-fg-muted">{t('game.host.splitHint')}</p>
+        )}
         {view.players.length === 0 ? (
           <p className="text-fg-muted">{t('game.host.noPlayers')}</p>
         ) : (
           <ul className="flex flex-wrap gap-2">
             {view.players.map((p) => (
-              <li key={p.userId} className="rounded-full border border-border px-3 py-1 text-sm">
+              <li
+                key={p.userId}
+                className="flex items-center gap-2 rounded-full border border-border px-3 py-1 text-sm"
+              >
                 {p.name}
+                {p.team && <TeamBadge team={p.team} className="text-fg-muted" />}
               </li>
             ))}
           </ul>

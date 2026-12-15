@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { HostView } from '../games';
 import { hostStageInput } from './host-input';
+import { avatarOfSeat } from './stage-model';
+import { TEAM_HUES } from './team-style';
 
 const text = { type: 'doc', content: [{ type: 'paragraph' }] } as never;
 const opt = (id: string) => ({ id, content: text });
@@ -19,9 +21,11 @@ function view(
     anonymous: false,
     scene: 'ben-dao',
     leaderboard: [],
+    teams: null,
+    teamBoard: [],
     players: [
-      { userId: 'u1', name: 'Nguyễn Văn An' },
-      { userId: 'u2', name: 'Trần Thị Bình' },
+      { userId: 'u1', name: 'Nguyễn Văn An', team: null },
+      { userId: 'u2', name: 'Trần Thị Bình', team: null },
     ],
     round: {
       ordinal: 1,
@@ -65,5 +69,22 @@ describe('hostStageInput', () => {
   it('chưa có Vòng thì là sảnh, hết ván thì kết thúc', () => {
     expect(hostStageInput({ ...view(), round: null }, 'ben-dao').phase).toBe('lobby');
     expect(hostStageInput(view({}, 'ended'), 'ben-dao').phase).toBe('ended');
+  });
+});
+
+describe('hostStageInput: chế độ đội', () => {
+  it('màu nhân vật theo đội', () => {
+    const base = view();
+    const teamed: HostView = {
+      ...base,
+      teams: 2,
+      players: [
+        { userId: 'u1', name: 'Nguyễn Văn An', team: 2 },
+        { userId: 'u2', name: 'Trần Thị Bình', team: null },
+      ],
+    };
+    const [an, binh] = hostStageInput(teamed).players;
+    expect(an?.avatar.hue).toBe(TEAM_HUES[1]);
+    expect(binh?.avatar).toEqual(avatarOfSeat(2));
   });
 });
