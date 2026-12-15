@@ -1,3 +1,4 @@
+import ExcelJS from 'exceljs';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createTestApp, type TestApp } from './support/app';
 import { publishedExam } from './support/exams';
@@ -189,5 +190,58 @@ describe('Tổng kết của Người chơi', () => {
     expect(mine.rounds.map((r: { ordinal: number }) => r.ordinal)).toEqual([1]);
     expect(mine.review.map((r: { ordinal: number }) => r.ordinal)).toEqual([1]);
     expect(res.body).not.toContain('Câu 2');
+  });
+});
+
+describe('Xuất Excel tổng kết', () => {
+  async function sheets(id: string, cookie = gv) {
+    const res = await api(cookie, 'GET', `/games/${id}/summary.xlsx`);
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.headers['content-type']).toContain('spreadsheetml');
+    expect(res.headers['content-disposition']).toMatch(/^attachment; filename="[a-z0-9-]+\.xlsx"$/);
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(res.rawPayload as unknown as ArrayBuffer);
+    const rows = (name: string) => {
+      const sheet = workbook.getWorksheet(name);
+      expect(sheet, name).toBeDefined();
+      const out: string[][] = [];
+      sheet?.eachRow((row) => {
+        out.push((row.values as unknown[]).slice(1).map((v) => String(v ?? '')));
+      });
+      return out;
+    };
+    return { workbook, rows };
+  }
+
+  it('Người chơi: điểm, số câu đúng, danh hiệu, đúng/sai từng câu; Từng câu: thống kê', async () => {
+    const game = await playOut();
+    const { rows } = await sheets(game.id);
+    const people = rows('Người chơi');
+    expect(people[0]).toEqual([
+      'Họ và tên',
+      'Điểm',
+      'Đúng',
+      'Đã Chốt',
+      'Danh hiệu',
+      'Câu 1',
+      'Câu 2',
+    ]);
+    const an = people.find((r) => r[0] === 'Nguyễn Văn An');
+    expect(an?.slice(2, 4)).toEqual(['2', '2']);
+    expect(an?.[4]).toContain('Dám đổi ý');
+    expect(an?.slice(5)).toEqual(['Đúng', 'Đúng']);
+    const binh = people.find((r) => r[0] === 'Trần Thị Bình');
+    expect(binh?.slice(5)).toEqual(['Sai', 'Chưa Chốt']);
+
+    const perQuestion = rows('Từng câu');
+    expect(perQuestion[0]?.slice(0, 3)).toEqual(['Câu', 'Nội dung', 'Đáp án']);
+    expect(perQuestion[1]?.[0]).toBe('1');
+    expect(perQuestion[1]?.join('|')).toContain('50');
+  });
+
+  it('chỉ chủ ván tải', async () => {
+    const game = await playOut();
+    expect((await api(gv2, 'GET', `/games/${game.id}/summary.xlsx`)).statusCode).toBe(404);
+    expect((await api(an, 'GET', `/games/${game.id}/summary.xlsx`)).statusCode).toBe(403);
   });
 });

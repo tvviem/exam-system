@@ -193,6 +193,20 @@ test('một ván hai câu: Chốt câu 1, câu 2 chỉ chạm thì hết giờ �
   await examiner.getByRole('button', { name: 'Hé lộ' }).click();
   await expect(player.getByText('Chưa đúng. Đáp án: A')).toBeVisible();
 
+  // Tổng kết cho Người ra đề (G3c): Bản đồ phân vân của các vòng đã Hé lộ, danh sách cần kèm thu gọn, tải Excel.
+  const summaryPanel = examiner.getByRole('region', { name: 'Tổng kết', exact: true });
+  await expect(summaryPanel.getByRole('table', { name: 'Bản đồ phân vân' })).toBeVisible();
+  await expect(summaryPanel.getByRole('row', { name: /Sông dài nhất Việt Nam/ })).toContainText(
+    '0 %',
+  );
+  // Người chơi đúng 1/2 câu (50 %) nên chưa thuộc nhóm cần kèm; danh sách thu gọn mặc định.
+  await expect(summaryPanel.getByText('Chưa ai dưới 50 %.')).toBeHidden();
+  await summaryPanel.getByText(/^Người cần kèm thêm \(0\)/).click();
+  await expect(summaryPanel.getByText('Chưa ai dưới 50 %.')).toBeVisible();
+  const download = examiner.waitForEvent('download');
+  await summaryPanel.getByRole('link', { name: 'Tải Excel' }).click();
+  expect((await download).suggestedFilename()).toMatch(/^tong-ket-van-choi-\d{6}\.xlsx$/);
+
   // Ẩn danh: Màn chiếu chỉ hiện nhân vật khi kết thúc, không có tên.
   await examiner.getByRole('checkbox', { name: /^Ẩn danh/ }).check();
   await examiner.getByRole('button', { name: 'Kết thúc ván' }).click();

@@ -33,6 +33,7 @@ import { useMediaQuery, WIDE_SCREEN } from '../use-media-query';
 import { useNow } from '../use-now';
 import { Badge, Button, buttonClass, Dialog, ErrorMessage, PrimaryButton } from '.';
 import { ListSkeleton } from './admin';
+import { HostSummary } from './game-summary-host';
 import { MediaSourceContext } from './illustration-image';
 import { PageHeader } from './page-header';
 import { RichTextView } from './rich-text-view';
@@ -212,6 +213,12 @@ function HostBody({ view, live }: { view: Received<HostView>; live: boolean }) {
 
       {ended && <p role="status">{t('game.host.ended')}</p>}
       <SceneView view={view} />
+      {(ended || round?.phase === 'revealed') && (
+        <HostSummary
+          gameId={view.id}
+          version={`${view.status}:${round?.ordinal ?? 0}:${round?.phase ?? ''}`}
+        />
+      )}
       {round && <HostRound view={view} round={round} />}
 
       {view.leaderboard.length > 0 && (round?.phase === 'revealed' || ended) && (

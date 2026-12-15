@@ -2949,6 +2949,33 @@
         "co-mat": "Có mặt"
       },
       "title": "Tổng kết ván"
+    },
+    "hostSummary": {
+      "title": "Tổng kết",
+      "hint": "Chỉ tính các câu đã Hé lộ. Số liệu cập nhật sau mỗi lần Hé lộ.",
+      "download": "Tải Excel",
+      "mapHeading": "Bản đồ phân vân",
+      "mapHint": "Dấu hiệu đáng xem nhất là người đã chạm đáp án đúng rồi lại Chốt sai: Phương án nhiễu quá mạnh hoặc câu viết mơ hồ.",
+      "orderOrdinal": "Theo thứ tự câu",
+      "orderReview": "Cần xem lại trước",
+      "orderLabel": "Sắp xếp",
+      "columnQuestion": "Câu",
+      "columnCorrect": "Đúng",
+      "columnCommitted": "Đã Chốt",
+      "columnMedian": "Chốt trung vị",
+      "columnChanges": "Đổi TB",
+      "columnFlip": "Đúng → sai",
+      "columnDistractor": "Nhiễu nhất",
+      "seconds": "{{value}} giây",
+      "percent": "{{value}} %",
+      "flipCell": "{{count}} người ({{percent}} %)",
+      "review": "Nên xem lại câu này",
+      "distractorCell": "{{letter}} ({{count}} người)",
+      "needHelpHeading": "Người cần kèm thêm ({{count}})",
+      "needHelpHint": "Đúng dưới 50 % số câu đã Chốt; chỉ Người ra đề thấy. Đang thu gọn vì màn hình này có thể đang được chiếu.",
+      "needHelpEmpty": "Chưa ai dưới 50 %.",
+      "needHelpRow": "{{correct}}/{{answered}} câu đúng",
+      "empty": "Chưa có câu nào Hé lộ nên chưa có số liệu."
     }
   }
 }

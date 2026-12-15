@@ -87,7 +87,7 @@ export class SummaryService {
     };
   }
 
-  private async compute(game: Game) {
+  async compute(game: Game) {
     const rounds = await this.db
       .select()
       .from(liveGameRounds)
