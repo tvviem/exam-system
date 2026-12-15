@@ -13,6 +13,7 @@ import { LeanStore } from './lean-store';
 import { LiveEvents } from './live-events';
 import { liveGameCommits, liveGamePlayers, liveGameRounds, liveGames } from './live-game.schema';
 import { roundPoints } from './round-points';
+import { projectStage, type StageView } from './stage-view';
 
 const EXTEND_MS = 10_000;
 const CODE_ATTEMPTS = 20;
@@ -317,6 +318,53 @@ export class LiveGameService {
     return this.hostView(await this.owned(ownerId, id));
   }
 
+  /** Đổi thiết lập Màn chiếu (Q616): có hiệu lực ngay, báo Bảng điều khiển và Màn chiếu. */
+  async setStageSettings(
+    ownerId: string,
+    id: string,
+    settings: { fog?: boolean; anonymous?: boolean },
+  ) {
+    const game = await this.owned(ownerId, id);
+    const [saved] = await this.db
+      .update(liveGames)
+      .set(settings)
+      .where(eq(liveGames.id, game.id))
+      .returning({ fog: liveGames.fog, anonymous: liveGames.anonymous });
+    this.events.host(game.id);
+    return saved as { fog: boolean; anonymous: boolean };
+  }
+
+  async stageState(ownerId: string, id: string) {
+    return this.stageView(await this.owned(ownerId, id));
+  }
+
+  /** Trạng thái Màn chiếu (không có Đáp án đúng trước Hé lộ): qua REST hoặc phòng `game:{id}:stage`. */
+  async stageView(game: Game): Promise<StageView> {
+    const players = await this.players(game.id);
+    const round = await this.currentRound(game);
+    let source: Parameters<typeof projectStage>[0]['round'] = null;
+    if (round) {
+      const commits = await this.commitsOf(round.id);
+      const leans = round.closedAt ? new Map() : await this.leans.all(game.id, round.ordinal);
+      source = {
+        ordinal: round.ordinal,
+        total: game.itemIds.length,
+        phase: phaseOf(round),
+        deadline: round.deadline.toISOString(),
+        serverNow: this.clock.now().toISOString(),
+        question: await this.question(game, round),
+        commits: new Map([...commits].map(([userId, c]) => [userId, c.optionId])),
+        leans: new Map([...leans].map(([userId, l]) => [userId, l.option])),
+      };
+    }
+    return projectStage({
+      game,
+      players: players.map((p) => ({ userId: p.userId, fullName: p.displayName })),
+      scores: await this.scores(game.id),
+      round: source,
+    });
+  }
+
   /** Trạng thái Bảng điều khiển (có Đáp án đúng): chỉ gửi cho chủ ván, qua REST hoặc phòng `game:{id}:host`. */
   async hostView(game: Game) {
     const players = await this.players(game.id);
@@ -332,6 +380,8 @@ export class LiveGameService {
       status: game.status,
       code: game.code,
       roundSeconds: game.roundSeconds,
+      fog: game.fog,
+      anonymous: game.anonymous,
       leaderboard,
       players: players.map((p) => ({ userId: p.userId, name: p.displayName })),
       round: round ? await this.hostRound(game, round, players) : null,

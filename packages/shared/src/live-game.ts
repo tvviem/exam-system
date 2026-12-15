@@ -4,7 +4,7 @@
 
 /** Thông điệp trình duyệt gửi lên (có xác nhận). */
 export const LIVE_SEND = {
-  /** `{gameId, as: 'host' | 'player'}` → `{ok}`: vào phòng Bảng điều khiển (chủ ván) hoặc phòng Người chơi. */
+  /** `{gameId, as: 'host' | 'stage' | 'player'}` → `{ok}`: vào phòng Bảng điều khiển hoặc Màn chiếu (chủ ván), hoặc phòng Người chơi. */
   join: 'game.join',
   /** `{gameId, round, option}` → `LiveAck`: Lựa chọn tạm; tới sau `deadline` thì bị từ chối ngay. */
   lean: 'game.lean',
@@ -16,6 +16,8 @@ export const LIVE_SEND = {
 export const LIVE_EVENT = {
   /** Phòng Bảng điều khiển: trạng thái đầy đủ như `GET /games/:id/host`, gộp tối đa một tin mỗi `LIVE_HOST_COALESCE_MS`. */
   host: 'game.host',
+  /** Phòng Màn chiếu (docs/plan/van-choi-g2.md): dữ liệu dành cho Màn chiếu, không có Đáp án đúng trước Hé lộ. */
+  stage: 'game.stage',
   /** Từng Người chơi: trạng thái riêng như `GET /play/:gameId`, khi đổi pha (mở vòng, +10 giây, hết giờ, Hé lộ, kết thúc). */
   state: 'game.state',
 } as const;
@@ -29,4 +31,11 @@ export type LiveCommitAck =
   | { ok: false; reason: string };
 
 export const gameHostRoom = (gameId: string) => `game:${gameId}:host`;
+export const gameStageRoom = (gameId: string) => `game:${gameId}:stage`;
 export const gamePlayersRoom = (gameId: string) => `game:${gameId}:players`;
+
+/**
+ * Thời gian từ lúc Người ra đề bấm Hé lộ đến mốc "gãy" trên Màn chiếu (sương mù tan, hồi hộp). Điện thoại chờ đúng chừng này
+ * khi có Màn chiếu đang mở, để không lộ đáp án trước màn hồi hộp (Q619).
+ */
+export const LIVE_REVEAL_WAIT_MS = { fog: 1100 + 900, clear: 250 + 900 } as const;

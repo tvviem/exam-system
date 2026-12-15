@@ -137,11 +137,16 @@ export class PlayService {
     const round = await this.games.currentRound(game);
     const scores = await this.games.scores(game.id);
     const shared = round ? await this.roundShared(game, round) : null;
+    const seats = new Map(
+      (await this.games.players(game.id)).map((p, index) => [p.userId, index + 1]),
+    );
     const states = new Map<string, PlayerState>();
     for (const userId of userIds) {
       states.set(userId, {
         gameId: game.id,
         status: game.status,
+        seat: seats.get(userId) ?? 0,
+        stageWaitMs: 0,
         score: scores.get(userId) ?? 0,
         round: shared ? shared.view(userId) : null,
       });
@@ -199,6 +204,10 @@ export class PlayService {
 export interface PlayerState {
   gameId: string;
   status: Game['status'];
+  /** Số thứ tự vào ván (từ 1): chọn nhân vật, trùng với Màn chiếu (Q618). */
+  seat: number;
+  /** Chờ chừng này mili giây sau khi Hé lộ mới hiện kết quả, vì Màn chiếu đang mở (Q619). 0 khi không có Màn chiếu hoặc qua REST. */
+  stageWaitMs: number;
   score: number;
   round: {
     ordinal: number;

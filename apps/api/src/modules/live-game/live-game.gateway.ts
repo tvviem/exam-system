@@ -1,8 +1,10 @@
 import {
   gameHostRoom,
   gamePlayersRoom,
+  gameStageRoom,
   LIVE_EVENT,
   LIVE_HOST_COALESCE_MS,
+  LIVE_REVEAL_WAIT_MS,
   LIVE_SEND,
   type LiveAck,
   type LiveCommitAck,
@@ -27,7 +29,7 @@ import { LIVE_GAME_CHANNEL, type LiveGameMessage } from './live-events';
 import { LiveGameService } from './live-game.service';
 import { PlayService } from './play.service';
 
-const joinSchema = z.strictObject({ gameId: z.uuid(), as: z.enum(['host', 'player']) });
+const joinSchema = z.strictObject({ gameId: z.uuid(), as: z.enum(['host', 'stage', 'player']) });
 const choiceSchema = z.strictObject({
   gameId: z.uuid(),
   round: z.number().int().min(1).max(1000),
@@ -58,6 +60,7 @@ export class LiveGameGateway implements OnGatewayInit, OnApplicationShutdown {
   private subscriber: Redis | undefined;
   private readonly hostPush = new Coalescer(LIVE_HOST_COALESCE_MS, (gameId) => {
     void this.pushHost(gameId);
+    void this.pushStage(gameId);
   });
 
   constructor(
@@ -88,9 +91,9 @@ export class LiveGameGateway implements OnGatewayInit, OnApplicationShutdown {
     const { gameId, as } = parsed.data;
     const { userId } = socketUser(socket);
     try {
-      if (as === 'host') {
+      if (as === 'host' || as === 'stage') {
         await this.games.owned(userId, gameId);
-        await socket.join(gameHostRoom(gameId));
+        await socket.join(as === 'host' ? gameHostRoom(gameId) : gameStageRoom(gameId));
       } else {
         await this.play.joined(userId, gameId);
         await socket.join(gamePlayersRoom(gameId));
@@ -153,6 +156,20 @@ export class LiveGameGateway implements OnGatewayInit, OnApplicationShutdown {
     }
   }
 
+  /** Màn chiếu chỉ nhận phần dành cho Màn chiếu; không ai mở thì không dựng (đỡ truy vấn khi lớp đông). */
+  private async pushStage(gameId: string) {
+    try {
+      if ((await this.server.in(gameStageRoom(gameId)).fetchSockets()).length === 0) return;
+      const game = await this.games.byId(gameId);
+      if (!game) return;
+      this.server
+        .to(gameStageRoom(gameId))
+        .emit(LIVE_EVENT.stage, await this.games.stageView(game));
+    } catch (error) {
+      this.log.warn(`Không đẩy được Màn chiếu: ${String(error)}`);
+    }
+  }
+
   /** Mỗi Người chơi nhận trạng thái riêng (Chốt của mình, điểm), dựng một lượt cho cả phòng. */
   private async pushPlayers(gameId: string) {
     try {
@@ -162,9 +179,13 @@ export class LiveGameGateway implements OnGatewayInit, OnApplicationShutdown {
         gameId,
         sockets.map((s) => socketUser(s).userId),
       );
+      // Có Màn chiếu đang mở thì điện thoại chờ tới mốc Màn chiếu lộ đáp án (Q619).
+      const stageOpen = (await this.server.in(gameStageRoom(gameId)).fetchSockets()).length > 0;
+      const game = stageOpen ? await this.games.byId(gameId) : null;
+      const stageWaitMs = game ? LIVE_REVEAL_WAIT_MS[game.fog ? 'fog' : 'clear'] : 0;
       for (const socket of sockets) {
         const state = states.get(socketUser(socket).userId);
-        if (state) socket.emit(LIVE_EVENT.state, state);
+        if (state) socket.emit(LIVE_EVENT.state, { ...state, stageWaitMs });
       }
     } catch (error) {
       this.log.warn(`Không đẩy được trạng thái Người chơi: ${String(error)}`);

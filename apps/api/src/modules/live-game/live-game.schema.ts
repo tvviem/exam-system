@@ -41,6 +41,10 @@ export const liveGames = pgTable(
     roundSeconds: smallint('round_seconds').notNull(),
     leaderboard: leaderboardModeEnum('leaderboard').notNull().default('top5'),
     itemIds: uuid('item_ids').array().notNull(),
+    /** Sương mù của Màn chiếu (Q586): che Lựa chọn tạm và số đếm tới Hé lộ. */
+    fog: boolean('fog').notNull().default(true),
+    /** Ẩn danh trên Màn chiếu (Q587): chỉ nhân vật, không tên. */
+    anonymous: boolean('anonymous').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
     startedAt: timestamp('started_at', { withTimezone: true }),
     endedAt: timestamp('ended_at', { withTimezone: true }),
