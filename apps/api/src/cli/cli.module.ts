@@ -1,4 +1,5 @@
 import { type DynamicModule, Module } from '@nestjs/common';
+import { AnswerExposureWiringModule } from '../answer-exposure-wiring.module';
 import { AttemptPortsWiringModule } from '../attempt-ports-wiring.module';
 import { type Clock, ClockModule } from '../common/clock';
 import { ConfigModule } from '../config/config.module';
@@ -33,6 +34,7 @@ export class CliModule {
         MailModule,
         OwnedContentWiringModule,
         ExamUsageWiringModule,
+        AnswerExposureWiringModule,
         SessionUsageWiringModule,
         SessionPortsWiringModule,
         AttemptPortsWiringModule,

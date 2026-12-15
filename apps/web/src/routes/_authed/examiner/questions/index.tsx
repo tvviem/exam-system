@@ -411,6 +411,11 @@ function RowMeta({
       {info.showTopic && <span>{item.topicName}</span>}
       {info.archived && <Badge tone="warning">{t('questionBank.archivedBadge')}</Badge>}
       {info.unused && <span>{t('questionBank.unused')}</span>}
+      {info.revealedGames > 0 && (
+        <Badge tone="warning">
+          {t('questionBank.revealedBadge', { count: info.revealedGames })}
+        </Badge>
+      )}
       {withDate && (
         <span className="2xl:hidden">
           {t('questionBank.updatedOn', {

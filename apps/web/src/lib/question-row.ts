@@ -9,13 +9,20 @@ export interface QuestionRowInfo {
   /** Câu chưa nằm trong Bộ đề nào. Câu đã dùng là trạng thái thường, không cần nhãn. */
   unused: boolean;
   archived: boolean;
+  /** Số Ván chơi đã Hé lộ đáp án câu này; 0 thì không có nhãn. */
+  revealedGames: number;
 }
 
 export function questionRowInfo(
-  item: Pick<QuestionListItem, 'usage' | 'archivedAt'>,
+  item: Pick<QuestionListItem, 'usage' | 'archivedAt' | 'revealedGames'>,
   context: { topicFiltered: boolean },
 ): QuestionRowInfo {
   const archived = item.archivedAt !== null;
   const inExams = item.usage.draftCount + item.usage.publishedCount > 0;
-  return { showTopic: !context.topicFiltered, unused: !archived && !inExams, archived };
+  return {
+    showTopic: !context.topicFiltered,
+    unused: !archived && !inExams,
+    archived,
+    revealedGames: item.revealedGames,
+  };
 }

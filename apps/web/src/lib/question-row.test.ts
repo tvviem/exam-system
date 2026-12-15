@@ -3,10 +3,15 @@ import { questionRowInfo } from './question-row';
 
 // Hàng của Ngân hàng câu hỏi: chỉ hiện thông tin có ích, không lặp ở mọi dòng
 // (docs/plan/ux-ra-soat-sau-0-5-1-thiet-ke.md, U1, quyết định D1).
-const used = { usage: { draftCount: 1, publishedCount: 0 }, archivedAt: null };
-const usedPublished = { usage: { draftCount: 0, publishedCount: 2 }, archivedAt: null };
-const unused = { usage: { draftCount: 0, publishedCount: 0 }, archivedAt: null };
+const used = { revealedGames: 0, usage: { draftCount: 1, publishedCount: 0 }, archivedAt: null };
+const usedPublished = {
+  revealedGames: 0,
+  usage: { draftCount: 0, publishedCount: 2 },
+  archivedAt: null,
+};
+const unused = { revealedGames: 0, usage: { draftCount: 0, publishedCount: 0 }, archivedAt: null };
 const archivedUnused = {
+  revealedGames: 0,
   usage: { draftCount: 0, publishedCount: 0 },
   archivedAt: '2026-11-20T00:00:00Z',
 };
@@ -37,5 +42,12 @@ describe('questionRowInfo', () => {
 
   it('câu đang dùng không bị coi là Lưu trữ', () => {
     expect(questionRowInfo(used, { topicFiltered: false }).archived).toBe(false);
+  });
+
+  it('câu đã Hé lộ đáp án trong Ván chơi mang số ván; câu chưa lộ thì 0 (ADR-0013)', () => {
+    expect(
+      questionRowInfo({ ...used, revealedGames: 3 }, { topicFiltered: false }).revealedGames,
+    ).toBe(3);
+    expect(questionRowInfo(used, { topicFiltered: false }).revealedGames).toBe(0);
   });
 });
