@@ -2831,7 +2831,11 @@
       "stageOpen": "Mở Màn chiếu",
       "stageHint": "Chiếu cho cả lớp xem: không có đáp án trước Hé lộ.",
       "fog": "Sương mù: che lựa chọn của cả lớp đến khi Hé lộ",
-      "anonymous": "Ẩn danh: Màn chiếu chỉ hiện nhân vật, không hiện tên"
+      "anonymous": "Ẩn danh: Màn chiếu chỉ hiện nhân vật, không hiện tên",
+      "viewScene": "Cảnh",
+      "viewList": "Danh sách",
+      "viewLabel": "Cách xem",
+      "sceneLabel": "Cảnh của ván: nhân vật của Người chơi đứng ở chỗ ứng với Phương án đang chọn"
     },
     "play": {
       "title": "Ván chơi",

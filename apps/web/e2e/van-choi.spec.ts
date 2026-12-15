@@ -145,6 +145,14 @@ test('một ván hai câu: Chốt câu 1, câu 2 chỉ chạm thì hết giờ �
   await expectQuestionFont(player, 'Thủ đô của Việt Nam?');
   await expectQuestionFont(examiner, 'Thủ đô của Việt Nam?');
   await expectQuestionFont(stage, 'Thủ đô của Việt Nam?');
+  // Bảng điều khiển có Cảnh (G2c): chọn tay "Cảnh" thì hiện Canvas, "Danh sách" thì ẩn.
+  const scene = examiner.getByRole('img', { name: /^Cảnh của ván/ });
+  await examiner.getByRole('button', { name: 'Cảnh', exact: true }).click();
+  await expect(scene).toBeVisible();
+  await examiner.getByRole('button', { name: 'Danh sách', exact: true }).click();
+  await expect(scene).toBeHidden();
+  await examiner.getByRole('button', { name: 'Cảnh', exact: true }).click();
+  await expect(scene).toBeVisible();
   await expect(stage.getByText('Câu 1/2')).toBeVisible();
   // Cảnh đang chạy (Canvas có khung hình) và chưa có Đáp án đúng nào trên Màn chiếu trước Hé lộ.
   await expect

@@ -409,6 +409,12 @@ export class LiveGameService {
       serverNow: this.clock.now().toISOString(),
       question,
       counts,
+      /** Chỗ của từng người theo thứ tự vào ván, để Cảnh trên Bảng điều khiển đặt nhân vật (G2c). */
+      choices: players.map((p) => ({
+        userId: p.userId,
+        option: commits.get(p.userId)?.optionId ?? leans.get(p.userId)?.option ?? null,
+        committed: commits.has(p.userId),
+      })),
       committed: commits.size,
       waiting: players
         .filter((p) => !commits.has(p.userId))
