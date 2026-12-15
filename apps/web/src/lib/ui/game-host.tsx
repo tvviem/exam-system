@@ -49,6 +49,8 @@ export function HostConsole({ gameId }: { gameId: string }) {
   );
 }
 
+type StageSettings = { fog?: boolean; anonymous?: boolean };
+
 function HostBody({ view, live }: { view: Received<HostView>; live: boolean }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -58,20 +60,36 @@ function HostBody({ view, live }: { view: Received<HostView>; live: boolean }) {
     mutationFn: (action: Parameters<typeof hostAction>[1]) => hostAction(view.id, action),
     onSuccess: (next) => queryClient.setQueryData(hostQuery(view.id).queryKey, next),
   });
+  // Giá trị vừa bấm, đặt đồng bộ trong hàm xử lý sự kiện: hộp đổi ngay khung hình sau, không đợi mạng hay hàng đợi của kho truy vấn.
+  const [pending, setPending] = useState<StageSettings>({});
+  const shown = { ...view, ...pending };
   const stageSettings = useMutation({
-    mutationFn: (settings: { fog?: boolean; anonymous?: boolean }) =>
-      setStageSettings(view.id, settings),
-    // Hộp đánh dấu đổi ngay trên máy (phản hồi tức thì); lỗi thì tải lại trạng thái thật từ server.
-    onMutate: (settings) => {
+    mutationFn: (settings: StageSettings) => setStageSettings(view.id, settings),
+    // Thành công: ghi đúng giá trị server đã lưu (tin đẩy cũ đến chậm không ghi đè lại). Lỗi: tải lại trạng thái thật.
+    onSuccess: (saved) => {
       queryClient.setQueryData(hostQuery(view.id).queryKey, (old) =>
-        old ? { ...old, ...settings } : old,
+        old ? { ...old, ...saved } : old,
       );
     },
-    onSettled: async () => {
+    onError: async () => {
       await queryClient.invalidateQueries({ queryKey: hostQuery(view.id).queryKey });
+    },
+    onSettled: async (_saved, _error, settings) => {
+      // Bỏ giá trị tạm của đúng các khóa vừa lưu, trừ khi người dùng đã bấm lại khóa đó trong lúc chờ.
+      setPending((prev) => {
+        const next: StageSettings = { ...prev };
+        for (const key of Object.keys(settings) as (keyof StageSettings)[]) {
+          if (prev[key] === settings[key]) delete next[key];
+        }
+        return next;
+      });
       await queryClient.invalidateQueries({ queryKey: stageQuery(view.id).queryKey });
     },
   });
+  const changeSettings = (settings: StageSettings) => {
+    setPending((prev) => ({ ...prev, ...settings }));
+    stageSettings.mutate(settings);
+  };
   const again = useMutation({
     mutationFn: () => againGame(view.id),
     onSuccess: async (game) => {
@@ -128,8 +146,8 @@ function HostBody({ view, live }: { view: Received<HostView>; live: boolean }) {
         </div>
         {(
           [
-            ['fog', view.fog],
-            ['anonymous', view.anonymous],
+            ['fog', shown.fog],
+            ['anonymous', shown.anonymous],
           ] as const
         ).map(([key, checked]) => (
           <label key={key} className="flex min-h-12 cursor-pointer items-center gap-3">
@@ -137,7 +155,7 @@ function HostBody({ view, live }: { view: Received<HostView>; live: boolean }) {
               type="checkbox"
               className="size-5"
               checked={checked}
-              onChange={(event) => stageSettings.mutate({ [key]: event.target.checked })}
+              onChange={(event) => changeSettings({ [key]: event.target.checked })}
             />
             {t(`game.host.${key}`)}
           </label>
