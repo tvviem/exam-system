@@ -19,6 +19,7 @@ import {
   notInArray,
   sql,
 } from 'drizzle-orm';
+import { ANSWER_EXPOSURE, type AnswerExposure } from '../../common/answer-exposure';
 import { ApiError } from '../../common/api-error';
 import { EXAM_USAGE, type ExamRef, type ExamUsage } from '../../common/exam-usage';
 import { countUpTo, type Page, paginateCapped } from '../../common/pagination';
@@ -131,6 +132,7 @@ export class QuestionsService {
     private readonly topics: TopicsService,
     private readonly illustrations: IllustrationsService,
     @Inject(EXAM_USAGE) private readonly examUsage: ExamUsage,
+    @Inject(ANSWER_EXPOSURE) private readonly exposure: AnswerExposure,
   ) {}
 
   async create(ownerId: string, input: QuestionInput) {
@@ -412,16 +414,16 @@ export class QuestionsService {
           .limit(limit)
           .offset(offset),
     );
-    const usage = await this.examUsage.usageOf(
-      ownerId,
-      result.items.map((item) => item.id),
-    );
+    const ids = result.items.map((item) => item.id);
+    const usage = await this.examUsage.usageOf(ownerId, ids);
+    const revealed = await this.exposure.revealedGamesOf(ownerId, ids);
     return {
       ...result,
       items: result.items.map(({ stem, defaultPoints, ...item }) => ({
         ...item,
         defaultPoints: Number(defaultPoints),
         preview: plainTextOf(stem).slice(0, PREVIEW_CHARS),
+        revealedGames: revealed.get(item.id) ?? 0,
         usage: {
           draftCount: usage.get(item.id)?.draftExams.length ?? 0,
           publishedCount: usage.get(item.id)?.publishedCount ?? 0,

@@ -1,7 +1,7 @@
 import { Eye } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { PickedQuestion } from '../exam-draft';
-import { Button } from '.';
+import { Badge, Button } from '.';
 
 /** Một dòng câu hỏi trong hộp "Thêm câu hỏi vào Bộ đề": ô tick kèm phần dẫn và thông tin gọn, nút Xem bên cạnh. */
 export function PickerRow({
@@ -13,7 +13,10 @@ export function PickerRow({
   onPick,
   onView,
 }: {
-  item: Pick<PickedQuestion, 'preview' | 'type' | 'topicName' | 'tags' | 'defaultPoints'>;
+  item: Pick<
+    PickedQuestion,
+    'preview' | 'type' | 'topicName' | 'tags' | 'defaultPoints' | 'revealedGames'
+  >;
   /** Câu đã có trong Bộ đề: hiện tick sẵn và khóa. */
   already?: boolean;
   checked: boolean;
@@ -48,6 +51,13 @@ export function PickerRow({
         />
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="line-clamp-2 break-words">{item.preview}</span>
+          {(item.revealedGames ?? 0) > 0 && (
+            <span>
+              <Badge tone="warning">
+                {t('questionBank.revealedBadge', { count: item.revealedGames })}
+              </Badge>
+            </span>
+          )}
           <span className="line-clamp-2 text-sm text-fg-muted wrap-anywhere lg:line-clamp-1 lg:text-xs">
             {[
               already && t('exam.picker.already'),
