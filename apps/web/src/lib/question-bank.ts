@@ -28,6 +28,8 @@ export interface QuestionListItem {
   archivedAt: string | null;
   /** Dùng ở Bộ đề nào (Q174): số Bộ đề nháp và số Bộ đề đã Phát hành hoặc Lưu trữ. */
   usage: { draftCount: number; publishedCount: number };
+  /** Số Ván chơi đã Hé lộ đáp án câu này (ADR-0013): câu đã lộ không nên đem vào Bộ đề thi. */
+  revealedGames: number;
 }
 
 export type Question = QuestionInput & {
