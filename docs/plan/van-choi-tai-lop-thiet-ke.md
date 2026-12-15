@@ -223,7 +223,7 @@ Hướng đi về màu và chữ: giữ **Be Vietnam Pro** (đã tự host, đ�
 | G2 | Cảnh Bến đảo đầy đủ trên Bảng điều khiển và Màn chiếu (sương mù, Hé lộ) | |
 | G3 | Tổng kết có hoạt họa cho Người chơi, Bản đồ phân vân, phát lại, xuất Excel | |
 | G4 | Chùm đúng/sai, bảng xếp hạng ba mức, chế độ đội, nhãn Câu đã lộ đáp án | |
-| G5 | Thêm Cảnh theo môn | |
+| G5 | Thêm Cảnh theo môn | Cột `live_games.scene`; chọn Cảnh lúc tạo ván và đổi được trên Bảng điều khiển; Màn chiếu, Bảng điều khiển theo Cảnh của ván; "Tạo lại" giữ Cảnh. Bộ vẽ đã có đủ năm Cảnh từ G0 |
 | G6 | Hướng B | Cần quyết riêng |
 
 ## 12. Quyết định

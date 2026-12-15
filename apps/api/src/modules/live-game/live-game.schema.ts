@@ -1,3 +1,4 @@
+import { LIVE_SCENES } from '@exam/shared';
 import { sql } from 'drizzle-orm';
 import {
   boolean,
@@ -19,6 +20,7 @@ import { examItems, exams } from '../exam/exam.schema';
 import { users } from '../identity/identity.schema';
 
 export const liveGameStatusEnum = pgEnum('live_game_status', ['lobby', 'playing', 'ended']);
+export const liveGameSceneEnum = pgEnum('live_game_scene', LIVE_SCENES);
 export const leaderboardModeEnum = pgEnum('live_game_leaderboard', ['off', 'top5', 'full']);
 
 /**
@@ -41,6 +43,8 @@ export const liveGames = pgTable(
     roundSeconds: smallint('round_seconds').notNull(),
     leaderboard: leaderboardModeEnum('leaderboard').notNull().default('top5'),
     itemIds: uuid('item_ids').array().notNull(),
+    /** Cảnh (Q594): bộ hình và hoạt họa của Màn chiếu và Bảng điều khiển; không ảnh hưởng luật chơi. */
+    scene: liveGameSceneEnum('scene').notNull().default('ben-dao'),
     /** Sương mù của Màn chiếu (Q586): che Lựa chọn tạm và số đếm tới Hé lộ. */
     fog: boolean('fog').notNull().default(true),
     /** Ẩn danh trên Màn chiếu (Q587): chỉ nhân vật, không tên. */

@@ -9,6 +9,7 @@ import { examQuery, examsQuery } from '../exams';
 import { formatDateTime } from '../format';
 import { type GameQuestionChoice, gameQuestions, groupByTopic } from '../game-questions';
 import { createGame } from '../games';
+import type { SceneId } from '../stage/stage-model';
 import { useDebounced } from '../use-debounced';
 import {
   Button,
@@ -20,6 +21,7 @@ import {
   Spinner,
   TextField,
 } from '.';
+import { SceneSelect } from './scene-select';
 import { TagFilter, TagFilterSummary } from './tag-filter';
 import { useToast } from './toast';
 
@@ -59,6 +61,7 @@ function CreateGameDialog({ onClose }: { onClose: () => void }) {
   const [tags, setTags] = useState<string[]>([]);
   const [match, setMatch] = useState<TagMatch>('all');
   const [seconds, setSeconds] = useState('20');
+  const [scene, setScene] = useState<SceneId>('ben-dao');
   const value = Number(seconds);
   const validSeconds = Number.isInteger(value) && value >= 5 && value <= 120;
   const detail = useQuery({ ...examQuery(exam?.id ?? ''), enabled: exam !== null });
@@ -80,6 +83,7 @@ function CreateGameDialog({ onClose }: { onClose: () => void }) {
       createGame({
         examId: exam?.id ?? '',
         roundSeconds: value,
+        scene,
         questionIds: chosen.map((q) => q.questionId),
       }),
     onSuccess: async (game) => {
@@ -163,6 +167,8 @@ function CreateGameDialog({ onClose }: { onClose: () => void }) {
                 seconds={seconds}
                 validSeconds={validSeconds}
                 onSeconds={setSeconds}
+                scene={scene}
+                onScene={setScene}
               />
             )
           )}
@@ -241,6 +247,8 @@ function QuestionStep({
   seconds,
   validSeconds,
   onSeconds,
+  scene,
+  onScene,
 }: {
   choice: ReturnType<typeof gameQuestions>;
   tags: string[];
@@ -251,6 +259,8 @@ function QuestionStep({
   seconds: string;
   validSeconds: boolean;
   onSeconds: (value: string) => void;
+  scene: SceneId;
+  onScene: (scene: SceneId) => void;
 }) {
   const { t } = useTranslation();
   const groups = groupByTopic(choice.questions, tags, match);
@@ -289,6 +299,7 @@ function QuestionStep({
         onChange={(event) => onSeconds(event.target.value)}
         error={validSeconds ? undefined : t('game.create.secondsHint')}
       />
+      <SceneSelect id="game-scene" value={scene} onChange={onScene} />
     </>
   );
 }

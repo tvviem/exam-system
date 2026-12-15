@@ -4,6 +4,7 @@ import { queryOptions, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { ApiError, apiFetch } from './api';
 import { realtime } from './realtime';
+import type { SceneId } from './stage/stage-model';
 
 // Ván chơi (docs/plan/van-choi-g1.md). REST là nguồn sự thật; kênh đẩy Socket.IO mang dữ liệu (ADR-0014) và là đường nhanh
 // cho Lựa chọn tạm và Chốt. Đứt kênh thì gửi qua REST.
@@ -39,6 +40,7 @@ export interface HostView {
   /** Thiết lập Màn chiếu (Q616): sương mù che Lựa chọn tạm tới Hé lộ; ẩn danh không hiện tên. */
   fog: boolean;
   anonymous: boolean;
+  scene: SceneId;
   leaderboard: { userId: string; name: string; score: number }[];
   players: { userId: string; name: string }[];
   round: {
@@ -88,6 +90,7 @@ export interface StageView {
   roundSeconds: number;
   fog: boolean;
   anonymous: boolean;
+  scene: SceneId;
   players: { seat: number; name: string | null; committed: boolean; option: string | null }[];
   leaderboard: { seat: number; name: string | null; score: number }[];
   round: {
@@ -153,12 +156,15 @@ export const stageQuery = (gameId: string) =>
 /** Đổi sương mù hoặc ẩn danh của Màn chiếu: có hiệu lực ngay (Q616). */
 export const setStageSettings = (
   gameId: string,
-  settings: { fog?: boolean; anonymous?: boolean },
+  settings: { fog?: boolean; anonymous?: boolean; scene?: SceneId },
 ) =>
-  apiFetch<{ fog: boolean; anonymous: boolean }>(`/games/${gameId}/stage-settings`, {
-    method: 'PATCH',
-    body: settings,
-  });
+  apiFetch<{ fog: boolean; anonymous: boolean; scene: SceneId }>(
+    `/games/${gameId}/stage-settings`,
+    {
+      method: 'PATCH',
+      body: settings,
+    },
+  );
 
 export const playQuery = (gameId: string) =>
   queryOptions({
@@ -172,6 +178,7 @@ type CreatedGame = { id: string; code: string; rounds: number; skipped: number }
 export const createGame = (body: {
   examId: string;
   roundSeconds: number;
+  scene?: SceneId;
   questionIds?: string[];
 }) => apiFetch<CreatedGame>('/games', { method: 'POST', body });
 

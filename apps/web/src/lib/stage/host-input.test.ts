@@ -17,6 +17,7 @@ function view(
     roundSeconds: 20,
     fog: true,
     anonymous: false,
+    scene: 'ben-dao',
     leaderboard: [],
     players: [
       { userId: 'u1', name: 'Nguyễn Văn An' },
@@ -42,6 +43,10 @@ function view(
 }
 
 describe('hostStageInput', () => {
+  it('Cảnh lấy từ ván', () => {
+    expect(hostStageInput({ ...view(), scene: 'ga-tau' }).sceneId).toBe('ga-tau');
+  });
+
   it('thấy Lựa chọn tạm của mọi người, tên đầy đủ; chưa Hé lộ thì chưa đánh dấu Đáp án đúng', () => {
     const input = hostStageInput(view(), 'ben-dao');
     expect(input).toMatchObject({ fog: false, showNames: true, key: null, phase: 'thinking' });

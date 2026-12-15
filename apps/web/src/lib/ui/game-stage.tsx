@@ -24,8 +24,6 @@ import { RichTextView } from './rich-text-view';
 // Màn chiếu cho cả lớp (docs/plan/van-choi-g2.md): Cảnh Bến đảo, sương mù, Hé lộ có hoạt họa. Nhận dữ liệu dành riêng cho
 // Màn chiếu từ server, nên không có Đáp án đúng trước Hé lộ dù chủ ván đang đăng nhập.
 
-const SCENE = 'ben-dao' as const;
-
 export function StageScreen({ gameId }: { gameId: string }) {
   const { t } = useTranslation();
   const live = useGameChannel(gameId, 'stage');
@@ -61,7 +59,7 @@ function StageBody({ view, receivedAt }: { view: StageView; receivedAt: number }
   const round = view.round;
   const revealed = phase === 'revealed';
   const shown = useRevealShown(revealed, round?.ordinal ?? 0, view.fog);
-  const input = useMemo(() => stageInput(view, SCENE), [view]);
+  const input = useMemo(() => stageInput(view), [view]);
 
   const options = round?.question.options ?? [];
   const keyIndex = shown && round?.answer ? options.findIndex((o) => o.id === round.answer) : null;
@@ -78,6 +76,7 @@ function StageBody({ view, receivedAt }: { view: StageView; receivedAt: number }
   return (
     <div
       data-fps={fps}
+      data-scene={view.scene}
       className={`relative flex h-dvh flex-col overflow-hidden bg-bg text-fg ${fs.idle ? 'cursor-none' : ''}`}
     >
       <header className="flex flex-wrap items-center gap-3 px-4 py-2">

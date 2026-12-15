@@ -28,6 +28,7 @@ import {
 } from '../games';
 import { hostStageInput } from '../stage/host-input';
 import { StageCanvas } from '../stage/stage-canvas';
+import type { SceneId } from '../stage/stage-model';
 import { useMediaQuery, WIDE_SCREEN } from '../use-media-query';
 import { useNow } from '../use-now';
 import { Badge, Button, buttonClass, Dialog, ErrorMessage, PrimaryButton } from '.';
@@ -35,6 +36,7 @@ import { ListSkeleton } from './admin';
 import { MediaSourceContext } from './illustration-image';
 import { PageHeader } from './page-header';
 import { RichTextView } from './rich-text-view';
+import { SceneSelect } from './scene-select';
 
 // Bảng điều khiển ván dạng danh sách (docs/plan/van-choi-g1.md mục 1): Mã ván, Người chơi, số người theo từng Phương án, ai
 // chưa Chốt, các nút điều nhịp. Màn hình này có thể đang được chiếu nên Đáp án đúng chỉ đánh dấu sau Hé lộ.
@@ -52,7 +54,7 @@ export function HostConsole({ gameId }: { gameId: string }) {
   );
 }
 
-type StageSettings = { fog?: boolean; anonymous?: boolean };
+type StageSettings = { fog?: boolean; anonymous?: boolean; scene?: SceneId };
 
 function HostBody({ view, live }: { view: Received<HostView>; live: boolean }) {
   const { t } = useTranslation();
@@ -163,6 +165,11 @@ function HostBody({ view, live }: { view: Received<HostView>; live: boolean }) {
             {t(`game.host.${key}`)}
           </label>
         ))}
+        <SceneSelect
+          id="host-scene"
+          value={shown.scene}
+          onChange={(scene) => changeSettings({ scene })}
+        />
         {stageSettings.isError && (
           <ErrorMessage>{errorMessage(t, stageSettings.error)}</ErrorMessage>
         )}
@@ -363,7 +370,7 @@ function SceneView({ view }: { view: Received<HostView> }) {
   const wide = useMediaQuery(WIDE_SCREEN);
   const [picked, setPicked] = useState<'scene' | 'list' | null>(null);
   const mode = picked ?? (wide ? 'scene' : 'list');
-  const input = useMemo(() => hostStageInput(view, 'ben-dao'), [view]);
+  const input = useMemo(() => hostStageInput(view), [view]);
   return (
     <section aria-label={t('game.host.viewLabel')} className="flex flex-col gap-2">
       <div className="flex gap-2">

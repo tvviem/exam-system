@@ -2883,6 +2883,23 @@
       "ended": "Ván đã kết thúc",
       "board": "Bảng vinh danh",
       "character": "Nhân vật {{seat}}"
+    },
+    "scene": {
+      "label": "Cảnh",
+      "name": {
+        "ben-dao": "Bến đảo",
+        "tram-vu-tru": "Trạm vũ trụ",
+        "bang-mach": "Bảng mạch",
+        "hai-trinh": "Hải trình",
+        "ga-tau": "Ga tàu chữ"
+      },
+      "hint": {
+        "ben-dao": "Dùng cho mọi môn: đảo nổi trên mặt nước, đáp sai thì rơi xuống nước.",
+        "tram-vu-tru": "Gợi ý cho Toán, Vật lý, Hóa học, Sinh học: bệ phóng tên lửa.",
+        "bang-mach": "Gợi ý cho Lập trình, Cấu trúc dữ liệu, Mạng máy tính: con chip và dòng điện.",
+        "hai-trinh": "Gợi ý cho Lịch sử, Địa lý, Văn học, Kinh tế, Luật: thuyền buồm trên bản đồ cổ.",
+        "ga-tau": "Gợi ý cho ngoại ngữ: toa tàu chữ."
+      }
     }
   }
 }

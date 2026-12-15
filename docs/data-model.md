@@ -518,7 +518,7 @@ key_corrections (                         -- Đính chính đáp án → chấm 
 )
 ```
 
-## 6. Ván chơi (module `live-game`, migration `0033_van_choi`, `0034_man_chieu`)
+## 6. Ván chơi (module `live-game`, migration `0033_van_choi`, `0034_man_chieu`, `0035_canh`)
 
 Thiết kế ở [plan/van-choi-g1.md](plan/van-choi-g1.md) và [plan/van-choi-g2.md](plan/van-choi-g2.md). Không tạo Lượt làm bài; điểm Ván chơi không vào Kết quả.
 
@@ -532,6 +532,7 @@ live_games (
   item_ids uuid[],                         -- exam_items.id của các Câu chọn một, chụp khi tạo ván, theo thứ tự Bộ đề
   fog bool DEFAULT true,                   -- Màn chiếu che Lựa chọn tạm và số đếm tới Hé lộ (Q586); 0034
   anonymous bool DEFAULT false,            -- Màn chiếu không hiện tên (Q587); 0034
+  scene live_game_scene DEFAULT 'ben-dao', -- Cảnh (Q594): ben-dao | tram-vu-tru | bang-mach | hai-trinh | ga-tau; 0035
   created_at, started_at NULL, ended_at NULL
 )  -- INDEX (owner_id, created_at)
 live_game_players (

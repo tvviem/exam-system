@@ -1,5 +1,5 @@
 import { randomInt } from 'node:crypto';
-import type { RichText } from '@exam/shared';
+import type { LiveScene, RichText } from '@exam/shared';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { and, asc, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import { ApiError, validationFailed } from '../../common/api-error';
@@ -39,6 +39,7 @@ export interface GameSettingsInput {
   examId: string;
   roundSeconds: number;
   leaderboard: 'off' | 'top5' | 'full';
+  scene: LiveScene;
   questionIds?: string[];
 }
 
@@ -99,7 +100,12 @@ export class LiveGameService {
       throw new ApiError('INVALID_STATE', { reason: 'EXAM_NOT_PUBLISHED' });
     return this.insert(
       ownerId,
-      { examId: game.examId, roundSeconds: game.roundSeconds, leaderboard: game.leaderboard },
+      {
+        examId: game.examId,
+        roundSeconds: game.roundSeconds,
+        leaderboard: game.leaderboard,
+        scene: game.scene,
+      },
       game.itemIds,
       0,
     );
@@ -122,6 +128,7 @@ export class LiveGameService {
             code,
             roundSeconds: input.roundSeconds,
             leaderboard: input.leaderboard,
+            scene: input.scene,
             itemIds,
             createdAt: this.clock.now(),
           })
@@ -322,16 +329,16 @@ export class LiveGameService {
   async setStageSettings(
     ownerId: string,
     id: string,
-    settings: { fog?: boolean; anonymous?: boolean },
+    settings: { fog?: boolean; anonymous?: boolean; scene?: LiveScene },
   ) {
     const game = await this.owned(ownerId, id);
     const [saved] = await this.db
       .update(liveGames)
       .set(settings)
       .where(eq(liveGames.id, game.id))
-      .returning({ fog: liveGames.fog, anonymous: liveGames.anonymous });
+      .returning({ fog: liveGames.fog, anonymous: liveGames.anonymous, scene: liveGames.scene });
     this.events.host(game.id);
-    return saved as { fog: boolean; anonymous: boolean };
+    return saved as { fog: boolean; anonymous: boolean; scene: LiveScene };
   }
 
   async stageState(ownerId: string, id: string) {
@@ -382,6 +389,7 @@ export class LiveGameService {
       roundSeconds: game.roundSeconds,
       fog: game.fog,
       anonymous: game.anonymous,
+      scene: game.scene,
       leaderboard,
       players: players.map((p) => ({ userId: p.userId, name: p.displayName })),
       round: round ? await this.hostRound(game, round, players) : null,

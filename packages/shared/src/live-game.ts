@@ -39,3 +39,7 @@ export const gamePlayersRoom = (gameId: string) => `game:${gameId}:players`;
  * khi có Màn chiếu đang mở, để không lộ đáp án trước màn hồi hộp (Q619).
  */
 export const LIVE_REVEAL_WAIT_MS = { fog: 1100 + 900, clear: 250 + 900 } as const;
+
+/** Cảnh của Ván chơi (Q594): Bến đảo là mặc định cho mọi môn; bốn Cảnh còn lại theo nhóm môn. */
+export const LIVE_SCENES = ['ben-dao', 'tram-vu-tru', 'bang-mach', 'hai-trinh', 'ga-tau'] as const;
+export type LiveScene = (typeof LIVE_SCENES)[number];
