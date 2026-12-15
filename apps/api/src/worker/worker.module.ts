@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AnswerExposureWiringModule } from '../answer-exposure-wiring.module';
 import { AttemptPortsWiringModule } from '../attempt-ports-wiring.module';
 import { ClockModule } from '../common/clock';
 import { ConfigModule } from '../config/config.module';
@@ -44,6 +45,7 @@ import { SessionUsageWiringModule } from '../session-usage-wiring.module';
     LiveGamePortsWiringModule,
     OwnedContentWiringModule,
     ExamUsageWiringModule,
+    AnswerExposureWiringModule,
     SessionUsageWiringModule,
     SessionPortsWiringModule,
     AttemptPortsWiringModule,

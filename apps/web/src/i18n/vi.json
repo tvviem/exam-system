@@ -1282,7 +1282,9 @@
     "moveTitle": "Chuyển {{count}} Câu hỏi sang Chủ đề khác",
     "targetTopic": "Chủ đề đích",
     "moved": "Đã chuyển {{count}} Câu hỏi",
-    "importExcel": "Nhập từ Excel"
+    "importExcel": "Nhập từ Excel",
+    "revealedBadge_one": "Đã lộ đáp án ({{count}} Ván chơi)",
+    "revealedBadge_other": "Đã lộ đáp án ({{count}} Ván chơi)"
   },
   "illustration": {
     "title": "Hình minh họa",
@@ -1599,7 +1601,8 @@
       "title": "Phát hành Bộ đề",
       "warningsTitle": "Lưu ý trước khi Phát hành (không chặn)",
       "warningCode": {
-        "draw_points_uneven": "có các câu khác điểm. Phiên thi mỗi người một bộ câu sẽ không lưu được khi Phần rút dưới 100 %: hãy Đặt điểm nhanh cho cùng điểm, hoặc để Phần lấy đủ."
+        "draw_points_uneven": "có các câu khác điểm. Phiên thi mỗi người một bộ câu sẽ không lưu được khi Phần rút dưới 100 %: hãy Đặt điểm nhanh cho cùng điểm, hoặc để Phần lấy đủ.",
+        "answers_revealed": "đã Hé lộ đáp án trong {{games}} Ván chơi nên Người dự thi có thể đã biết đáp án. Cân nhắc dùng câu khác cho Bộ đề thi, hoặc tách Bộ đề ôn tập riêng."
       },
       "drawTitle": "Số câu mỗi Người dự thi nhận, theo từng Phần",
       "drawCount": "{{count}}/{{total}} câu",

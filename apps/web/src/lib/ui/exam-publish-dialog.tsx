@@ -131,7 +131,7 @@ export function ExamPublishDialog({
                 {warnings.map((warning) => (
                   <li key={`${warning.code}-${warning.sectionId ?? warning.questionId ?? ''}`}>
                     <span className="font-medium">{labelOf(warning)}</span>{' '}
-                    {t(`exam.publish.warningCode.${warning.code}`)}
+                    {t(`exam.publish.warningCode.${warning.code}`, { games: warning.games })}
                   </li>
                 ))}
               </ul>
