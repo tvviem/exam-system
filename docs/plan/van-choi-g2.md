@@ -77,3 +77,9 @@ Theo mục 8.5 thiết kế: Màn chiếu 300 nhân vật ≥ 50 khung hình m�
 - Điện thoại ghi mốc hiện kết quả một lần lúc thấy Hé lộ lần đầu (`receivedAt + stageWaitMs`); mở lại trang giữa chừng thì hiện ngay.
 - QR dựng trong trình duyệt bằng gói `qrcode`, chỉ tải ở trang Màn chiếu. Địa chỉ `/play?code=…`: bộ định tuyến đọc `123456` thành số nên phần đọc tham số nhận cả số lẫn chuỗi.
 - Chưa đo khung hình trên laptop và máy chiếu thật ở lớp (bản G0 đạt 60 khung/giây với 302 nhân vật).
+
+## 10. Ghi chú khi làm G2c (15/12/2026)
+
+- Bảng điều khiển thêm `round.choices` (chỗ và cờ Chốt của từng người theo thứ tự vào ván) để đặt nhân vật; chỉ chủ ván nhận, màn Người chơi không có.
+- Hai nút **Cảnh** / **Danh sách**: màn từ 1024 px mặc định Cảnh, điện thoại mặc định Danh sách; chọn tay thì theo lựa chọn đó. Cảnh trên Bảng điều khiển hiện tên đầy đủ, không sương mù, Đáp án đúng chỉ đánh dấu sau Hé lộ.
+- Chạm vào nhân vật để xem đường đi (A → C → B) làm ở G3, cùng với việc ghi đường đi lúc đóng vòng.

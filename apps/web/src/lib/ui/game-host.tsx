@@ -6,7 +6,7 @@ import '@fontsource/noto-serif/vietnamese-600.css';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { Check, MonitorPlay, RotateCcw, Square, Timer } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorMessage } from '../errors';
 import { examQuery } from '../exams';
@@ -26,6 +26,9 @@ import {
   stageQuery,
   useGameChannel,
 } from '../games';
+import { hostStageInput } from '../stage/host-input';
+import { StageCanvas } from '../stage/stage-canvas';
+import { useMediaQuery, WIDE_SCREEN } from '../use-media-query';
 import { useNow } from '../use-now';
 import { Badge, Button, buttonClass, Dialog, ErrorMessage, PrimaryButton } from '.';
 import { ListSkeleton } from './admin';
@@ -201,6 +204,7 @@ function HostBody({ view, live }: { view: Received<HostView>; live: boolean }) {
       </div>
 
       {ended && <p role="status">{t('game.host.ended')}</p>}
+      <SceneView view={view} />
       {round && <HostRound view={view} round={round} />}
 
       {view.leaderboard.length > 0 && (round?.phase === 'revealed' || ended) && (
@@ -345,6 +349,41 @@ function HostRound({
         <p className="text-sm text-fg-muted">
           {t('game.host.waiting', { names: round.waiting.map((w) => w.name).join(', ') })}
         </p>
+      )}
+    </section>
+  );
+}
+
+/**
+ * Cảnh trên Bảng điều khiển (G2c): nhân vật với tên đầy đủ, Lựa chọn tạm trực tiếp. Màn rộng mặc định xem Cảnh, điện thoại
+ * mặc định Danh sách; chọn tay thì theo lựa chọn đó.
+ */
+function SceneView({ view }: { view: Received<HostView> }) {
+  const { t } = useTranslation();
+  const wide = useMediaQuery(WIDE_SCREEN);
+  const [picked, setPicked] = useState<'scene' | 'list' | null>(null);
+  const mode = picked ?? (wide ? 'scene' : 'list');
+  const input = useMemo(() => hostStageInput(view, 'ben-dao'), [view]);
+  return (
+    <section aria-label={t('game.host.viewLabel')} className="flex flex-col gap-2">
+      <div className="flex gap-2">
+        {(['scene', 'list'] as const).map((m) => (
+          <Button
+            key={m}
+            variant={mode === m ? 'primary' : 'secondary'}
+            aria-pressed={mode === m}
+            onClick={() => setPicked(m)}
+          >
+            {t(m === 'scene' ? 'game.host.viewScene' : 'game.host.viewList')}
+          </Button>
+        ))}
+      </div>
+      {mode === 'scene' && (
+        <StageCanvas
+          input={input}
+          label={t('game.host.sceneLabel')}
+          className="h-[60vh] min-h-80 overflow-hidden rounded-xl border border-border"
+        />
       )}
     </section>
   );

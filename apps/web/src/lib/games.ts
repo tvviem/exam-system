@@ -49,6 +49,8 @@ export interface HostView {
     serverNow: string;
     question: { questionId: string; stem: RichText; options: GameOption[]; key: string };
     counts: Record<string, number>;
+    /** Chỗ của từng người theo thứ tự vào ván (Cảnh trên Bảng điều khiển). */
+    choices: { userId: string; option: string | null; committed: boolean }[];
     committed: number;
     waiting: { userId: string; name: string }[];
   } | null;

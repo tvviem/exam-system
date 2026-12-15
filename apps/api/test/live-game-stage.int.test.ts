@@ -177,6 +177,26 @@ describe('Màn chiếu biết gì', () => {
   });
 });
 
+describe('Bảng điều khiển thấy chỗ của từng người (Cảnh, G2c)', () => {
+  it('Lựa chọn tạm và Chốt của từng người, theo thứ tự vào ván, kể cả khi Màn chiếu đang sương mù', async () => {
+    const game = await playing();
+    await api(an, 'PUT', `/play/${game.id}/lean`, { round: 1, option: 'o3' });
+    await api(binh, 'POST', `/play/${game.id}/commit`, { round: 1, option: 'o2' });
+    const host = (await api(gv, 'GET', `/games/${game.id}/host`)).json();
+    expect(host.players.map((p: { name: string }) => p.name)).toEqual([
+      'Nguyễn Văn An',
+      'Trần Thị Bình',
+    ]);
+    expect(host.round.choices).toEqual([
+      { userId: host.players[0].userId, option: 'o3', committed: false },
+      { userId: host.players[1].userId, option: 'o2', committed: true },
+    ]);
+    // Người chơi không bao giờ thấy lựa chọn của người khác.
+    const mine = await api(an, 'GET', `/play/${game.id}`);
+    expect(mine.body).not.toContain('choices');
+  });
+});
+
 function connect(cookie: string) {
   const socket = io(`http://127.0.0.1:${t.port}`, {
     path: REALTIME_PATH,
