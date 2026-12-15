@@ -1,3 +1,8 @@
+// Chữ có chân cho câu hỏi, như khu làm bài (Q101): thiếu phông này máy ghép chữ từ phông hệ thống, dấu tiếng Việt bị lệch.
+import '@fontsource/noto-serif/latin-400.css';
+import '@fontsource/noto-serif/vietnamese-400.css';
+import '@fontsource/noto-serif/latin-600.css';
+import '@fontsource/noto-serif/vietnamese-600.css';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { Check, RotateCcw, Square, Timer } from 'lucide-react';

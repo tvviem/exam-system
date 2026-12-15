@@ -10,6 +10,27 @@ const rich = (text: string) => ({
 });
 const empty = { type: 'doc', content: [{ type: 'paragraph' }] };
 
+/**
+ * Câu hỏi hiện bằng phông nội dung đề Noto Serif đã tải xong. Thiếu phông thì máy ghép chữ từ phông hệ thống,
+ * dấu tiếng Việt bị lệch (owner báo 15/12).
+ */
+async function expectQuestionFont(page: Page, stem: string) {
+  const font = await page
+    .getByText(stem)
+    .first()
+    .evaluate(async (el) => {
+      await document.fonts.ready;
+      return {
+        family: getComputedStyle(el).fontFamily,
+        loaded: [...document.fonts].some(
+          (f) => f.family.includes('Noto Serif') && f.status === 'loaded',
+        ),
+      };
+    });
+  expect(font.family).toMatch(/^"?Noto Serif/);
+  expect(font.loaded).toBe(true);
+}
+
 /** Bộ đề ba Câu chọn một ở hai Chủ đề (Đáp án đúng là Phương án A), Phát hành, qua API của Người ra đề. */
 async function seedExam(examiner: Page, tag: string) {
   const headers = { origin: ORIGIN };
@@ -113,6 +134,8 @@ test('một ván hai câu: Chốt câu 1, câu 2 chỉ chạm thì hết giờ �
   await expect(
     examiner.getByRole('heading', { name: `Câu 1/2 · Địa lý ${project}` }),
   ).toBeVisible();
+  await expectQuestionFont(player, 'Thủ đô của Việt Nam?');
+  await expectQuestionFont(examiner, 'Thủ đô của Việt Nam?');
   await player.getByRole('button', { name: /Huế/ }).click();
   await player.getByRole('button', { name: /Hà Nội/ }).click();
   await expect(player.getByRole('button', { name: /Hà Nội/ })).toHaveAttribute(
