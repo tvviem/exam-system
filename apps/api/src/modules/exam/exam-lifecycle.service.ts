@@ -11,6 +11,7 @@ import {
 } from '@exam/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { ANSWER_EXPOSURE, type AnswerExposure } from '../../common/answer-exposure';
 import { ApiError } from '../../common/api-error';
 import { type Database, DB } from '../../db/db.module';
 import { illustrations, questions } from '../question-bank/question-bank.schema';
@@ -43,7 +44,10 @@ const pointsValid = (points: number) =>
 /** Phát hành, Nhân bản, Lưu trữ và Khôi phục Bộ đề (Q171–Q173, Q177, Q179). */
 @Injectable()
 export class ExamLifecycleService {
-  constructor(@Inject(DB) private readonly db: Database) {}
+  constructor(
+    @Inject(DB) private readonly db: Database,
+    @Inject(ANSWER_EXPOSURE) private readonly exposure: AnswerExposure,
+  ) {}
 
   /** Chỉ để hiện cho người dùng; `publish` chạy lại cùng phép kiểm trong giao dịch có khóa (Q171). */
   async publishCheck(ownerId: string, id: string) {
@@ -297,6 +301,15 @@ export class ExamLifecycleService {
             : [];
         }),
       });
+    }
+    // Câu đã Hé lộ đáp án trong Ván chơi (ADR-0013): chỉ cảnh báo, Người ra đề có thể vẫn muốn dùng.
+    const revealed = await this.exposure.revealedGamesOf(
+      exam.ownerId,
+      items.map((item) => item.question.id),
+    );
+    for (const { question: q } of items) {
+      const games = revealed.get(q.id) ?? 0;
+      if (games > 0) warnings.push({ code: 'answers_revealed', questionId: q.id, games });
     }
     return { problems, warnings, snapshots };
   }

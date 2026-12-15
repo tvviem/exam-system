@@ -23,6 +23,8 @@ export interface DraftQuestion {
   tags: string[];
   defaultPoints: number;
   archived: boolean;
+  /** Số Ván chơi đã Hé lộ đáp án câu này; chỉ có khi lấy từ danh sách ngân hàng. */
+  revealedGames?: number;
 }
 
 export interface DraftItem {

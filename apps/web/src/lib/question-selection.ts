@@ -78,7 +78,7 @@ export function togglePage(
 }
 
 /** Bản tóm tắt từ api thành câu để tick: chỉ phần cần để vẽ dòng trong Bộ đề. */
-export const pickedOf = (item: QuestionSummary): PickedQuestion => ({
+export const pickedOf = (item: QuestionSummary & { revealedGames?: number }): PickedQuestion => ({
   id: item.id,
   type: item.type,
   preview: item.preview,
@@ -86,6 +86,7 @@ export const pickedOf = (item: QuestionSummary): PickedQuestion => ({
   tags: item.tags,
   defaultPoints: item.defaultPoints,
   archived: false,
+  revealedGames: item.revealedGames,
 });
 
 /** Tick thêm cả một lượt Chọn ngẫu nhiên, trong giới hạn chỗ. */

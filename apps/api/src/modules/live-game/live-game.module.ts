@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { IdentityModule } from '../identity/identity.module';
+import { AnswerExposureService } from './answer-exposure.service';
 import { GameMediaService } from './game-media.service';
 import { LeanStore } from './lean-store';
 import { LiveEvents } from './live-events';
@@ -26,8 +27,9 @@ import { SummaryExportService } from './summary-export.service';
     LiveGameJobs,
     GameMediaService,
     SummaryService,
+    AnswerExposureService,
     SummaryExportService,
   ],
-  exports: [GameMediaService],
+  exports: [GameMediaService, AnswerExposureService],
 })
 export class LiveGameModule {}
