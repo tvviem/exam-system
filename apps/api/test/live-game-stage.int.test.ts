@@ -84,7 +84,7 @@ describe('Thiết lập Màn chiếu', () => {
     });
     const res = await api(gv, 'PATCH', `/games/${game.id}/stage-settings`, { fog: false });
     expect(res.statusCode, res.body).toBe(200);
-    expect(res.json()).toEqual({ fog: false, anonymous: false });
+    expect(res.json()).toEqual({ fog: false, anonymous: false, scene: 'ben-dao' });
     expect((await api(gv, 'GET', `/games/${game.id}/host`)).json()).toMatchObject({ fog: false });
     expect((await stage(game.id)).fog).toBe(false);
   });
@@ -97,6 +97,31 @@ describe('Thiết lập Màn chiếu', () => {
     expect((await api(gv, 'PATCH', url, {})).statusCode).toBe(400);
     expect((await api(gv, 'PATCH', url, { fog: 'có' })).statusCode).toBe(400);
     expect((await api(gv, 'PATCH', url, { theme: 'x' })).statusCode).toBe(400);
+  });
+});
+
+describe('Cảnh của ván (Q594)', () => {
+  it('mặc định Bến đảo; chọn Cảnh khi tạo hoặc đổi sau; Màn chiếu và Bảng điều khiển cùng thấy', async () => {
+    const plain = (await api(gv, 'POST', '/games', { examId })).json();
+    expect((await api(gv, 'GET', `/games/${plain.id}/host`)).json().scene).toBe('ben-dao');
+
+    const game = (await api(gv, 'POST', '/games', { examId, scene: 'bang-mach' })).json();
+    expect((await stage(game.id)).scene).toBe('bang-mach');
+
+    const res = await api(gv, 'PATCH', `/games/${game.id}/stage-settings`, { scene: 'ga-tau' });
+    expect(res.json()).toEqual({ fog: true, anonymous: false, scene: 'ga-tau' });
+    expect((await api(gv, 'GET', `/games/${game.id}/host`)).json().scene).toBe('ga-tau');
+    expect((await stage(game.id)).scene).toBe('ga-tau');
+  });
+
+  it('Cảnh lạ bị từ chối; Tạo lại giữ Cảnh của ván cũ', async () => {
+    expect((await api(gv, 'POST', '/games', { examId, scene: 'khong-co' })).statusCode).toBe(400);
+    const game = (await api(gv, 'POST', '/games', { examId, scene: 'hai-trinh' })).json();
+    expect(
+      (await api(gv, 'PATCH', `/games/${game.id}/stage-settings`, { scene: 'x' })).statusCode,
+    ).toBe(400);
+    const again = (await api(gv, 'POST', `/games/${game.id}/again`)).json();
+    expect((await stage(again.id)).scene).toBe('hai-trinh');
   });
 });
 

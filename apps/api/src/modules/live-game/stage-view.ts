@@ -1,4 +1,4 @@
-import type { RichText } from '@exam/shared';
+import type { LiveScene, RichText } from '@exam/shared';
 import { stageNames } from './stage-names';
 
 /**
@@ -15,6 +15,7 @@ export interface StageView {
   roundSeconds: number;
   fog: boolean;
   anonymous: boolean;
+  scene: LiveScene;
   /** Theo thứ tự vào ván; `seat` là số thứ tự (từ 1), cũng là cách chọn nhân vật. */
   players: { seat: number; name: string | null; committed: boolean; option: string | null }[];
   leaderboard: { seat: number; name: string | null; score: number }[];
@@ -39,6 +40,7 @@ export interface StageSource {
     roundSeconds: number;
     fog: boolean;
     anonymous: boolean;
+    scene: LiveScene;
     leaderboard: 'off' | 'top5' | 'full';
   };
   /** Theo thứ tự vào ván. */
@@ -88,6 +90,7 @@ export function projectStage({ game, players, scores, round }: StageSource): Sta
     roundSeconds: game.roundSeconds,
     fog: game.fog,
     anonymous: game.anonymous,
+    scene: game.scene,
     players: rows.map(({ seat, name, committed, option }) => ({ seat, name, committed, option })),
     leaderboard: showBoard
       ? ranked

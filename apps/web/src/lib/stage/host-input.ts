@@ -7,7 +7,7 @@ import { avatarOfSeat, type Phase, type SceneId } from './stage-model';
  * (không sương mù); nhưng Đáp án đúng vẫn chỉ đánh dấu sau Hé lộ vì màn hình này hay được chiếu lên cho cả lớp.
  * Nhân vật theo số thứ tự vào ván, trùng với Màn chiếu và điện thoại.
  */
-export function hostStageInput(view: HostView, sceneId: SceneId): StageInput {
+export function hostStageInput(view: HostView, sceneId: SceneId = view.scene): StageInput {
   const round = view.round;
   const options = round?.question.options ?? [];
   const indexOf = (id: string | null | undefined) => {

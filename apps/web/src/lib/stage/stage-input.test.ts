@@ -16,6 +16,7 @@ function view(patch: Partial<StageView> = {}): StageView {
     roundSeconds: 20,
     fog: true,
     anonymous: false,
+    scene: 'ben-dao',
     players: [
       { seat: 1, name: 'An', committed: true, option: null },
       { seat: 2, name: 'Bình', committed: false, option: null },
@@ -45,6 +46,10 @@ describe('stagePhase', () => {
 });
 
 describe('stageInput', () => {
+  it('Cảnh lấy từ ván, không cố định', () => {
+    expect(stageInput(view({ scene: 'bang-mach' })).sceneId).toBe('bang-mach');
+  });
+
   it('đổi mã Phương án sang vị trí; sương mù thì không ai có chỗ đứng, chỉ có cờ Chốt', () => {
     const input = stageInput(view(), 'ben-dao');
     expect(input).toMatchObject({

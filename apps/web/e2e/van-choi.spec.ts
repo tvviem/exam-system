@@ -116,6 +116,8 @@ test('một ván hai câu: Chốt câu 1, câu 2 chỉ chạm thì hết giờ �
     .click();
   await expect(dialog.getByText('Đã chọn 2 câu · khoảng 1 phút')).toBeVisible();
   await dialog.getByLabel('Thời gian mỗi câu (giây)').fill('5');
+  await expect(dialog.getByLabel('Cảnh')).toHaveValue('ben-dao');
+  await dialog.getByLabel('Cảnh').selectOption('tram-vu-tru');
   await dialog.getByRole('button', { name: 'Tạo ván' }).click();
   await expect(examiner.getByRole('heading', { name: 'Ván chơi', exact: true })).toBeVisible();
   const code = (await examiner.getByTestId('game-code').textContent())?.replace(/\D/g, '') ?? '';
@@ -127,6 +129,10 @@ test('một ván hai câu: Chốt câu 1, câu 2 chỉ chạm thì hết giờ �
   await stage.goto(`/examiner/games/${gameId}/stage`);
   await expect(stage.getByRole('img', { name: `Mã QR vào ván, Mã ván ${code}` })).toBeVisible();
   await expect(stage.getByText('0 người đã vào')).toBeVisible();
+  // Cảnh chọn lúc tạo ván hiện trên Màn chiếu; đổi trên Bảng điều khiển thì Màn chiếu đổi theo ngay.
+  await expect(stage.locator('[data-scene="tram-vu-tru"]')).toBeVisible();
+  await examiner.getByLabel('Cảnh', { exact: true }).selectOption('hai-trinh');
+  await expect(stage.locator('[data-scene="hai-trinh"]')).toBeVisible();
 
   // Người chơi vào bằng Mã ván từ mục menu; quét QR thì Mã ván điền sẵn.
   await player.goto(`/play?code=${code}`);

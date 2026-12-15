@@ -28,6 +28,7 @@ import {
 } from '../games';
 import { hostStageInput } from '../stage/host-input';
 import { StageCanvas } from '../stage/stage-canvas';
+import type { SceneId } from '../stage/stage-model';
 import { useMediaQuery, WIDE_SCREEN } from '../use-media-query';
 import { useNow } from '../use-now';
 import { Badge, Button, buttonClass, Dialog, ErrorMessage, PrimaryButton } from '.';
@@ -35,6 +36,7 @@ import { ListSkeleton } from './admin';
 import { MediaSourceContext } from './illustration-image';
 import { PageHeader } from './page-header';
 import { RichTextView } from './rich-text-view';
+import { SceneSelect } from './scene-select';
 
 // Bảng điều khiển ván dạng danh sách (docs/plan/van-choi-g1.md mục 1): Mã ván, Người chơi, số người theo từng Phương án, ai
 // chưa Chốt, các nút điều nhịp. Màn hình này có thể đang được chiếu nên Đáp án đúng chỉ đánh dấu sau Hé lộ.
@@ -52,6 +54,8 @@ export function HostConsole({ gameId }: { gameId: string }) {
   );
 }
 
+type StageSettings = { fog?: boolean; anonymous?: boolean; scene?: SceneId };
+
 function HostBody({ view, live }: { view: Received<HostView>; live: boolean }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -61,20 +65,36 @@ function HostBody({ view, live }: { view: Received<HostView>; live: boolean }) {
     mutationFn: (action: Parameters<typeof hostAction>[1]) => hostAction(view.id, action),
     onSuccess: (next) => queryClient.setQueryData(hostQuery(view.id).queryKey, next),
   });
+  // Giá trị vừa bấm, đặt đồng bộ trong hàm xử lý sự kiện: hộp đổi ngay khung hình sau, không đợi mạng hay hàng đợi của kho truy vấn.
+  const [pending, setPending] = useState<StageSettings>({});
+  const shown = { ...view, ...pending };
   const stageSettings = useMutation({
-    mutationFn: (settings: { fog?: boolean; anonymous?: boolean }) =>
-      setStageSettings(view.id, settings),
-    // Hộp đánh dấu đổi ngay trên máy (phản hồi tức thì); lỗi thì tải lại trạng thái thật từ server.
-    onMutate: (settings) => {
+    mutationFn: (settings: StageSettings) => setStageSettings(view.id, settings),
+    // Thành công: ghi đúng giá trị server đã lưu (tin đẩy cũ đến chậm không ghi đè lại). Lỗi: tải lại trạng thái thật.
+    onSuccess: (saved) => {
       queryClient.setQueryData(hostQuery(view.id).queryKey, (old) =>
-        old ? { ...old, ...settings } : old,
+        old ? { ...old, ...saved } : old,
       );
     },
-    onSettled: async () => {
+    onError: async () => {
       await queryClient.invalidateQueries({ queryKey: hostQuery(view.id).queryKey });
+    },
+    onSettled: async (_saved, _error, settings) => {
+      // Bỏ giá trị tạm của đúng các khóa vừa lưu, trừ khi người dùng đã bấm lại khóa đó trong lúc chờ.
+      setPending((prev) => {
+        const next: StageSettings = { ...prev };
+        for (const key of Object.keys(settings) as (keyof StageSettings)[]) {
+          if (prev[key] === settings[key]) delete next[key];
+        }
+        return next;
+      });
       await queryClient.invalidateQueries({ queryKey: stageQuery(view.id).queryKey });
     },
   });
+  const changeSettings = (settings: StageSettings) => {
+    setPending((prev) => ({ ...prev, ...settings }));
+    stageSettings.mutate(settings);
+  };
   const again = useMutation({
     mutationFn: () => againGame(view.id),
     onSuccess: async (game) => {
@@ -131,8 +151,8 @@ function HostBody({ view, live }: { view: Received<HostView>; live: boolean }) {
         </div>
         {(
           [
-            ['fog', view.fog],
-            ['anonymous', view.anonymous],
+            ['fog', shown.fog],
+            ['anonymous', shown.anonymous],
           ] as const
         ).map(([key, checked]) => (
           <label key={key} className="flex min-h-12 cursor-pointer items-center gap-3">
@@ -140,11 +160,16 @@ function HostBody({ view, live }: { view: Received<HostView>; live: boolean }) {
               type="checkbox"
               className="size-5"
               checked={checked}
-              onChange={(event) => stageSettings.mutate({ [key]: event.target.checked })}
+              onChange={(event) => changeSettings({ [key]: event.target.checked })}
             />
             {t(`game.host.${key}`)}
           </label>
         ))}
+        <SceneSelect
+          id="host-scene"
+          value={shown.scene}
+          onChange={(scene) => changeSettings({ scene })}
+        />
         {stageSettings.isError && (
           <ErrorMessage>{errorMessage(t, stageSettings.error)}</ErrorMessage>
         )}
@@ -345,7 +370,7 @@ function SceneView({ view }: { view: Received<HostView> }) {
   const wide = useMediaQuery(WIDE_SCREEN);
   const [picked, setPicked] = useState<'scene' | 'list' | null>(null);
   const mode = picked ?? (wide ? 'scene' : 'list');
-  const input = useMemo(() => hostStageInput(view, 'ben-dao'), [view]);
+  const input = useMemo(() => hostStageInput(view), [view]);
   return (
     <section aria-label={t('game.host.viewLabel')} className="flex flex-col gap-2">
       <div className="flex gap-2">

@@ -12,7 +12,7 @@ export function stagePhase(view: StageView): Phase {
  * Dữ liệu server → đầu vào bộ vẽ. Phương án đổi từ mã sang vị trí theo thứ tự trong câu; Lựa chọn tạm và `answer` đã được
  * server lọc (sương mù, chưa Hé lộ) nên ở đây chỉ chuyển dạng, không quyết định ai được biết gì.
  */
-export function stageInput(view: StageView, sceneId: SceneId): StageInput {
+export function stageInput(view: StageView, sceneId: SceneId = view.scene): StageInput {
   const options = view.round?.question.options ?? [];
   const indexOf = (id: string | null) => {
     const index = options.findIndex((o) => o.id === id);

@@ -1,3 +1,4 @@
+import { LIVE_SCENES } from '@exam/shared';
 import {
   Body,
   Controller,
@@ -19,6 +20,7 @@ const createSchema = z.strictObject({
   examId: z.uuid(),
   roundSeconds: z.number().int().min(5).max(120).default(20),
   leaderboard: z.enum(['off', 'top5', 'full']).default('top5'),
+  scene: z.enum(LIVE_SCENES).default('ben-dao'),
   /** Câu hỏi được chọn (theo Chủ đề, tag); không nêu là lấy mọi Câu chọn một của Bộ đề. */
   questionIds: z
     .array(z.uuid())
@@ -28,8 +30,12 @@ const createSchema = z.strictObject({
     .optional(),
 });
 const stageSettingsSchema = z
-  .strictObject({ fog: z.boolean().optional(), anonymous: z.boolean().optional() })
-  .refine((v) => v.fog !== undefined || v.anonymous !== undefined, { message: 'empty' });
+  .strictObject({
+    fog: z.boolean().optional(),
+    anonymous: z.boolean().optional(),
+    scene: z.enum(LIVE_SCENES).optional(),
+  })
+  .refine((v) => Object.values(v).some((x) => x !== undefined), { message: 'empty' });
 const joinSchema = z.strictObject({ code: z.string().regex(/^\d{6}$/) });
 const choiceSchema = z.strictObject({
   round: z.number().int().min(1).max(10_000),

@@ -1,0 +1,2 @@
+CREATE TYPE "public"."live_game_scene" AS ENUM('ben-dao', 'tram-vu-tru', 'bang-mach', 'hai-trinh', 'ga-tau');--> statement-breakpoint
+ALTER TABLE "live_games" ADD COLUMN "scene" "live_game_scene" DEFAULT 'ben-dao' NOT NULL;

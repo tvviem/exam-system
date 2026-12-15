@@ -1,7 +1,8 @@
 // Kiểu và hằng của Màn chiếu (docs/plan/van-choi-g2.md): dùng chung cho bộ vẽ Canvas, âm thanh và các màn hình.
 
-/** Cảnh (Q594). G2 chỉ dùng Bến đảo; bộ vẽ đã có đủ năm Cảnh, G5 thêm việc chọn Cảnh. */
-export type SceneId = 'ben-dao' | 'tram-vu-tru' | 'bang-mach' | 'hai-trinh' | 'ga-tau';
+/** Cảnh (Q594): Bến đảo là mặc định cho mọi môn, bốn Cảnh còn lại gợi ý theo nhóm môn. */
+export const SCENE_IDS = ['ben-dao', 'tram-vu-tru', 'bang-mach', 'hai-trinh', 'ga-tau'] as const;
+export type SceneId = (typeof SCENE_IDS)[number];
 
 export type Phase = 'lobby' | 'thinking' | 'closed' | 'revealed' | 'ended';
 
