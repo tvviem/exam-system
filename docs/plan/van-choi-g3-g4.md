@@ -1,6 +1,6 @@
 # Kế hoạch Ván chơi G3 và G4: tổng kết, thống kê, loại câu, đội, nhãn đáp án
 
-> Trạng thái: **proposed** (15/12/2026), chờ chủ dự án duyệt. Dựa trên [van-choi-tai-lop-thiet-ke.md](van-choi-tai-lop-thiet-ke.md) mục 5.3, 5.4, 7, 9 (đã accepted); G1 [van-choi-g1.md](van-choi-g1.md), G2 [van-choi-g2.md](van-choi-g2.md) đã làm xong. Số quyết định tiếp theo: Q621.
+> Trạng thái: **accepted** (15/12/2026): chủ dự án đồng ý Q621–Q626 theo đề xuất. Dựa trên [van-choi-tai-lop-thiet-ke.md](van-choi-tai-lop-thiet-ke.md) mục 5.3, 5.4, 7, 9 (đã accepted); G1 [van-choi-g1.md](van-choi-g1.md), G2 [van-choi-g2.md](van-choi-g2.md) đã làm xong. Số quyết định tiếp theo: Q627.
 
 ## 1. Việc đã có, việc còn lại
 
@@ -108,7 +108,7 @@ Câu chọn nhiều: để sau như thiết kế gốc.
 2. Cột "Lời giải" trong mẫu nhập Excel và Word xuất Bộ đề.
 3. Lời giải chỉ hiện trong Ván chơi sau Hé lộ; **không** gửi cho Người dự thi trong Phiên thi (bất biến), kể cả sau Công bố kết quả, trừ khi chủ dự án quyết khác.
 
-## 7. Quyết định cần duyệt
+## 7. Quyết định (đã chốt theo đề xuất)
 
 | # | Câu hỏi | Đề xuất |
 |---|---|---|
