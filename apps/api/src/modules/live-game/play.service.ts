@@ -15,6 +15,7 @@ import {
   type RoundPhase,
 } from './live-game.service';
 import { rankMovement } from './ranking';
+import { TeamsService } from './teams.service';
 
 /**
  * Phía Người chơi của Ván chơi. Đáp án đúng chỉ có trong trạng thái của vòng **đã Hé lộ** (ADR-0013); Lựa chọn tạm và Chốt
@@ -28,6 +29,7 @@ export class PlayService {
     private readonly games: LiveGameService,
     private readonly leans: LeanStore,
     private readonly events: LiveEvents,
+    private readonly teams: TeamsService,
   ) {}
 
   async join(user: { id: string; fullName: string }, code: string) {
@@ -42,6 +44,7 @@ export class PlayService {
         joinedAt: this.clock.now(),
       })
       .onConflictDoNothing();
+    await this.teams.onJoin(game);
     this.events.host(game.id);
     return { gameId: game.id };
   }
@@ -148,12 +151,14 @@ export class PlayService {
         )
       : null;
     const seats = new Map(people.map((p, index) => [p.userId, index + 1]));
+    const teamOf = new Map(people.map((p) => [p.userId, p.team]));
     const states = new Map<string, PlayerState>();
     for (const userId of userIds) {
       states.set(userId, {
         gameId: game.id,
         status: game.status,
         seat: seats.get(userId) ?? 0,
+        team: teamOf.get(userId) ?? null,
         stageWaitMs: 0,
         score: scores.get(userId) ?? 0,
         round: shared ? shared.view(userId) : null,
@@ -224,6 +229,8 @@ export interface PlayerState {
   status: Game['status'];
   /** Số thứ tự vào ván (từ 1): chọn nhân vật, trùng với Màn chiếu (Q618). */
   seat: number;
+  /** Đội (từ 1) khi ván theo đội; rỗng khi chưa chia hoặc chơi cá nhân. */
+  team: number | null;
   /** Chờ chừng này mili giây sau khi Hé lộ mới hiện kết quả, vì Màn chiếu đang mở (Q619). 0 khi không có Màn chiếu hoặc qua REST. */
   stageWaitMs: number;
   score: number;

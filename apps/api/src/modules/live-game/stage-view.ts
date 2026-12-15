@@ -1,5 +1,6 @@
 import type { LiveScene, RichText } from '@exam/shared';
 import { stageNames } from './stage-names';
+import { teamBoard } from './teams';
 
 /**
  * Điều Màn chiếu được biết (docs/plan/van-choi-g2.md mục 3). Màn chiếu đăng nhập bằng tài khoản chủ ván nhưng chỉ nhận dữ
@@ -17,7 +18,18 @@ export interface StageView {
   anonymous: boolean;
   scene: LiveScene;
   /** Theo thứ tự vào ván; `seat` là số thứ tự (từ 1), cũng là cách chọn nhân vật. */
-  players: { seat: number; name: string | null; committed: boolean; option: string | null }[];
+  players: {
+    seat: number;
+    name: string | null;
+    committed: boolean;
+    option: string | null;
+    /** Đội (từ 1) khi ván theo đội. */
+    team: number | null;
+  }[];
+  /** Số đội; rỗng là chơi cá nhân. */
+  teams: number | null;
+  /** Bảng điểm đội (trung bình thành viên) sau Hé lộ; có thì Màn chiếu hiện bảng này thay bảng cá nhân. */
+  teamBoard: { team: number; score: number; members: number }[];
   leaderboard: { seat: number; name: string | null; score: number }[];
   round: {
     ordinal: number;
@@ -42,9 +54,10 @@ export interface StageSource {
     anonymous: boolean;
     scene: LiveScene;
     leaderboard: 'off' | 'top5' | 'full';
+    teams: number | null;
   };
   /** Theo thứ tự vào ván. */
-  players: { userId: string; fullName: string }[];
+  players: { userId: string; fullName: string; team: number | null }[];
   scores: Map<string, number>;
   round: {
     ordinal: number;
@@ -74,6 +87,7 @@ export function projectStage({ game, players, scores, round }: StageSource): Sta
       name: nameOf(index),
       committed: committed !== undefined,
       option,
+      team: p.team,
       score: scores.get(p.userId) ?? 0,
     };
   });
@@ -91,12 +105,22 @@ export function projectStage({ game, players, scores, round }: StageSource): Sta
     fog: game.fog,
     anonymous: game.anonymous,
     scene: game.scene,
-    players: rows.map(({ seat, name, committed, option }) => ({ seat, name, committed, option })),
-    leaderboard: showBoard
-      ? ranked
-          .slice(0, game.leaderboard === 'top5' ? TOP : undefined)
-          .map(({ seat, name, score }) => ({ seat, name, score }))
-      : [],
+    players: rows.map(({ seat, name, committed, option, team }) => ({
+      seat,
+      name,
+      committed,
+      option,
+      team,
+    })),
+    teams: game.teams,
+    teamBoard: showBoard && game.teams ? teamBoard(players, scores, game.teams) : [],
+    // Ván theo đội: Màn chiếu hiện bảng đội thay bảng cá nhân.
+    leaderboard:
+      showBoard && !game.teams
+        ? ranked
+            .slice(0, game.leaderboard === 'top5' ? TOP : undefined)
+            .map(({ seat, name, score }) => ({ seat, name, score }))
+        : [],
     round: round
       ? {
           ordinal: round.ordinal,

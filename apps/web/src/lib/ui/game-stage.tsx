@@ -20,6 +20,7 @@ import { useNow } from '../use-now';
 import { ErrorMessage } from '.';
 import { ListSkeleton } from './admin';
 import { RichTextView } from './rich-text-view';
+import { TeamBadge } from './team-badge';
 
 // Màn chiếu cho cả lớp (docs/plan/van-choi-g2.md): Cảnh Bến đảo, sương mù, Hé lộ có hoạt họa. Nhận dữ liệu dành riêng cho
 // Màn chiếu từ server, nên không có Đáp án đúng trước Hé lộ dù chủ ván đang đăng nhập.
@@ -238,6 +239,27 @@ function EndBoard({ view }: { view: StageView }) {
   return (
     <div className="flex flex-1 flex-col items-center gap-4 overflow-auto p-6">
       <h2 className="text-2xl font-bold">{t('game.stage.ended')}</h2>
+      {view.teamBoard.length > 0 && (
+        <section className="w-full max-w-xl">
+          <h3 className="text-xl font-semibold">{t('game.stage.teamBoard')}</h3>
+          <ol className="mt-3 flex flex-col gap-2">
+            {view.teamBoard.map((row, i) => (
+              <li
+                key={row.team}
+                className="vc-pop flex items-center gap-3 rounded-2xl bg-surface p-3 shadow-sm"
+                style={{ animationDelay: `${(view.teamBoard.length - i) * 180}ms` }}
+              >
+                <span className="w-8 text-2xl font-bold tabular-nums">{i + 1}</span>
+                <TeamBadge team={row.team} className="flex-1 text-xl" />
+                <span className="text-sm text-fg-muted">
+                  {t('game.stage.teamMembers', { count: row.members })}
+                </span>
+                <span className="text-xl font-semibold tabular-nums">{row.score}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
       {view.leaderboard.length > 0 && (
         <section className="w-full max-w-xl">
           <h3 className="text-xl font-semibold">{t('game.stage.board')}</h3>

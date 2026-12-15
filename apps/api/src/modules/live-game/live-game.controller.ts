@@ -20,12 +20,15 @@ import { LiveGameService } from './live-game.service';
 import { PlayService } from './play.service';
 import { SummaryService } from './summary.service';
 import { SummaryExportService, XLSX_CONTENT_TYPE } from './summary-export.service';
+import { TeamsService } from './teams.service';
 
 const createSchema = z.strictObject({
   examId: z.uuid(),
   roundSeconds: z.number().int().min(5).max(120).default(20),
   leaderboard: z.enum(['off', 'top5', 'full']).default('top5'),
   scene: z.enum(LIVE_SCENES).default('ben-dao'),
+  /** Chế độ đội (Q622): 2 đến 6 đội; không nêu là chơi cá nhân. */
+  teams: z.number().int().min(2).max(6).optional(),
   /** Câu hỏi được chọn (theo Chủ đề, tag); không nêu là lấy mọi Câu chọn một của Bộ đề. */
   questionIds: z
     .array(z.uuid())
@@ -55,6 +58,7 @@ export class GamesController {
     private readonly games: LiveGameService,
     private readonly summary: SummaryService,
     private readonly exporter: SummaryExportService,
+    private readonly teams: TeamsService,
   ) {}
 
   @Post()
@@ -120,6 +124,14 @@ export class GamesController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.games.setStageSettings(user.id, id, stageSettingsSchema.parse(body));
+  }
+
+  /** Chia (hoặc chia lại) đội ngẫu nhiên cân bằng ở sảnh. */
+  @Post(':id/teams/split')
+  @HttpCode(200)
+  async splitTeams(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthenticatedUser) {
+    await this.teams.split(await this.games.owned(user.id, id));
+    return this.games.hostState(user.id, id);
   }
 
   @Post(':id/rounds')

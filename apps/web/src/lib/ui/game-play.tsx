@@ -30,6 +30,7 @@ import { ListSkeleton } from './admin';
 import { PlayerSummaryCards } from './game-summary';
 import { MediaSourceContext } from './illustration-image';
 import { RichTextView } from './rich-text-view';
+import { TeamBadge } from './team-badge';
 
 // Điện thoại của Người chơi (docs/plan/van-choi-g1.md mục 1, ui-design mục 18): câu hỏi, nút Phương án, nút Chốt, kết quả sau
 // Hé lộ. Chạm là thấy đổi ngay (cục bộ, không chờ server); mọi trạng thái có chữ và biểu tượng, không chỉ màu.
@@ -81,6 +82,11 @@ export function PlayScreen({ gameId }: { gameId: string }) {
     <MediaSourceContext.Provider value={(id, side) => gameMediaUrl(gameId, id, side)}>
       <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
         <h1 className="text-xl font-semibold">{t('game.play.title')}</h1>
+        {view.team && (
+          <p className="flex items-center gap-1.5 rounded-xl border border-border bg-surface px-3 py-2 font-medium">
+            {t('game.play.yourTeam')} <TeamBadge team={view.team} />
+          </p>
+        )}
         {view.status === 'ended' ? (
           <>
             <p role="status" className="rounded-xl border border-border bg-surface p-4 text-lg">

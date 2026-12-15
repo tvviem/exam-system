@@ -2502,5 +2502,57 @@
     "isAdmin": false,
     "mustChangePassword": false,
     "roleTags": ["candidate"]
+  },
+  {
+    "username": "e2e-vd-gv-desktop",
+    "fullName": "Giảng viên Đội desktop",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["examiner"]
+  },
+  {
+    "username": "e2e-vd-sv1-desktop",
+    "fullName": "Người Chơi Đội 1 desktop",
+    "code": "VD-D-001",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["candidate"]
+  },
+  {
+    "username": "e2e-vd-sv2-desktop",
+    "fullName": "Người Chơi Đội 2 desktop",
+    "code": "VD-D-002",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["candidate"]
+  },
+  {
+    "username": "e2e-vd-gv-mobile",
+    "fullName": "Giảng viên Đội mobile",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["examiner"]
+  },
+  {
+    "username": "e2e-vd-sv1-mobile",
+    "fullName": "Người Chơi Đội 1 mobile",
+    "code": "VD-M-001",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["candidate"]
+  },
+  {
+    "username": "e2e-vd-sv2-mobile",
+    "fullName": "Người Chơi Đội 2 mobile",
+    "code": "VD-M-002",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["candidate"]
   }
 ]

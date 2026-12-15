@@ -20,6 +20,8 @@ import {
 } from './live-game.schema';
 import { roundPoints } from './round-points';
 import { projectStage, type StageView } from './stage-view';
+import { teamBoard } from './teams';
+import { TeamsService } from './teams.service';
 
 const EXTEND_MS = 10_000;
 const CODE_ATTEMPTS = 20;
@@ -46,6 +48,8 @@ export interface GameSettingsInput {
   roundSeconds: number;
   leaderboard: 'off' | 'top5' | 'full';
   scene: LiveScene;
+  /** Số đội (2 đến 6); không nêu là chơi cá nhân. */
+  teams?: number;
   questionIds?: string[];
 }
 
@@ -66,6 +70,7 @@ export class LiveGameService {
     @Inject(EXAM_CONTENT) private readonly content: ExamContentProvider,
     private readonly leans: LeanStore,
     private readonly events: LiveEvents,
+    private readonly teams: TeamsService,
     @Inject(JOB_QUEUE) private readonly queue: JobQueue,
   ) {}
 
@@ -111,6 +116,7 @@ export class LiveGameService {
         roundSeconds: game.roundSeconds,
         leaderboard: game.leaderboard,
         scene: game.scene,
+        teams: game.teams ?? undefined,
       },
       game.itemIds,
       0,
@@ -135,6 +141,7 @@ export class LiveGameService {
             roundSeconds: input.roundSeconds,
             leaderboard: input.leaderboard,
             scene: input.scene,
+            teams: input.teams ?? null,
             itemIds,
             createdAt: this.clock.now(),
           })
@@ -227,6 +234,8 @@ export class LiveGameService {
     const ordinal = (current?.ordinal ?? 0) + 1;
     const itemId = game.itemIds[ordinal - 1];
     if (!itemId) throw new ApiError('INVALID_STATE', { reason: 'NO_MORE_ROUNDS' });
+    // Bắt đầu vòng 1 mà chưa chia đội thì chia ngay (người đã có đội giữ nguyên).
+    if (ordinal === 1) await this.teams.fillUnassigned(game);
     const now = this.clock.now();
     const roundMs = game.roundSeconds * 1000;
     const opened = await this.db.transaction(async (tx) => {
@@ -372,7 +381,7 @@ export class LiveGameService {
     }
     return projectStage({
       game,
-      players: players.map((p) => ({ userId: p.userId, fullName: p.displayName })),
+      players: players.map((p) => ({ userId: p.userId, fullName: p.displayName, team: p.team })),
       scores: await this.scores(game.id),
       round: source,
     });
@@ -397,7 +406,9 @@ export class LiveGameService {
       anonymous: game.anonymous,
       scene: game.scene,
       leaderboard,
-      players: players.map((p) => ({ userId: p.userId, name: p.displayName })),
+      teams: game.teams,
+      teamBoard: game.teams ? teamBoard(players, scores, game.teams) : [],
+      players: players.map((p) => ({ userId: p.userId, name: p.displayName, team: p.team })),
       round: round ? await this.hostRound(game, round, players) : null,
     };
   }
@@ -547,7 +558,11 @@ export class LiveGameService {
 
   async players(gameId: string) {
     return this.db
-      .select({ userId: liveGamePlayers.userId, displayName: liveGamePlayers.displayName })
+      .select({
+        userId: liveGamePlayers.userId,
+        displayName: liveGamePlayers.displayName,
+        team: liveGamePlayers.team,
+      })
       .from(liveGamePlayers)
       .where(eq(liveGamePlayers.gameId, gameId))
       .orderBy(asc(liveGamePlayers.joinedAt));

@@ -533,11 +533,13 @@ live_games (
   fog bool DEFAULT true,                   -- Màn chiếu che Lựa chọn tạm và số đếm tới Hé lộ (Q586); 0034
   anonymous bool DEFAULT false,            -- Màn chiếu không hiện tên (Q587); 0034
   scene live_game_scene DEFAULT 'ben-dao', -- Cảnh (Q594): ben-dao | tram-vu-tru | bang-mach | hai-trinh | ga-tau; 0035
+  teams smallint NULL CHECK (BETWEEN 2 AND 6), -- chế độ đội (Q622); NULL là chơi cá nhân; 0037
   created_at, started_at NULL, ended_at NULL
 )  -- INDEX (owner_id, created_at)
 live_game_players (
   game_id → live_games ON DELETE CASCADE, user_id → users,
   display_name text,                       -- họ tên tài khoản lúc vào (Q605)
+  team smallint NULL,                      -- đội (từ 1) khi ván theo đội; NULL khi chưa chia; 0037
   joined_at, PRIMARY KEY (game_id, user_id)
 )
 live_game_rounds (

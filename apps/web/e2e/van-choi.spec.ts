@@ -1,14 +1,9 @@
 import { expect, type Page, test } from '@playwright/test';
-import { ORIGIN, signIn } from './take-support';
+import { signIn } from './take-support';
+import { seedExam } from './van-choi-support';
 
 // Ván chơi G1c (docs/plan/van-choi-g1.md mục 5, seam 4): một ván hai câu từ đầu đến cuối với hai trình duyệt. Câu 1 Người chơi
 // chạm rồi Chốt; câu 2 chỉ chạm, không Chốt, và thấy "Hết giờ: đã chốt…" do server Chốt thay. Đồng hồ thật (vòng 5 giây).
-
-const rich = (text: string) => ({
-  type: 'doc',
-  content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
-});
-const empty = { type: 'doc', content: [{ type: 'paragraph' }] };
 
 /**
  * Câu hỏi hiện bằng phông nội dung đề Noto Serif đã tải xong. Thiếu phông thì máy ghép chữ từ phông hệ thống,
@@ -29,64 +24,6 @@ async function expectQuestionFont(page: Page, stem: string) {
     });
   expect(font.family).toMatch(/^"?Noto Serif/);
   expect(font.loaded).toBe(true);
-}
-
-/** Bộ đề ba Câu chọn một ở hai Chủ đề (Đáp án đúng là Phương án A), Phát hành, qua API của Người ra đề. */
-async function seedExam(examiner: Page, tag: string) {
-  const headers = { origin: ORIGIN };
-  const post = async (url: string, data: unknown) => {
-    const res = await examiner.request.post(url, { headers, data });
-    expect(res.ok(), await res.text()).toBe(true);
-    return res.json();
-  };
-  const geo = await post('/api/topics', { name: `Địa lý ${tag}` });
-  const math = await post('/api/topics', { name: `Toán ${tag}` });
-  const questions = [];
-  // Hai câu Địa lý "nhận biết" là hai vòng của ván; câu Toán "vận dụng" bị loại khi lọc tag.
-  const rounds: [string, string, string, string, string][] = [
-    [geo.id, 'nhận biết', 'Thủ đô của Việt Nam?', 'Hà Nội', 'Huế'],
-    [geo.id, 'nhận biết', 'Sông dài nhất Việt Nam?', 'Sông Đồng Nai', 'Sông Hồng'],
-    [math.id, 'vận dụng', 'Hai cộng hai bằng mấy?', 'Bốn', 'Năm'],
-  ];
-  for (const [topicId, level, stem, right, wrong] of rounds) {
-    questions.push(
-      await post('/api/questions', {
-        topicId,
-        tags: [level],
-        type: 'single_choice',
-        stem: rich(`${stem} ${tag}`),
-        defaultPoints: 1,
-        payload: {
-          options: [
-            { id: 'o1', content: rich(right) },
-            { id: 'o2', content: rich(wrong) },
-          ],
-          key: ['o1'],
-          shuffleOptions: false,
-        },
-      }),
-    );
-  }
-  const exam = await post('/api/exams', { title: `Đề Ván chơi ${tag}` });
-  const saved = await examiner.request.put(`/api/exams/${exam.id}`, {
-    headers,
-    data: {
-      title: `Đề Ván chơi ${tag}`,
-      instructions: empty,
-      version: exam.version,
-      sections: [
-        {
-          id: exam.sections[0].id,
-          title: null,
-          instructions: empty,
-          items: questions.map((q) => ({ questionId: q.id, points: 1 })),
-        },
-      ],
-    },
-  });
-  expect(saved.ok(), await saved.text()).toBe(true);
-  await post(`/api/exams/${exam.id}/publish`, { version: (await saved.json()).version });
-  return exam.id as string;
 }
 
 test('một ván hai câu: Chốt câu 1, câu 2 chỉ chạm thì hết giờ được Chốt thay; Hé lộ, Kết thúc', async ({

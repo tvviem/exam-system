@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { StageView } from '../games';
 import { stageInput, stagePhase } from './stage-input';
+import { avatarOfSeat } from './stage-model';
+import { TEAM_HUES } from './team-style';
 
 const text = (t: string) => ({
   type: 'doc',
@@ -18,9 +20,11 @@ function view(patch: Partial<StageView> = {}): StageView {
     anonymous: false,
     scene: 'ben-dao',
     players: [
-      { seat: 1, name: 'An', committed: true, option: null },
-      { seat: 2, name: 'Bình', committed: false, option: null },
+      { seat: 1, name: 'An', committed: true, option: null, team: null },
+      { seat: 2, name: 'Bình', committed: false, option: null, team: null },
     ],
+    teams: null,
+    teamBoard: [],
     leaderboard: [],
     round: {
       ordinal: 2,
@@ -69,8 +73,8 @@ describe('stageInput', () => {
     const input = stageInput(
       view({
         players: [
-          { seat: 1, name: 'An', committed: true, option: 'o2' },
-          { seat: 2, name: 'Bình', committed: true, option: 'o3' },
+          { seat: 1, name: 'An', committed: true, option: 'o2', team: null },
+          { seat: 2, name: 'Bình', committed: true, option: 'o3', team: null },
         ],
         round: {
           ...(view().round as NonNullable<StageView['round']>),
@@ -86,15 +90,41 @@ describe('stageInput', () => {
 
   it('ẩn danh: không tên; nhân vật theo số thứ tự, ổn định giữa các lần gọi', () => {
     const a = stageInput(
-      view({ anonymous: true, players: [{ seat: 3, name: null, committed: false, option: null }] }),
+      view({
+        anonymous: true,
+        players: [{ seat: 3, name: null, committed: false, option: null, team: null }],
+      }),
       'ben-dao',
     );
     const b = stageInput(
-      view({ anonymous: true, players: [{ seat: 3, name: null, committed: false, option: null }] }),
+      view({
+        anonymous: true,
+        players: [{ seat: 3, name: null, committed: false, option: null, team: null }],
+      }),
       'ben-dao',
     );
     expect(a.showNames).toBe(false);
     expect(a.players[0]).toMatchObject({ id: 's3', name: '' });
     expect(a.players[0]?.avatar).toEqual(b.players[0]?.avatar);
+  });
+});
+
+describe('stageInput: chế độ đội', () => {
+  it('màu đội ghi đè màu nhân vật, kiểu phụ kiện vẫn theo chỗ ngồi; người chưa có đội giữ màu cũ', () => {
+    const teamed = view({
+      teams: 2,
+      players: [
+        { seat: 1, name: 'An', committed: true, option: null, team: 1 },
+        { seat: 2, name: 'Bình', committed: false, option: null, team: 2 },
+        { seat: 3, name: 'Cường', committed: false, option: null, team: null },
+      ],
+    });
+    const [an, binh, cuong] = stageInput(teamed).players;
+    expect(an?.avatar.hue).toBe(TEAM_HUES[0]);
+    expect(binh?.avatar.hue).toBe(TEAM_HUES[1]);
+    expect(an?.avatar.extra).toBe(avatarOfSeat(1).extra);
+    expect(cuong?.avatar).toEqual(avatarOfSeat(3));
+    // Ván cá nhân: không đổi gì.
+    expect(stageInput(view()).players[0]?.avatar).toEqual(avatarOfSeat(1));
   });
 });

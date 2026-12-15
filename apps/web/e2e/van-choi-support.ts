@@ -1,0 +1,68 @@
+import { expect, type Page } from '@playwright/test';
+import { ORIGIN } from './take-support';
+
+// Dùng chung cho các bài E2E Ván chơi.
+
+export const rich = (text: string) => ({
+  type: 'doc',
+  content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
+});
+export const empty = { type: 'doc', content: [{ type: 'paragraph' }] };
+
+/** Bộ đề ba Câu chọn một ở hai Chủ đề (Đáp án đúng là Phương án A), Phát hành, qua API của Người ra đề. */
+export async function seedExam(examiner: Page, tag: string) {
+  const headers = { origin: ORIGIN };
+  const post = async (url: string, data: unknown) => {
+    const res = await examiner.request.post(url, { headers, data });
+    expect(res.ok(), await res.text()).toBe(true);
+    return res.json();
+  };
+  const geo = await post('/api/topics', { name: `Địa lý ${tag}` });
+  const math = await post('/api/topics', { name: `Toán ${tag}` });
+  const questions = [];
+  // Hai câu Địa lý "nhận biết" là hai vòng của ván; câu Toán "vận dụng" bị loại khi lọc tag.
+  const rounds: [string, string, string, string, string][] = [
+    [geo.id, 'nhận biết', 'Thủ đô của Việt Nam?', 'Hà Nội', 'Huế'],
+    [geo.id, 'nhận biết', 'Sông dài nhất Việt Nam?', 'Sông Đồng Nai', 'Sông Hồng'],
+    [math.id, 'vận dụng', 'Hai cộng hai bằng mấy?', 'Bốn', 'Năm'],
+  ];
+  for (const [topicId, level, stem, right, wrong] of rounds) {
+    questions.push(
+      await post('/api/questions', {
+        topicId,
+        tags: [level],
+        type: 'single_choice',
+        stem: rich(`${stem} ${tag}`),
+        defaultPoints: 1,
+        payload: {
+          options: [
+            { id: 'o1', content: rich(right) },
+            { id: 'o2', content: rich(wrong) },
+          ],
+          key: ['o1'],
+          shuffleOptions: false,
+        },
+      }),
+    );
+  }
+  const exam = await post('/api/exams', { title: `Đề Ván chơi ${tag}` });
+  const saved = await examiner.request.put(`/api/exams/${exam.id}`, {
+    headers,
+    data: {
+      title: `Đề Ván chơi ${tag}`,
+      instructions: empty,
+      version: exam.version,
+      sections: [
+        {
+          id: exam.sections[0].id,
+          title: null,
+          instructions: empty,
+          items: questions.map((q) => ({ questionId: q.id, points: 1 })),
+        },
+      ],
+    },
+  });
+  expect(saved.ok(), await saved.text()).toBe(true);
+  await post(`/api/exams/${exam.id}/publish`, { version: (await saved.json()).version });
+  return exam.id as string;
+}
