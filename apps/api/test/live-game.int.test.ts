@@ -128,6 +128,64 @@ describe('Tạo ván và vào ván', () => {
   });
 });
 
+/** Mã Câu hỏi của Bộ đề theo thứ tự trong Bộ đề, đọc qua API chi tiết Bộ đề (như hộp thoại tạo ván). */
+async function questionIdsOf(id: string) {
+  const exam = (await api(gv, 'GET', `/exams/${id}`)).json() as {
+    sections: { items: { questionId: string }[] }[];
+  };
+  return exam.sections.flatMap((s) => s.items.map((i) => i.questionId));
+}
+
+describe('Chọn câu khi tạo ván và Tạo lại', () => {
+  it('chỉ lấy các câu được chọn, theo thứ tự trong Bộ đề; Bảng điều khiển biết mã Câu hỏi của vòng', async () => {
+    const [first, second] = await questionIdsOf(examId);
+    const game = await createGame({ questionIds: [second, first] });
+    expect(game).toMatchObject({ rounds: 2, skipped: 0 });
+
+    const one = await createGame({ questionIds: [second] });
+    expect(one).toMatchObject({ rounds: 1, skipped: 0 });
+    await startRound(one.id);
+    const host = (await hostState(one.id)).json();
+    expect(host.round).toMatchObject({ ordinal: 1, total: 1, question: { questionId: second } });
+  });
+
+  it('từ chối câu ngoài Bộ đề, câu không phải Câu chọn một, danh sách rỗng hay trùng', async () => {
+    const topic = (await api(gv, 'POST', '/topics', { name: 'Trộn loại' })).json();
+    const ids: string[] = [];
+    for (const q of [singleChoice(topic.id), essay(topic.id)]) {
+      ids.push((await api(gv, 'POST', '/questions', q)).json().id);
+    }
+    const mixed = await buildExam(gv, 'Đề trộn', ids);
+    const [first] = await questionIdsOf(examId);
+
+    for (const questionIds of [[ids[1]], [ids[0]], [], [first, first]]) {
+      const target = questionIds[0] === ids[1] ? mixed : examId;
+      const res = await api(gv, 'POST', '/games', {
+        examId: target,
+        roundSeconds: 20,
+        questionIds,
+      });
+      expect(res.statusCode, JSON.stringify(questionIds)).toBe(400);
+      expect(res.json()).toMatchObject({ code: 'VALIDATION_FAILED' });
+    }
+  });
+
+  it('Tạo lại: ván mới cùng các câu đã chọn và thời gian mỗi câu; chỉ chủ ván', async () => {
+    const [, second] = await questionIdsOf(examId);
+    const game = await createGame({ questionIds: [second], roundSeconds: 30 });
+    expect((await api(gv2, 'POST', `/games/${game.id}/again`)).statusCode).toBe(404);
+
+    const res = await api(gv, 'POST', `/games/${game.id}/again`);
+    expect(res.statusCode, res.body).toBe(201);
+    const again = res.json();
+    expect(again).toMatchObject({ rounds: 1, skipped: 0 });
+    expect(again.id).not.toBe(game.id);
+    await startRound(again.id);
+    const host = (await hostState(again.id)).json();
+    expect(host).toMatchObject({ roundSeconds: 30, round: { question: { questionId: second } } });
+  });
+});
+
 describe('Vòng: Lựa chọn tạm, Chốt, hết giờ, Hé lộ', () => {
   it('server đặt hạn vòng; Người chơi thấy câu hỏi nhưng không thấy Đáp án đúng trước Hé lộ', async () => {
     const game = await createGame();

@@ -2,7 +2,7 @@ import { randomInt } from 'node:crypto';
 import type { RichText } from '@exam/shared';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { and, asc, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
-import { ApiError } from '../../common/api-error';
+import { ApiError, validationFailed } from '../../common/api-error';
 import { CLOCK, type Clock } from '../../common/clock';
 import { EXAM_CATALOG, type ExamCatalog } from '../../common/exam-catalog';
 import { EXAM_CONTENT, type ExamContentProvider } from '../../common/exam-content';
@@ -27,6 +27,8 @@ export type RoundPhase = 'thinking' | 'closed' | 'revealed';
 
 /** Câu chọn một như Ván chơi cần, đọc từ bản chụp; `key` chỉ dùng ở server và Bảng điều khiển. */
 export interface GameQuestion {
+  /** Câu hỏi gốc, để Bảng điều khiển ghi Chủ đề; màn Người chơi không gửi trường này. */
+  questionId: string;
   stem: RichText;
   options: { id: string; content: RichText }[];
   key: string;
@@ -36,6 +38,7 @@ export interface GameSettingsInput {
   examId: string;
   roundSeconds: number;
   leaderboard: 'off' | 'top5' | 'full';
+  questionIds?: string[];
 }
 
 export const phaseOf = (round: Round): RoundPhase =>
@@ -67,7 +70,46 @@ export class LiveGameService {
     const items = (data?.sections ?? []).flatMap((s) => s.items);
     const playable = items.filter((i) => i.snapshot.type === 'single_choice');
     if (playable.length === 0) throw new ApiError('INVALID_STATE', { reason: 'NO_PLAYABLE_ITEMS' });
+    if (!input.questionIds)
+      return this.insert(
+        ownerId,
+        input,
+        playable.map((i) => i.itemId),
+        items.length - playable.length,
+      );
 
+    // Câu được chọn giữ thứ tự trong Bộ đề; câu ngoài Bộ đề hay không phải Câu chọn một bị từ chối cả lô.
+    const wanted = new Set(input.questionIds);
+    const chosen = playable.filter((i) => wanted.has(i.snapshot.questionId));
+    if (chosen.length !== wanted.size) throw validationFailed('questionIds', 'not_playable');
+    return this.insert(
+      ownerId,
+      input,
+      chosen.map((i) => i.itemId),
+      0,
+    );
+  }
+
+  /** "Tạo lại": ván mới cùng Bộ đề, các câu và thời gian mỗi câu của ván cũ. */
+  async again(ownerId: string, id: string) {
+    const game = await this.owned(ownerId, id);
+    const status = await this.catalog.statusOwnedBy(ownerId, game.examId);
+    if (status !== 'published')
+      throw new ApiError('INVALID_STATE', { reason: 'EXAM_NOT_PUBLISHED' });
+    return this.insert(
+      ownerId,
+      { examId: game.examId, roundSeconds: game.roundSeconds, leaderboard: game.leaderboard },
+      game.itemIds,
+      0,
+    );
+  }
+
+  private async insert(
+    ownerId: string,
+    input: Omit<GameSettingsInput, 'questionIds'>,
+    itemIds: string[],
+    skipped: number,
+  ) {
     for (let attempt = 0; ; attempt++) {
       const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
       try {
@@ -79,7 +121,7 @@ export class LiveGameService {
             code,
             roundSeconds: input.roundSeconds,
             leaderboard: input.leaderboard,
-            itemIds: playable.map((i) => i.itemId),
+            itemIds,
             createdAt: this.clock.now(),
           })
           .returning();
@@ -87,8 +129,8 @@ export class LiveGameService {
         return {
           id: created.id,
           code,
-          rounds: playable.length,
-          skipped: items.length - playable.length,
+          rounds: itemIds.length,
+          skipped,
         };
       } catch (error) {
         if (uniqueViolationOf(error) !== 'live_games_open_code_uq' || attempt >= CODE_ATTEMPTS)
@@ -422,6 +464,7 @@ export class LiveGameService {
       key: string[];
     };
     return {
+      questionId: snapshot.questionId,
       stem: snapshot.stem as RichText,
       options: payload.options.map(({ id, content }) => ({ id, content })),
       key: payload.key[0] as string,

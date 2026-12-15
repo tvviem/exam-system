@@ -2,7 +2,7 @@ import { parseCodeList } from '@exam/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { FileSpreadsheet, Mail, MailPlus, Shuffle, UserMinus } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { sessionAwaitingQuery, type TrackingRow } from '../account-support';
 import { errorMessage } from '../errors';
@@ -22,6 +22,7 @@ import {
   setExtraMinutes,
   setRosterVariant,
 } from '../sessions';
+import { useDebounced } from '../use-debounced';
 import { useResetState } from '../use-reset-state';
 import {
   Badge,
@@ -38,15 +39,6 @@ import { EmptyState, ListSkeleton, Pagination } from './admin';
 import { RowMenu } from './row-menu';
 import { StickyActionBar } from './sticky-action-bar';
 import { useToast } from './toast';
-
-function useDebounced<T>(value: T, ms = 300): T {
-  const [debounced, setDebounced] = useState(value);
-  useEffect(() => {
-    const timer = setTimeout(() => setDebounced(value), ms);
-    return () => clearTimeout(timer);
-  }, [value, ms]);
-  return debounced;
-}
 
 /** Danh sách dự thi của một Phiên thi (Q200): thêm theo người, theo Lớp, theo danh sách mã dán vào; bớt; phút cộng sẵn. */
 export function SessionRoster({ session }: { session: SessionSummary }) {

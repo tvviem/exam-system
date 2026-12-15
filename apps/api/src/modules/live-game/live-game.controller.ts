@@ -9,6 +9,13 @@ const createSchema = z.strictObject({
   examId: z.uuid(),
   roundSeconds: z.number().int().min(5).max(120).default(20),
   leaderboard: z.enum(['off', 'top5', 'full']).default('top5'),
+  /** Câu hỏi được chọn (theo Chủ đề, tag); không nêu là lấy mọi Câu chọn một của Bộ đề. */
+  questionIds: z
+    .array(z.uuid())
+    .min(1)
+    .max(500)
+    .refine((ids) => new Set(ids).size === ids.length, { message: 'duplicate' })
+    .optional(),
 });
 const joinSchema = z.strictObject({ code: z.string().regex(/^\d{6}$/) });
 const choiceSchema = z.strictObject({
@@ -25,6 +32,11 @@ export class GamesController {
   @Post()
   create(@Body() body: unknown, @CurrentUser() user: AuthenticatedUser) {
     return this.games.create(user.id, createSchema.parse(body));
+  }
+
+  @Post(':id/again')
+  again(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.games.again(user.id, id);
   }
 
   @Get()

@@ -5,12 +5,13 @@ import '@fontsource/noto-serif/latin-600.css';
 import '@fontsource/noto-serif/vietnamese-600.css';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { Check, Plus, RotateCcw, Square, Timer } from 'lucide-react';
+import { Check, RotateCcw, Square, Timer } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorMessage } from '../errors';
+import { examQuery } from '../exams';
 import {
-  createGame,
+  againGame,
   formatPoints,
   GAME_STATUS_TONE,
   gameMediaUrl,
@@ -24,12 +25,11 @@ import {
   useGameChannel,
 } from '../games';
 import { useNow } from '../use-now';
-import { Badge, Button, Dialog, ErrorMessage, PrimaryButton, TextField } from '.';
+import { Badge, Button, Dialog, ErrorMessage, PrimaryButton } from '.';
 import { ListSkeleton } from './admin';
 import { MediaSourceContext } from './illustration-image';
 import { PageHeader } from './page-header';
 import { RichTextView } from './rich-text-view';
-import { useToast } from './toast';
 
 // Bảng điều khiển ván dạng danh sách (docs/plan/van-choi-g1.md mục 1): Mã ván, Người chơi, số người theo từng Phương án, ai
 // chưa Chốt, các nút điều nhịp. Màn hình này có thể đang được chiếu nên Đáp án đúng chỉ đánh dấu sau Hé lộ.
@@ -51,17 +51,15 @@ function HostBody({ view, live }: { view: Received<HostView>; live: boolean }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const toast = useToast();
   const [confirmEnd, setConfirmEnd] = useState(false);
   const act = useMutation({
     mutationFn: (action: Parameters<typeof hostAction>[1]) => hostAction(view.id, action),
     onSuccess: (next) => queryClient.setQueryData(hostQuery(view.id).queryKey, next),
   });
   const again = useMutation({
-    mutationFn: () => createGame({ examId: view.examId, roundSeconds: view.roundSeconds }),
+    mutationFn: () => againGame(view.id),
     onSuccess: async (game) => {
       await queryClient.invalidateQueries({ queryKey: ['games', 'list'] });
-      if (game.skipped > 0) toast(t('game.create.skipped', { count: game.skipped }));
       await navigate({ to: '/examiner/games/$gameId', params: { gameId: game.id } });
     },
   });
@@ -212,6 +210,11 @@ function HostRound({
   const left = Math.ceil(remainingMs(round, view.receivedAt, now) / 1000);
   const total = view.players.length;
   const revealed = round.phase === 'revealed';
+  // Chủ đề của câu đang chiếu, từ chi tiết Bộ đề (đã có trong bộ nhớ đệm nếu vừa tạo ván).
+  const exam = useQuery(examQuery(view.examId));
+  const topic = exam.data?.sections
+    .flatMap((section) => section.items)
+    .find((item) => item.questionId === round.question.questionId)?.question.topicName;
   return (
     <section
       aria-labelledby="round-heading"
@@ -220,6 +223,7 @@ function HostRound({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="round-heading" className="text-lg font-semibold">
           {t('game.host.round', { ordinal: round.ordinal, total: round.total })}
+          {topic && <span className="font-normal text-fg-muted"> · {topic}</span>}
         </h2>
         <span className="flex items-center gap-2">
           {round.phase === 'thinking' && (
@@ -272,67 +276,5 @@ function HostRound({
         </p>
       )}
     </section>
-  );
-}
-
-/** Nút "Tạo Ván chơi" ở Bộ đề đã Phát hành: hỏi thời gian mỗi câu rồi mở Bảng điều khiển ván. */
-export function CreateGameButton({ examId }: { examId: string }) {
-  const { t } = useTranslation();
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const toast = useToast();
-  const [open, setOpen] = useState(false);
-  const [seconds, setSeconds] = useState('20');
-  const value = Number(seconds);
-  const valid = Number.isInteger(value) && value >= 5 && value <= 120;
-  const create = useMutation({
-    mutationFn: () => createGame({ examId, roundSeconds: value }),
-    onSuccess: async (game) => {
-      await queryClient.invalidateQueries({ queryKey: ['games', 'list'] });
-      if (game.skipped > 0) toast(t('game.create.skipped', { count: game.skipped }));
-      await navigate({ to: '/examiner/games/$gameId', params: { gameId: game.id } });
-    },
-  });
-  return (
-    <>
-      <Button onClick={() => setOpen(true)}>
-        <Plus aria-hidden className="size-5" />
-        {t('game.create.action')}
-      </Button>
-      <Dialog
-        open={open}
-        onClose={() => setOpen(false)}
-        title={t('game.create.title')}
-        footer={
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button onClick={() => setOpen(false)}>{t('common.cancel')}</Button>
-            <PrimaryButton
-              loading={create.isPending}
-              disabled={!valid}
-              onClick={() => create.mutate()}
-            >
-              {t('game.create.submit')}
-            </PrimaryButton>
-          </div>
-        }
-      >
-        <div className="flex flex-col gap-3">
-          <p>{t('game.create.body')}</p>
-          <TextField
-            id="game-seconds"
-            label={t('game.create.seconds')}
-            hint={t('game.create.secondsHint')}
-            type="number"
-            inputMode="numeric"
-            min={5}
-            max={120}
-            value={seconds}
-            onChange={(event) => setSeconds(event.target.value)}
-            error={valid ? undefined : t('game.create.secondsHint')}
-          />
-          {create.isError && <ErrorMessage>{errorMessage(t, create.error)}</ErrorMessage>}
-        </div>
-      </Dialog>
-    </>
   );
 }

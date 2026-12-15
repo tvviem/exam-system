@@ -114,3 +114,20 @@ Kiểm ở biên công khai, không kiểm hàm bên trong:
 - Người chơi: mục menu **Ván chơi** (`/play`) nhập Mã ván, rồi `/play/:gameId`: chạm Phương án đổi ngay trên máy, gửi Lựa chọn tạm và Chốt qua socket, đứt kênh thì qua REST; hết giờ hiện "Hết giờ: đã chốt phương án B thay bạn."; chạm trễ báo "lần chạm này không được tính".
 - Hình minh họa: `GET /api/game-media/:gameId/:id/:cỡ` qua cổng `GAME_MEDIA` (chủ ván hoặc Người chơi đã vào ván, ảnh nằm trong Bộ đề).
 - E2E `e2e/van-choi.spec.ts`: hai trình duyệt, vòng 5 giây, đồng hồ thật.
+
+## 10. Tạo ván ở trang Ván chơi, chọn câu theo Chủ đề và tag (15/12/2026)
+
+Góp ý của Thầy sau khi dùng G1c: nút tạo ván nằm ở trang Bộ đề là sai chỗ; ở lớp, mỗi ván chỉ vài câu của một Chủ đề hay nhóm Chủ đề, nên Người ra đề cần biết rõ câu nào lấy từ Chủ đề nào.
+
+| # | Câu hỏi | Quyết định |
+|---|---|---|
+| Q610 | Tạo ván ở đâu? | Ở trang **Ván chơi** (nút ở đầu trang; trang trống thì nút ở giữa). **Gỡ** nút ở trang Bộ đề. |
+| Q611 | Có nhiều Bộ đề thì tìm thế nào? | Bước 1 của hộp thoại: ô tìm theo tên (không dấu cũng được), dùng API danh sách Bộ đề sẵn có với `status=published&q=`; chưa gõ thì hiện 10 Bộ đề mới nhất. API danh sách **không đổi**. |
+| Q612 | Lấy câu nào vào ván? | Bước 2: Người ra đề **tự chọn**: các Câu chọn một gom theo **Chủ đề** (thứ tự xuất hiện trong Bộ đề), mỗi Chủ đề có "Chọn cả"; câu đi theo **thứ tự trong Bộ đề**, không xáo, không rút ngẫu nhiên. Mặc định chưa chọn câu nào. |
+| Q613 | Có lọc theo tag không? | **Có**, dùng lại bộ lọc tag của Ngân hàng câu hỏi (cùng loại là "hoặc", khác loại là "và"); chỉ hiện tag có trong Bộ đề; "Chọn cả" chỉ chọn câu đang hiện; đổi lọc không bỏ câu đã chọn. |
+| Q614 | "Tạo lại" lấy câu nào? | Đúng **các câu và thời gian mỗi câu** của ván cũ: `POST /games/:id/again`. |
+
+API:
+- `POST /games` thêm trường tùy chọn `questionIds` (1–500, không trùng). Không nêu thì lấy mọi Câu chọn một như trước. Câu ngoài Bộ đề hay không phải Câu chọn một: 400 `VALIDATION_FAILED` (`questionIds`, `not_playable`).
+- Bảng điều khiển: câu hỏi của vòng có thêm `questionId`; web ghi tên Chủ đề cạnh "Câu 3/5", đọc từ chi tiết Bộ đề (`GET /exams/:id`, có sẵn). Màn Người chơi không nhận trường này.
+- Hộp thoại đọc danh sách câu, Chủ đề, tag từ `GET /exams/:id` sẵn có: không thêm truy vấn cho chức năng khác.

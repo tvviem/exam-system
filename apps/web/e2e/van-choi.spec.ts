@@ -31,7 +31,7 @@ async function expectQuestionFont(page: Page, stem: string) {
   expect(font.loaded).toBe(true);
 }
 
-/** Bộ đề hai Câu chọn một (Đáp án đúng là Phương án A), Phát hành, qua API của Người ra đề. */
+/** Bộ đề ba Câu chọn một ở hai Chủ đề (Đáp án đúng là Phương án A), Phát hành, qua API của Người ra đề. */
 async function seedExam(examiner: Page, tag: string) {
   const headers = { origin: ORIGIN };
   const post = async (url: string, data: unknown) => {
@@ -39,17 +39,20 @@ async function seedExam(examiner: Page, tag: string) {
     expect(res.ok(), await res.text()).toBe(true);
     return res.json();
   };
-  const topic = await post('/api/topics', { name: `Ván chơi ${tag}` });
+  const geo = await post('/api/topics', { name: `Địa lý ${tag}` });
+  const math = await post('/api/topics', { name: `Toán ${tag}` });
   const questions = [];
-  const rounds: [string, string, string][] = [
-    ['Thủ đô của Việt Nam?', 'Hà Nội', 'Huế'],
-    ['Sông dài nhất Việt Nam?', 'Sông Đồng Nai', 'Sông Hồng'],
+  // Hai câu Địa lý "nhận biết" là hai vòng của ván; câu Toán "vận dụng" bị loại khi lọc tag.
+  const rounds: [string, string, string, string, string][] = [
+    [geo.id, 'nhận biết', 'Thủ đô của Việt Nam?', 'Hà Nội', 'Huế'],
+    [geo.id, 'nhận biết', 'Sông dài nhất Việt Nam?', 'Sông Đồng Nai', 'Sông Hồng'],
+    [math.id, 'vận dụng', 'Hai cộng hai bằng mấy?', 'Bốn', 'Năm'],
   ];
-  for (const [stem, right, wrong] of rounds) {
+  for (const [topicId, level, stem, right, wrong] of rounds) {
     questions.push(
       await post('/api/questions', {
-        topicId: topic.id,
-        tags: [],
+        topicId,
+        tags: [level],
         type: 'single_choice',
         stem: rich(`${stem} ${tag}`),
         defaultPoints: 1,
@@ -96,10 +99,22 @@ test('một ván hai câu: Chốt câu 1, câu 2 chỉ chạm thì hết giờ �
   await signIn(player, `e2e-vc-sv-${project}`);
   const examId = await seedExam(examiner, project);
 
-  // Người ra đề tạo ván từ Bộ đề đã Phát hành.
+  // Trang Bộ đề không còn nút tạo ván; Người ra đề tạo ở trang Ván chơi: tìm Bộ đề, lọc tag, chọn câu theo Chủ đề.
   await examiner.goto(`/examiner/exams/${examId}`);
-  await examiner.getByRole('button', { name: 'Tạo Ván chơi' }).click();
+  await expect(examiner.getByRole('heading', { name: `Đề Ván chơi ${project}` })).toBeVisible();
+  await expect(examiner.getByRole('button', { name: 'Tạo Ván chơi' })).toHaveCount(0);
+  await examiner.goto('/examiner/games');
+  await examiner.getByRole('button', { name: 'Tạo Ván chơi' }).first().click();
   const dialog = examiner.getByRole('dialog', { name: 'Tạo Ván chơi' });
+  await dialog.getByLabel('Tìm Bộ đề đã Phát hành').fill(`de van choi ${project}`);
+  await dialog.getByRole('button', { name: new RegExp(`Đề Ván chơi ${project}`) }).click();
+  await expect(dialog.getByRole('group', { name: `Toán ${project}` })).toBeVisible();
+  await dialog.getByRole('checkbox', { name: /^nhận biết/ }).check();
+  await expect(dialog.getByRole('group', { name: `Toán ${project}` })).toBeHidden();
+  await dialog
+    .getByRole('button', { name: `Chọn cả các câu đang hiện của Chủ đề Địa lý ${project}` })
+    .click();
+  await expect(dialog.getByText('Đã chọn 2 câu · khoảng 1 phút')).toBeVisible();
   await dialog.getByLabel('Thời gian mỗi câu (giây)').fill('5');
   await dialog.getByRole('button', { name: 'Tạo ván' }).click();
   await expect(examiner.getByRole('heading', { name: 'Ván chơi', exact: true })).toBeVisible();
@@ -116,6 +131,9 @@ test('một ván hai câu: Chốt câu 1, câu 2 chỉ chạm thì hết giờ �
   // Câu 1: chạm Huế rồi đổi sang Hà Nội, Chốt.
   await examiner.getByRole('button', { name: 'Bắt đầu câu 1' }).click();
   await expect(player.getByText('Câu 1/2')).toBeVisible();
+  await expect(
+    examiner.getByRole('heading', { name: `Câu 1/2 · Địa lý ${project}` }),
+  ).toBeVisible();
   await expectQuestionFont(player, 'Thủ đô của Việt Nam?');
   await expectQuestionFont(examiner, 'Thủ đô của Việt Nam?');
   await player.getByRole('button', { name: /Huế/ }).click();

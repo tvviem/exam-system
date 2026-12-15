@@ -5,7 +5,8 @@ import { errorMessage } from '../../../../lib/errors';
 import { formatDateTime } from '../../../../lib/format';
 import { GAME_STATUS_TONE, gamesQuery } from '../../../../lib/games';
 import { Badge, ErrorMessage } from '../../../../lib/ui';
-import { EmptyState, ListSkeleton } from '../../../../lib/ui/admin';
+import { ListSkeleton } from '../../../../lib/ui/admin';
+import { CreateGameButton } from '../../../../lib/ui/game-create';
 import { PageHeader } from '../../../../lib/ui/page-header';
 
 export const Route = createFileRoute('/_authed/examiner/games/')({
@@ -17,14 +18,20 @@ function GamesPage() {
   const games = useQuery(gamesQuery);
   return (
     <section className="flex flex-col gap-4">
-      <PageHeader title={t('game.title')} />
+      <PageHeader
+        title={t('game.title')}
+        actions={games.data && games.data.items.length > 0 && <CreateGameButton />}
+      />
       <p className="text-fg-muted">{t('game.intro')}</p>
       {games.isPending ? (
         <ListSkeleton rows={3} />
       ) : games.isError ? (
         <ErrorMessage>{errorMessage(t, games.error)}</ErrorMessage>
       ) : games.data.items.length === 0 ? (
-        <EmptyState>{t('game.listEmpty')}</EmptyState>
+        <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border px-4 py-10">
+          <p className="text-center text-fg-muted">{t('game.listEmpty')}</p>
+          <CreateGameButton />
+        </div>
       ) : (
         <ul className="flex flex-col gap-3">
           {games.data.items.map((game) => (
