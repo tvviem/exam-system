@@ -1,4 +1,14 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Put } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Put,
+} from '@nestjs/common';
 import { z } from 'zod';
 import { CurrentUser, RequireTag } from '../identity/auth/auth.decorators';
 import type { AuthenticatedUser } from '../identity/auth/auth.types';
@@ -17,6 +27,9 @@ const createSchema = z.strictObject({
     .refine((ids) => new Set(ids).size === ids.length, { message: 'duplicate' })
     .optional(),
 });
+const stageSettingsSchema = z
+  .strictObject({ fog: z.boolean().optional(), anonymous: z.boolean().optional() })
+  .refine((v) => v.fog !== undefined || v.anonymous !== undefined, { message: 'empty' });
 const joinSchema = z.strictObject({ code: z.string().regex(/^\d{6}$/) });
 const choiceSchema = z.strictObject({
   round: z.number().int().min(1).max(10_000),
@@ -47,6 +60,21 @@ export class GamesController {
   @Get(':id/host')
   host(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthenticatedUser) {
     return this.games.hostState(user.id, id);
+  }
+
+  /** Màn chiếu: chỉ dữ liệu dành cho cả lớp (docs/plan/van-choi-g2.md mục 3). */
+  @Get(':id/stage')
+  stage(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.games.stageState(user.id, id);
+  }
+
+  @Patch(':id/stage-settings')
+  stageSettings(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: unknown,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.games.setStageSettings(user.id, id, stageSettingsSchema.parse(body));
   }
 
   @Post(':id/rounds')
