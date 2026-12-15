@@ -118,6 +118,9 @@ test('một ván hai câu: Chốt câu 1, câu 2 chỉ chạm thì hết giờ �
   await dialog.getByLabel('Thời gian mỗi câu (giây)').fill('5');
   await expect(dialog.getByLabel('Cảnh')).toHaveValue('ben-dao');
   await dialog.getByLabel('Cảnh').selectOption('tram-vu-tru');
+  // Bảng xếp hạng: mặc định 5 người đầu; chọn đầy đủ (server lưu, điện thoại báo hạng khi có từ hai người chơi).
+  await expect(dialog.getByLabel('Bảng xếp hạng')).toHaveValue('top5');
+  await dialog.getByLabel('Bảng xếp hạng').selectOption('full');
   await dialog.getByRole('button', { name: 'Tạo ván' }).click();
   await expect(examiner.getByRole('heading', { name: 'Ván chơi', exact: true })).toBeVisible();
   const code = (await examiner.getByTestId('game-code').textContent())?.replace(/\D/g, '') ?? '';

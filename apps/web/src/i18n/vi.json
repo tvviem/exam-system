@@ -2801,7 +2801,14 @@
       "noneOfTopic": "Bỏ chọn các câu đang hiện của Chủ đề {{topic}}",
       "noneChosen": "Chưa chọn câu nào.",
       "chosen_one": "Đã chọn {{count}} câu · khoảng {{minutes}} phút",
-      "chosen_other": "Đã chọn {{count}} câu · khoảng {{minutes}} phút"
+      "chosen_other": "Đã chọn {{count}} câu · khoảng {{minutes}} phút",
+      "leaderboard": "Bảng xếp hạng",
+      "leaderboardHint": "Màn chiếu và Bảng điều khiển hiện bảng sau mỗi lần Hé lộ; \"Tắt\" thì không xếp hạng và điện thoại cũng không báo thứ hạng.",
+      "leaderboardMode": {
+        "top5": "5 người đầu",
+        "full": "Đầy đủ mọi người",
+        "off": "Tắt"
+      }
     },
     "host": {
       "code": "Mã ván",
@@ -2862,7 +2869,10 @@
       "score": "Tổng điểm: {{score}}",
       "waitNext": "Chờ câu tiếp theo…",
       "ended": "Ván đã kết thúc. Tổng điểm của bạn: {{score}}",
-      "sendFailed": "Chưa gửi được, kiểm tra mạng rồi thử lại."
+      "sendFailed": "Chưa gửi được, kiểm tra mạng rồi thử lại.",
+      "rankUp_other": "Bạn đã tiến {{count}} bậc: hạng {{now}}/{{of}}",
+      "rankUp_one": "Bạn đã tiến {{count}} bậc: hạng {{now}}/{{of}}",
+      "rank": "Hạng {{now}}/{{of}}"
     },
     "stage": {
       "title": "Màn chiếu",
