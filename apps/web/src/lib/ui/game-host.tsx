@@ -216,6 +216,7 @@ function HostBody({ view, live }: { view: Received<HostView>; live: boolean }) {
       {(ended || round?.phase === 'revealed') && (
         <HostSummary
           gameId={view.id}
+          scene={view.scene}
           version={`${view.status}:${round?.ordinal ?? 0}:${round?.phase ?? ''}`}
         />
       )}

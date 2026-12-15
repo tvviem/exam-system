@@ -5,12 +5,22 @@ import { useTranslation } from 'react-i18next';
 import { type ConfusionRow, confusionRows, type MapOrder } from '../confusion-map';
 import { errorMessage } from '../errors';
 import { hostSummaryQuery } from '../games';
+import type { SceneId } from '../stage/stage-model';
 import { Badge, buttonClass, ErrorMessage } from '.';
 import { ListSkeleton } from './admin';
+import { ReplayPanel } from './game-replay';
 
 // Tổng kết cho Người ra đề trên Bảng điều khiển (docs/plan/van-choi-g3-g4.md mục 3.3): Bản đồ phân vân, người cần kèm, Excel.
 
-export function HostSummary({ gameId, version }: { gameId: string; version: string }) {
+export function HostSummary({
+  gameId,
+  version,
+  scene,
+}: {
+  gameId: string;
+  version: string;
+  scene: SceneId;
+}) {
   const { t } = useTranslation();
   const summary = useQuery(hostSummaryQuery(gameId, version));
   const [order, setOrder] = useState<MapOrder>('ordinal');
@@ -72,6 +82,11 @@ export function HostSummary({ gameId, version }: { gameId: string; version: stri
             </div>
             <MapTable rows={rows} />
           </div>
+          <ReplayPanel
+            gameId={gameId}
+            ordinals={summary.data.rounds.map((r) => r.ordinal)}
+            scene={scene}
+          />
           <NeedHelp needHelp={summary.data.needHelp} />
         </>
       )}

@@ -5,6 +5,7 @@ import {
   Get,
   HttpCode,
   Param,
+  ParseIntPipe,
   ParseUUIDPipe,
   Patch,
   Post,
@@ -80,6 +81,16 @@ export class GamesController {
   @Get(':id/summary')
   summaryOf(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthenticatedUser) {
     return this.summary.forHost(user.id, id);
+  }
+
+  /** Phát lại đường đi của một câu đã Hé lộ. */
+  @Get(':id/rounds/:ordinal/replay')
+  replay(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('ordinal', ParseIntPipe) ordinal: number,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.summary.replay(user.id, id, ordinal);
   }
 
   /** Excel tổng kết: *Tổng hợp*, *Người chơi*, *Từng câu*. */
