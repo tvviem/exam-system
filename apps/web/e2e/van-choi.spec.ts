@@ -121,12 +121,20 @@ test('một ván hai câu: Chốt câu 1, câu 2 chỉ chạm thì hết giờ �
   const code = (await examiner.getByTestId('game-code').textContent())?.replace(/\D/g, '') ?? '';
   expect(code).toMatch(/^\d{6}$/);
 
-  // Người chơi vào bằng Mã ván từ mục menu.
-  await player.goto('/play');
-  await player.getByLabel('Mã ván').fill(code);
+  // Màn chiếu mở ở cửa sổ riêng bằng phiên của Người ra đề: sảnh có mã QR và Mã ván.
+  const gameId = /\/games\/([^/?#]+)/.exec(examiner.url())?.[1] ?? '';
+  const stage = await examiner.context().newPage();
+  await stage.goto(`/examiner/games/${gameId}/stage`);
+  await expect(stage.getByRole('img', { name: `Mã QR vào ván, Mã ván ${code}` })).toBeVisible();
+  await expect(stage.getByText('0 người đã vào')).toBeVisible();
+
+  // Người chơi vào bằng Mã ván từ mục menu; quét QR thì Mã ván điền sẵn.
+  await player.goto(`/play?code=${code}`);
+  await expect(player.getByLabel('Mã ván')).toHaveValue(code);
   await player.getByRole('button', { name: 'Vào ván' }).click();
   await expect(player.getByText('Đã vào ván. Chờ Người ra đề bắt đầu…')).toBeVisible();
   await expect(examiner.getByText(`Nguyễn Người Chơi ${project}`)).toBeVisible();
+  await expect(stage.getByText('1 người đã vào')).toBeVisible();
 
   // Câu 1: chạm Huế rồi đổi sang Hà Nội, Chốt.
   await examiner.getByRole('button', { name: 'Bắt đầu câu 1' }).click();
@@ -136,6 +144,13 @@ test('một ván hai câu: Chốt câu 1, câu 2 chỉ chạm thì hết giờ �
   ).toBeVisible();
   await expectQuestionFont(player, 'Thủ đô của Việt Nam?');
   await expectQuestionFont(examiner, 'Thủ đô của Việt Nam?');
+  await expectQuestionFont(stage, 'Thủ đô của Việt Nam?');
+  await expect(stage.getByText('Câu 1/2')).toBeVisible();
+  // Cảnh đang chạy (Canvas có khung hình) và chưa có Đáp án đúng nào trên Màn chiếu trước Hé lộ.
+  await expect
+    .poll(async () => Number(await stage.locator('[data-fps]').getAttribute('data-fps')))
+    .toBeGreaterThan(0);
+  await expect(stage.locator('[data-key]')).toHaveCount(0);
   await player.getByRole('button', { name: /Huế/ }).click();
   await player.getByRole('button', { name: /Hà Nội/ }).click();
   await expect(player.getByRole('button', { name: /Hà Nội/ })).toHaveAttribute(
@@ -145,8 +160,13 @@ test('một ván hai câu: Chốt câu 1, câu 2 chỉ chạm thì hết giờ �
   await player.getByRole('button', { name: 'Chốt' }).click();
   await expect(player.getByText('Đã chốt phương án A. Chờ Hé lộ…')).toBeVisible();
   await expect(examiner.getByText('Đã chốt: 1/1')).toBeVisible();
+  await expect(stage.getByRole('status').filter({ hasText: 'đã chốt' })).toContainText('1/1');
+  await expect(stage.locator('[data-key]')).toHaveCount(0);
   await examiner.getByRole('button', { name: 'Hé lộ' }).click();
+  // Có Màn chiếu đang mở: điện thoại chờ Màn chiếu lộ đáp án (sương mù + hồi hộp) rồi mới báo kết quả.
   await expect(player.getByText(/^Đúng! \+1\.\d{3} điểm$/)).toBeVisible();
+  await expect(stage.locator('[data-key]')).toHaveCount(1);
+  await expect(stage.getByText('✓ Đúng')).toBeVisible();
 
   // Câu 2: chỉ chạm Sông Hồng, không Chốt; hết giờ server Chốt thay.
   await examiner.getByRole('button', { name: 'Bắt đầu câu 2' }).click();
@@ -159,10 +179,15 @@ test('một ván hai câu: Chốt câu 1, câu 2 chỉ chạm thì hết giờ �
   await examiner.getByRole('button', { name: 'Hé lộ' }).click();
   await expect(player.getByText('Chưa đúng. Đáp án: A')).toBeVisible();
 
+  // Ẩn danh: Màn chiếu chỉ hiện nhân vật khi kết thúc, không có tên.
+  await examiner.getByRole('checkbox', { name: /^Ẩn danh/ }).check();
   await examiner.getByRole('button', { name: 'Kết thúc ván' }).click();
   await examiner
     .getByRole('dialog', { name: 'Kết thúc ván' })
     .getByRole('button', { name: 'Kết thúc ván' })
     .click();
   await expect(player.getByText(/^Ván đã kết thúc\. Tổng điểm của bạn: 1\.\d{3}$/)).toBeVisible();
+  await expect(stage.getByRole('heading', { name: 'Bảng vinh danh' })).toBeVisible();
+  await expect(stage.getByText('Nhân vật 1')).toBeVisible();
+  await expect(stage.getByText(project, { exact: true })).toHaveCount(0);
 });

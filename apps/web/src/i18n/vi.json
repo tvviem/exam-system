@@ -2827,7 +2827,11 @@
       "points": "{{points}} điểm",
       "ended": "Ván đã kết thúc.",
       "live": "Cập nhật trực tiếp",
-      "polling": "Đang cập nhật định kỳ"
+      "polling": "Đang cập nhật định kỳ",
+      "stageOpen": "Mở Màn chiếu",
+      "stageHint": "Chiếu cho cả lớp xem: không có đáp án trước Hé lộ.",
+      "fog": "Sương mù: che lựa chọn của cả lớp đến khi Hé lộ",
+      "anonymous": "Ẩn danh: Màn chiếu chỉ hiện nhân vật, không hiện tên"
     },
     "play": {
       "title": "Ván chơi",
@@ -2852,6 +2856,29 @@
       "waitNext": "Chờ câu tiếp theo…",
       "ended": "Ván đã kết thúc. Tổng điểm của bạn: {{score}}",
       "sendFailed": "Chưa gửi được, kiểm tra mạng rồi thử lại."
+    },
+    "stage": {
+      "title": "Màn chiếu",
+      "code": "Mã ván",
+      "round": "Câu {{ordinal}}/{{total}}",
+      "committed": "đã chốt",
+      "classCorrect": "cả lớp chọn đúng",
+      "remaining": "Còn {{seconds}} giây",
+      "correct": "✓ Đúng",
+      "soundOn": "Âm thanh: bật",
+      "soundOff": "Âm thanh: tắt",
+      "fullscreen": "Toàn màn hình",
+      "fullscreenExit": "Thoát toàn màn hình",
+      "fullscreenKey": "Phím tắt: F",
+      "fullscreenHint": "Nhấn F hoặc Esc để thoát toàn màn hình",
+      "canvasLabel": "Cảnh của Ván chơi: nhân vật của Người chơi đứng ở chỗ ứng với Phương án đang chọn",
+      "joinOn": "Mở trên điện thoại",
+      "qrLabel": "Mã QR vào ván, Mã ván {{code}}",
+      "playersIn_one": "{{count}} người đã vào",
+      "playersIn_other": "{{count}} người đã vào",
+      "ended": "Ván đã kết thúc",
+      "board": "Bảng vinh danh",
+      "character": "Nhân vật {{seat}}"
     }
   }
 }

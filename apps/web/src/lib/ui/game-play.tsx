@@ -32,10 +32,10 @@ import { RichTextView } from './rich-text-view';
 // Điện thoại của Người chơi (docs/plan/van-choi-g1.md mục 1, ui-design mục 18): câu hỏi, nút Phương án, nút Chốt, kết quả sau
 // Hé lộ. Chạm là thấy đổi ngay (cục bộ, không chờ server); mọi trạng thái có chữ và biểu tượng, không chỉ màu.
 
-export function JoinGameForm() {
+export function JoinGameForm({ initialCode = '' }: { initialCode?: string }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const [code, setCode] = useState('');
+  const [code, setCode] = useState(initialCode);
   const join = useMutation({
     mutationFn: () => joinGame(code),
     onSuccess: ({ gameId }) => navigate({ to: '/play/$gameId', params: { gameId } }),
@@ -98,12 +98,20 @@ export function PlayScreen({ gameId }: { gameId: string }) {
 
 type Round = NonNullable<PlayerState['round']>;
 
-function PlayRound({ view, round }: { view: Received<PlayerState>; round: Round }) {
+function PlayRound({ view, round: live }: { view: Received<PlayerState>; round: Round }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const now = useNow(250);
-  const [picked, setPicked] = useState<string | null>(round.me.committed ?? round.me.lean);
+  const [picked, setPicked] = useState<string | null>(live.me.committed ?? live.me.lean);
   const [notice, setNotice] = useState<'lateTap' | 'sendFailed' | 'pickFirst' | null>(null);
+  // Có Màn chiếu đang mở thì chờ tới mốc Màn chiếu lộ đáp án mới hiện kết quả (Q619). Mốc ghi một lần khi thấy Hé lộ lần
+  // đầu (chỉnh state ngay khi render, ADR-0011); mở lại trang giữa chừng thì `stageWaitMs` là 0 nên hiện ngay.
+  const [revealGate, setRevealGate] = useState<number | null>(null);
+  if (live.phase === 'revealed' && revealGate === null) {
+    setRevealGate(view.receivedAt + view.stageWaitMs);
+  }
+  const holding = live.phase === 'revealed' && revealGate !== null && now < revealGate;
+  const round: Round = holding ? { ...live, phase: 'closed', result: undefined } : live;
   const left = remainingMs(round, view.receivedAt, now);
   const committed = round.me.committed;
   const open = round.phase === 'thinking' && !committed;

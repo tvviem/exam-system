@@ -5,7 +5,7 @@ import '@fontsource/noto-serif/latin-600.css';
 import '@fontsource/noto-serif/vietnamese-600.css';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { Check, RotateCcw, Square, Timer } from 'lucide-react';
+import { Check, MonitorPlay, RotateCcw, Square, Timer } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorMessage } from '../errors';
@@ -22,10 +22,12 @@ import {
   optionLetter,
   type Received,
   remainingMs,
+  setStageSettings,
+  stageQuery,
   useGameChannel,
 } from '../games';
 import { useNow } from '../use-now';
-import { Badge, Button, Dialog, ErrorMessage, PrimaryButton } from '.';
+import { Badge, Button, buttonClass, Dialog, ErrorMessage, PrimaryButton } from '.';
 import { ListSkeleton } from './admin';
 import { MediaSourceContext } from './illustration-image';
 import { PageHeader } from './page-header';
@@ -55,6 +57,20 @@ function HostBody({ view, live }: { view: Received<HostView>; live: boolean }) {
   const act = useMutation({
     mutationFn: (action: Parameters<typeof hostAction>[1]) => hostAction(view.id, action),
     onSuccess: (next) => queryClient.setQueryData(hostQuery(view.id).queryKey, next),
+  });
+  const stageSettings = useMutation({
+    mutationFn: (settings: { fog?: boolean; anonymous?: boolean }) =>
+      setStageSettings(view.id, settings),
+    // Hộp đánh dấu đổi ngay trên máy (phản hồi tức thì); lỗi thì tải lại trạng thái thật từ server.
+    onMutate: (settings) => {
+      queryClient.setQueryData(hostQuery(view.id).queryKey, (old) =>
+        old ? { ...old, ...settings } : old,
+      );
+    },
+    onSettled: async () => {
+      await queryClient.invalidateQueries({ queryKey: hostQuery(view.id).queryKey });
+      await queryClient.invalidateQueries({ queryKey: stageQuery(view.id).queryKey });
+    },
   });
   const again = useMutation({
     mutationFn: () => againGame(view.id),
@@ -93,6 +109,43 @@ function HostBody({ view, live }: { view: Received<HostView>; live: boolean }) {
         </span>
         <span className="text-sm text-fg-muted">{t('game.host.codeHint')}</span>
       </div>
+
+      <section
+        aria-label={t('game.stage.title')}
+        className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-4"
+      >
+        <div className="flex flex-wrap items-center gap-3">
+          <a
+            href={`/examiner/games/${view.id}/stage`}
+            target="_blank"
+            rel="noopener"
+            className={buttonClass('secondary')}
+          >
+            <MonitorPlay aria-hidden className="size-5" />
+            {t('game.host.stageOpen')}
+          </a>
+          <span className="text-sm text-fg-muted">{t('game.host.stageHint')}</span>
+        </div>
+        {(
+          [
+            ['fog', view.fog],
+            ['anonymous', view.anonymous],
+          ] as const
+        ).map(([key, checked]) => (
+          <label key={key} className="flex min-h-12 cursor-pointer items-center gap-3">
+            <input
+              type="checkbox"
+              className="size-5"
+              checked={checked}
+              onChange={(event) => stageSettings.mutate({ [key]: event.target.checked })}
+            />
+            {t(`game.host.${key}`)}
+          </label>
+        ))}
+        {stageSettings.isError && (
+          <ErrorMessage>{errorMessage(t, stageSettings.error)}</ErrorMessage>
+        )}
+      </section>
 
       {act.isError && <ErrorMessage>{errorMessage(t, act.error)}</ErrorMessage>}
       <div className="flex flex-wrap gap-2">
