@@ -15,6 +15,7 @@ import { CurrentUser, RequireTag } from '../identity/auth/auth.decorators';
 import type { AuthenticatedUser } from '../identity/auth/auth.types';
 import { LiveGameService } from './live-game.service';
 import { PlayService } from './play.service';
+import { SummaryService } from './summary.service';
 
 const createSchema = z.strictObject({
   examId: z.uuid(),
@@ -46,7 +47,10 @@ const choiceSchema = z.strictObject({
 @RequireTag('examiner')
 @Controller('games')
 export class GamesController {
-  constructor(private readonly games: LiveGameService) {}
+  constructor(
+    private readonly games: LiveGameService,
+    private readonly summary: SummaryService,
+  ) {}
 
   @Post()
   create(@Body() body: unknown, @CurrentUser() user: AuthenticatedUser) {
@@ -66,6 +70,12 @@ export class GamesController {
   @Get(':id/host')
   host(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthenticatedUser) {
     return this.games.hostState(user.id, id);
+  }
+
+  /** Tổng kết cho Người ra đề: chỉ các vòng đã Hé lộ (docs/plan/van-choi-g3-g4.md mục 3). */
+  @Get(':id/summary')
+  summaryOf(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.summary.forHost(user.id, id);
   }
 
   /** Màn chiếu: chỉ dữ liệu dành cho cả lớp (docs/plan/van-choi-g2.md mục 3). */
@@ -112,7 +122,10 @@ export class GamesController {
 @RequireTag('candidate')
 @Controller('play')
 export class PlayController {
-  constructor(private readonly play: PlayService) {}
+  constructor(
+    private readonly play: PlayService,
+    private readonly summary: SummaryService,
+  ) {}
 
   @Post('join')
   @HttpCode(200)
@@ -123,6 +136,15 @@ export class PlayController {
   @Get(':gameId')
   state(@Param('gameId', ParseUUIDPipe) gameId: string, @CurrentUser() user: AuthenticatedUser) {
     return this.play.state(user.id, gameId);
+  }
+
+  /** Tổng kết của chính mình, sau khi ván kết thúc. */
+  @Get(':gameId/summary')
+  summaryOf(
+    @Param('gameId', ParseUUIDPipe) gameId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.summary.forPlayer(user.id, gameId);
   }
 
   @Put(':gameId/lean')

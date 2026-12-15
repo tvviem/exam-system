@@ -63,7 +63,8 @@ export class PlayService {
 
   async lean(userId: string, gameId: string, ordinal: number, option: string) {
     const { game, round } = await this.openRound(userId, gameId, ordinal, option);
-    await this.leans.set(game.id, round.ordinal, userId, option);
+    const atMs = Math.max(0, this.clock.now().getTime() - round.openedAt.getTime());
+    await this.leans.set(game.id, round.ordinal, userId, option, atMs);
     this.events.host(game.id);
   }
 

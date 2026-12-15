@@ -518,7 +518,7 @@ key_corrections (                         -- Đính chính đáp án → chấm 
 )
 ```
 
-## 6. Ván chơi (module `live-game`, migration `0033_van_choi`, `0034_man_chieu`, `0035_canh`)
+## 6. Ván chơi (module `live-game`, migration `0033_van_choi`, `0034_man_chieu`, `0035_canh`, `0036_duong_di`)
 
 Thiết kế ở [plan/van-choi-g1.md](plan/van-choi-g1.md) và [plan/van-choi-g2.md](plan/van-choi-g2.md). Không tạo Lượt làm bài; điểm Ván chơi không vào Kết quả.
 
@@ -554,6 +554,11 @@ live_game_commits (
   correct bool NULL, points int NULL,      -- ghi lúc Hé lộ
   PRIMARY KEY (round_id, user_id)
 )
+live_game_moves (                          -- đường đi của Lựa chọn tạm, ghi một lần lúc đóng vòng (G3a)
+  round_id → live_game_rounds ON DELETE CASCADE, user_id → users,
+  at_ms int,                               -- mili giây từ lúc mở vòng, server tính
+  option_id text
+)  -- INDEX (round_id, at_ms)
 ```
 
-Lựa chọn tạm ở Redis, băm `live:{gameId}:r:{ordinal}` (người → Phương án và số lần chạm), hết hạn sau 1 giờ (ADR-0002, ADR-0014). Đóng vòng khóa dòng `live_game_rounds` (`FOR UPDATE`) rồi ghi Chốt `auto` cho người chưa Chốt; Chốt khóa chia sẻ cùng dòng đó nên không lọt Chốt sau khi vòng đã đóng.
+Lựa chọn tạm ở Redis, băm `live:{gameId}:r:{ordinal}` (người → Phương án và số lần chạm) và danh sách `live:{gameId}:m:{ordinal}` (nhật ký chạm, chuyển vào `live_game_moves` lúc đóng vòng), hết hạn sau 1 giờ (ADR-0002, ADR-0014). Đóng vòng khóa dòng `live_game_rounds` (`FOR UPDATE`) rồi ghi Chốt `auto` cho người chưa Chốt; Chốt khóa chia sẻ cùng dòng đó nên không lọt Chốt sau khi vòng đã đóng.

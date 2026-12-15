@@ -117,3 +117,22 @@ export const liveGameCommits = pgTable(
   },
   (t) => [primaryKey({ columns: [t.roundId, t.userId] })],
 );
+
+/**
+ * Đường đi của Lựa chọn tạm trong một vòng (docs/plan/van-choi-g3-g4.md mục 3.1): mỗi lần chạm một dòng, `at_ms` tính từ lúc
+ * mở vòng. Chạm đi qua Redis; các dòng này chỉ được ghi một lần, lúc đóng vòng, để không thêm việc cho PostgreSQL trên đường chạm.
+ */
+export const liveGameMoves = pgTable(
+  'live_game_moves',
+  {
+    roundId: uuid('round_id')
+      .notNull()
+      .references(() => liveGameRounds.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    atMs: integer('at_ms').notNull(),
+    optionId: text('option_id').notNull(),
+  },
+  (t) => [index('live_game_moves_round_idx').on(t.roundId, t.atMs)],
+);
