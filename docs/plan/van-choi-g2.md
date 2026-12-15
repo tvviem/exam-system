@@ -68,3 +68,12 @@ Màn chiếu đăng nhập bằng tài khoản chủ ván nhưng **chỉ nhận 
 ## 8. Ngân sách
 
 Theo mục 8.5 thiết kế: Màn chiếu 300 nhân vật ≥ 50 khung hình mỗi giây; chạm → Bảng điều khiển đổi ≤ 300 ms; bật/tắt sương mù thấy đổi ≤ 300 ms. Đo bằng `pnpm -C apps/api load:game`. Còn phải đo trên laptop và máy chiếu thật trong lớp.
+
+## 9. Ghi chú khi làm G2b (15/12/2026)
+
+- Màn chiếu ở `/examiner/games/:id/stage` (route không thanh menu, mở bằng nút "Mở Màn chiếu" trên Bảng điều khiển). Cảnh vẽ bằng bộ vẽ Canvas chuyển từ bản thử G0 (`apps/web/src/lib/stage/`); bộ vẽ mang đủ năm Cảnh nhưng G2 chỉ dùng Bến đảo, việc chọn Cảnh là của G5.
+- Sương mù và ẩn danh là hai ô đánh dấu trên Bảng điều khiển, đổi ngay trên máy (cập nhật lạc quan) rồi lưu lên server.
+- Người chơi chưa Chốt khi hết giờ thì ngủ gật ở bến, tính theo cờ `committed` của server (sương mù che chỗ đứng nên không suy ra từ chỗ đứng).
+- Điện thoại ghi mốc hiện kết quả một lần lúc thấy Hé lộ lần đầu (`receivedAt + stageWaitMs`); mở lại trang giữa chừng thì hiện ngay.
+- QR dựng trong trình duyệt bằng gói `qrcode`, chỉ tải ở trang Màn chiếu. Địa chỉ `/play?code=…`: bộ định tuyến đọc `123456` thành số nên phần đọc tham số nhận cả số lẫn chuỗi.
+- Chưa đo khung hình trên laptop và máy chiếu thật ở lớp (bản G0 đạt 60 khung/giây với 302 nhân vật).

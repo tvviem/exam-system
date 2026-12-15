@@ -36,6 +36,9 @@ export interface HostView {
   status: GameStatus;
   code: string;
   roundSeconds: number;
+  /** Thiết lập Màn chiếu (Q616): sương mù che Lựa chọn tạm tới Hé lộ; ẩn danh không hiện tên. */
+  fog: boolean;
+  anonymous: boolean;
   leaderboard: { userId: string; name: string; score: number }[];
   players: { userId: string; name: string }[];
   round: {
@@ -55,6 +58,10 @@ export interface HostView {
 export interface PlayerState {
   gameId: string;
   status: GameStatus;
+  /** Số thứ tự vào ván: chọn nhân vật, trùng với Màn chiếu (Q618). */
+  seat: number;
+  /** Chờ chừng này mili giây sau khi nhận Hé lộ mới hiện kết quả, vì Màn chiếu đang mở (Q619). */
+  stageWaitMs: number;
   score: number;
   round: {
     ordinal: number;
@@ -65,6 +72,32 @@ export interface PlayerState {
     question: { type: 'single_choice'; stem: RichText; options: GameOption[] };
     me: { lean: string | null; committed: string | null; auto: boolean };
     result?: { key: string; correct: boolean; points: number };
+  } | null;
+}
+
+/**
+ * Màn chiếu (docs/plan/van-choi-g2.md mục 3): chỉ dữ liệu dành cho cả lớp. `answer` chỉ có sau Hé lộ; sương mù bật thì chưa
+ * Hé lộ không có `option` hay `counts`; ẩn danh thì `name` là null.
+ */
+export interface StageView {
+  id: string;
+  status: GameStatus;
+  code: string;
+  roundSeconds: number;
+  fog: boolean;
+  anonymous: boolean;
+  players: { seat: number; name: string | null; committed: boolean; option: string | null }[];
+  leaderboard: { seat: number; name: string | null; score: number }[];
+  round: {
+    ordinal: number;
+    total: number;
+    phase: RoundPhase;
+    deadline: string;
+    serverNow: string;
+    question: { stem: RichText; options: GameOption[] };
+    committed: number;
+    counts: Record<string, number> | null;
+    answer: string | null;
   } | null;
 }
 
@@ -107,6 +140,22 @@ export const hostQuery = (gameId: string) =>
   queryOptions({
     queryKey: ['games', gameId, 'host'],
     queryFn: async () => received(await apiFetch<HostView>(`/games/${gameId}/host`)),
+  });
+
+export const stageQuery = (gameId: string) =>
+  queryOptions({
+    queryKey: ['games', gameId, 'stage'],
+    queryFn: async () => received(await apiFetch<StageView>(`/games/${gameId}/stage`)),
+  });
+
+/** Đổi sương mù hoặc ẩn danh của Màn chiếu: có hiệu lực ngay (Q616). */
+export const setStageSettings = (
+  gameId: string,
+  settings: { fog?: boolean; anonymous?: boolean },
+) =>
+  apiFetch<{ fog: boolean; anonymous: boolean }>(`/games/${gameId}/stage-settings`, {
+    method: 'PATCH',
+    body: settings,
   });
 
 export const playQuery = (gameId: string) =>
@@ -180,15 +229,19 @@ function reasonOf(error: unknown): string {
  * Nối phòng của ván trên kênh đẩy: tin mang dữ liệu (ADR-0014) ghi thẳng vào bộ đệm truy vấn. Mỗi lần (nối lại) vào phòng thì
  * tải lại để bù tin có thể đã lỡ. Trả `true` khi kênh đang nối; nơi gọi hỏi lại REST thưa hơn khi đó.
  */
-export function useGameChannel(gameId: string, as: 'host' | 'player') {
+export function useGameChannel(gameId: string, as: 'host' | 'stage' | 'player') {
   const queryClient = useQueryClient();
   const [live, setLive] = useState(false);
   useEffect(() => {
-    const queryKey = as === 'host' ? hostQuery(gameId).queryKey : playQuery(gameId).queryKey;
+    const queryKey = {
+      host: hostQuery(gameId).queryKey,
+      stage: stageQuery(gameId).queryKey,
+      player: playQuery(gameId).queryKey,
+    }[as];
     return realtime.subscribe({
       join: LIVE_SEND.join,
       payload: { gameId, as },
-      event: as === 'host' ? LIVE_EVENT.host : LIVE_EVENT.state,
+      event: { host: LIVE_EVENT.host, stage: LIVE_EVENT.stage, player: LIVE_EVENT.state }[as],
       onEvent: (payload) => {
         if (payload) queryClient.setQueryData(queryKey, received(payload) as never);
       },

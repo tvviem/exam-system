@@ -5,7 +5,7 @@ import '@fontsource/noto-serif/latin-600.css';
 import '@fontsource/noto-serif/vietnamese-600.css';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { Check, RotateCcw, Square, Timer } from 'lucide-react';
+import { Check, MonitorPlay, RotateCcw, Square, Timer } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorMessage } from '../errors';
@@ -22,10 +22,12 @@ import {
   optionLetter,
   type Received,
   remainingMs,
+  setStageSettings,
+  stageQuery,
   useGameChannel,
 } from '../games';
 import { useNow } from '../use-now';
-import { Badge, Button, Dialog, ErrorMessage, PrimaryButton } from '.';
+import { Badge, Button, buttonClass, Dialog, ErrorMessage, PrimaryButton } from '.';
 import { ListSkeleton } from './admin';
 import { MediaSourceContext } from './illustration-image';
 import { PageHeader } from './page-header';
@@ -47,6 +49,8 @@ export function HostConsole({ gameId }: { gameId: string }) {
   );
 }
 
+type StageSettings = { fog?: boolean; anonymous?: boolean };
+
 function HostBody({ view, live }: { view: Received<HostView>; live: boolean }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -56,6 +60,36 @@ function HostBody({ view, live }: { view: Received<HostView>; live: boolean }) {
     mutationFn: (action: Parameters<typeof hostAction>[1]) => hostAction(view.id, action),
     onSuccess: (next) => queryClient.setQueryData(hostQuery(view.id).queryKey, next),
   });
+  // Giá trị vừa bấm, đặt đồng bộ trong hàm xử lý sự kiện: hộp đổi ngay khung hình sau, không đợi mạng hay hàng đợi của kho truy vấn.
+  const [pending, setPending] = useState<StageSettings>({});
+  const shown = { ...view, ...pending };
+  const stageSettings = useMutation({
+    mutationFn: (settings: StageSettings) => setStageSettings(view.id, settings),
+    // Thành công: ghi đúng giá trị server đã lưu (tin đẩy cũ đến chậm không ghi đè lại). Lỗi: tải lại trạng thái thật.
+    onSuccess: (saved) => {
+      queryClient.setQueryData(hostQuery(view.id).queryKey, (old) =>
+        old ? { ...old, ...saved } : old,
+      );
+    },
+    onError: async () => {
+      await queryClient.invalidateQueries({ queryKey: hostQuery(view.id).queryKey });
+    },
+    onSettled: async (_saved, _error, settings) => {
+      // Bỏ giá trị tạm của đúng các khóa vừa lưu, trừ khi người dùng đã bấm lại khóa đó trong lúc chờ.
+      setPending((prev) => {
+        const next: StageSettings = { ...prev };
+        for (const key of Object.keys(settings) as (keyof StageSettings)[]) {
+          if (prev[key] === settings[key]) delete next[key];
+        }
+        return next;
+      });
+      await queryClient.invalidateQueries({ queryKey: stageQuery(view.id).queryKey });
+    },
+  });
+  const changeSettings = (settings: StageSettings) => {
+    setPending((prev) => ({ ...prev, ...settings }));
+    stageSettings.mutate(settings);
+  };
   const again = useMutation({
     mutationFn: () => againGame(view.id),
     onSuccess: async (game) => {
@@ -93,6 +127,43 @@ function HostBody({ view, live }: { view: Received<HostView>; live: boolean }) {
         </span>
         <span className="text-sm text-fg-muted">{t('game.host.codeHint')}</span>
       </div>
+
+      <section
+        aria-label={t('game.stage.title')}
+        className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-4"
+      >
+        <div className="flex flex-wrap items-center gap-3">
+          <a
+            href={`/examiner/games/${view.id}/stage`}
+            target="_blank"
+            rel="noopener"
+            className={buttonClass('secondary')}
+          >
+            <MonitorPlay aria-hidden className="size-5" />
+            {t('game.host.stageOpen')}
+          </a>
+          <span className="text-sm text-fg-muted">{t('game.host.stageHint')}</span>
+        </div>
+        {(
+          [
+            ['fog', shown.fog],
+            ['anonymous', shown.anonymous],
+          ] as const
+        ).map(([key, checked]) => (
+          <label key={key} className="flex min-h-12 cursor-pointer items-center gap-3">
+            <input
+              type="checkbox"
+              className="size-5"
+              checked={checked}
+              onChange={(event) => changeSettings({ [key]: event.target.checked })}
+            />
+            {t(`game.host.${key}`)}
+          </label>
+        ))}
+        {stageSettings.isError && (
+          <ErrorMessage>{errorMessage(t, stageSettings.error)}</ErrorMessage>
+        )}
+      </section>
 
       {act.isError && <ErrorMessage>{errorMessage(t, act.error)}</ErrorMessage>}
       <div className="flex flex-wrap gap-2">
