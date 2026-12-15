@@ -266,7 +266,12 @@ describe('Hé lộ qua socket', () => {
     await send<LiveCommitAck>(player, LIVE_SEND.commit, { gameId, round: 1, option: 'o2' });
     await api(gv, 'POST', `/games/${gameId}/rounds/current/reveal`);
     const { body: revealed } = await states.until((s) => s.round?.phase === 'revealed');
-    expect(revealed.round?.result).toEqual({ key: 'o2', correct: true, points: 1300 });
+    expect(revealed.round?.result).toEqual({
+      key: 'o2',
+      correct: true,
+      points: 1300,
+      rank: { before: 1, now: 1, of: 2 },
+    });
     expect(revealed.score).toBe(1300);
 
     await api(gv, 'POST', `/games/${gameId}/rounds`);

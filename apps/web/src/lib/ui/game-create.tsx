@@ -8,7 +8,7 @@ import { errorMessage } from '../errors';
 import { examQuery, examsQuery } from '../exams';
 import { formatDateTime } from '../format';
 import { type GameQuestionChoice, gameQuestions, groupByTopic } from '../game-questions';
-import { createGame } from '../games';
+import { createGame, LEADERBOARD_MODES, type LeaderboardMode } from '../games';
 import type { SceneId } from '../stage/stage-model';
 import { useDebounced } from '../use-debounced';
 import {
@@ -18,6 +18,7 @@ import {
   ErrorMessage,
   PrimaryButton,
   SearchField,
+  SelectField,
   Spinner,
   TextField,
 } from '.';
@@ -62,6 +63,7 @@ function CreateGameDialog({ onClose }: { onClose: () => void }) {
   const [match, setMatch] = useState<TagMatch>('all');
   const [seconds, setSeconds] = useState('20');
   const [scene, setScene] = useState<SceneId>('ben-dao');
+  const [leaderboard, setLeaderboard] = useState<LeaderboardMode>('top5');
   const value = Number(seconds);
   const validSeconds = Number.isInteger(value) && value >= 5 && value <= 120;
   const detail = useQuery({ ...examQuery(exam?.id ?? ''), enabled: exam !== null });
@@ -84,6 +86,7 @@ function CreateGameDialog({ onClose }: { onClose: () => void }) {
         examId: exam?.id ?? '',
         roundSeconds: value,
         scene,
+        leaderboard,
         questionIds: chosen.map((q) => q.questionId),
       }),
     onSuccess: async (game) => {
@@ -169,6 +172,8 @@ function CreateGameDialog({ onClose }: { onClose: () => void }) {
                 onSeconds={setSeconds}
                 scene={scene}
                 onScene={setScene}
+                leaderboard={leaderboard}
+                onLeaderboard={setLeaderboard}
               />
             )
           )}
@@ -249,6 +254,8 @@ function QuestionStep({
   onSeconds,
   scene,
   onScene,
+  leaderboard,
+  onLeaderboard,
 }: {
   choice: ReturnType<typeof gameQuestions>;
   tags: string[];
@@ -261,6 +268,8 @@ function QuestionStep({
   onSeconds: (value: string) => void;
   scene: SceneId;
   onScene: (scene: SceneId) => void;
+  leaderboard: LeaderboardMode;
+  onLeaderboard: (mode: LeaderboardMode) => void;
 }) {
   const { t } = useTranslation();
   const groups = groupByTopic(choice.questions, tags, match);
@@ -300,6 +309,19 @@ function QuestionStep({
         error={validSeconds ? undefined : t('game.create.secondsHint')}
       />
       <SceneSelect id="game-scene" value={scene} onChange={onScene} />
+      <SelectField
+        id="game-leaderboard"
+        label={t('game.create.leaderboard')}
+        hint={t('game.create.leaderboardHint')}
+        value={leaderboard}
+        onChange={(event) => onLeaderboard(event.target.value as LeaderboardMode)}
+      >
+        {LEADERBOARD_MODES.map((mode) => (
+          <option key={mode} value={mode}>
+            {t(`game.create.leaderboardMode.${mode}`)}
+          </option>
+        ))}
+      </SelectField>
     </>
   );
 }

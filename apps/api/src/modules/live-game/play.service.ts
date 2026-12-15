@@ -14,6 +14,7 @@ import {
   type Round,
   type RoundPhase,
 } from './live-game.service';
+import { rankMovement } from './ranking';
 
 /**
  * Phía Người chơi của Ván chơi. Đáp án đúng chỉ có trong trạng thái của vòng **đã Hé lộ** (ADR-0013); Lựa chọn tạm và Chốt
@@ -137,10 +138,16 @@ export class PlayService {
   private async statesOf(game: Game, userIds: string[]): Promise<Map<string, PlayerState>> {
     const round = await this.games.currentRound(game);
     const scores = await this.games.scores(game.id);
-    const shared = round ? await this.roundShared(game, round) : null;
-    const seats = new Map(
-      (await this.games.players(game.id)).map((p, index) => [p.userId, index + 1]),
-    );
+    const people = await this.games.players(game.id);
+    const shared = round
+      ? await this.roundShared(
+          game,
+          round,
+          scores,
+          people.map((p) => p.userId),
+        )
+      : null;
+    const seats = new Map(people.map((p, index) => [p.userId, index + 1]));
     const states = new Map<string, PlayerState>();
     for (const userId of userIds) {
       states.set(userId, {
@@ -156,10 +163,16 @@ export class PlayService {
   }
 
   /** Phần chung của vòng cho mọi Người chơi; `view(userId)` thêm phần riêng. Đáp án chỉ có khi vòng đã Hé lộ. */
-  private async roundShared(game: Game, round: Round) {
+  private async roundShared(
+    game: Game,
+    round: Round,
+    scores: ReadonlyMap<string, number>,
+    everyone: string[],
+  ) {
     const question = await this.games.question(game, round);
     const phase = phaseOf(round);
     const commits = await this.games.commitsOf(round.id);
+    const roundPoints = new Map([...commits].map(([id, c]) => [id, c.points ?? 0]));
     const leans: Map<string, Lean> = round.closedAt
       ? new Map()
       : await this.leans.all(game.id, round.ordinal);
@@ -192,6 +205,10 @@ export class PlayService {
                   key: question.key,
                   correct: commit?.correct ?? false,
                   points: commit?.points ?? 0,
+                  // Tắt bảng xếp hạng thì không báo thứ hạng (Người ra đề đã chọn không xếp hạng).
+                  ...(game.leaderboard === 'off'
+                    ? {}
+                    : { rank: rankMovement(everyone, scores, roundPoints, userId) }),
                 },
               }
             : {}),
@@ -223,6 +240,12 @@ export interface PlayerState {
     };
     me: { lean: string | null; committed: string | null; auto: boolean };
     /** Chỉ có khi vòng đã Hé lộ (ADR-0013). */
-    result?: { key: string; correct: boolean; points: number };
+    result?: {
+      key: string;
+      correct: boolean;
+      points: number;
+      /** Thứ hạng trước và sau vòng, trên tổng số người; không có khi bảng xếp hạng Tắt. */
+      rank?: { before: number; now: number; of: number };
+    };
   } | null;
 }

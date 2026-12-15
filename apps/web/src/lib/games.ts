@@ -75,7 +75,13 @@ export interface PlayerState {
     serverNow: string;
     question: { type: 'single_choice'; stem: RichText; options: GameOption[] };
     me: { lean: string | null; committed: string | null; auto: boolean };
-    result?: { key: string; correct: boolean; points: number };
+    result?: {
+      key: string;
+      correct: boolean;
+      points: number;
+      /** Thứ hạng trước và sau vòng; không có khi bảng xếp hạng Tắt. */
+      rank?: { before: number; now: number; of: number };
+    };
   } | null;
 }
 
@@ -269,6 +275,9 @@ export const playQuery = (gameId: string) =>
     queryFn: async () => received(await apiFetch<PlayerState>(`/play/${gameId}`)),
   });
 
+export const LEADERBOARD_MODES = ['top5', 'full', 'off'] as const;
+export type LeaderboardMode = (typeof LEADERBOARD_MODES)[number];
+
 type CreatedGame = { id: string; code: string; rounds: number; skipped: number };
 
 /** `questionIds`: các câu Người ra đề chọn (theo Chủ đề, tag); không nêu là lấy mọi Câu chọn một của Bộ đề. */
@@ -276,6 +285,7 @@ export const createGame = (body: {
   examId: string;
   roundSeconds: number;
   scene?: SceneId;
+  leaderboard?: LeaderboardMode;
   questionIds?: string[];
 }) => apiFetch<CreatedGame>('/games', { method: 'POST', body });
 

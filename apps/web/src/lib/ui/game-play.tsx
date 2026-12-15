@@ -23,6 +23,7 @@ import {
   sendLean,
   useGameChannel,
 } from '../games';
+import { type RankMovement, rankLine } from '../rank-line';
 import { useNow } from '../use-now';
 import { ErrorMessage, PrimaryButton, TextField } from '.';
 import { ListSkeleton } from './admin';
@@ -250,21 +251,29 @@ function RoundStatus({
   if (round.phase === 'revealed' && result) {
     if (!me.committed) {
       return (
-        <p role="status" className={`${box} border-border`}>
-          {t('game.play.missed', { letter: letterOf(result.key) })}
-        </p>
+        <>
+          <p role="status" className={`${box} border-border`}>
+            {t('game.play.missed', { letter: letterOf(result.key) })}
+          </p>
+          <RankNote rank={result.rank} />
+        </>
       );
     }
-    return result.correct ? (
-      <p role="status" className={`${box} border-success bg-success-soft text-success`}>
-        <CheckCircle2 aria-hidden className="size-6" />
-        {t('game.play.correct', { points: formatPoints(result.points) })}
-      </p>
-    ) : (
-      <p role="status" className={`${box} border-danger bg-danger-soft text-danger`}>
-        <XCircle aria-hidden className="size-6" />
-        {t('game.play.wrong', { letter: letterOf(result.key) })}
-      </p>
+    return (
+      <>
+        {result.correct ? (
+          <p role="status" className={`${box} border-success bg-success-soft text-success`}>
+            <CheckCircle2 aria-hidden className="size-6" />
+            {t('game.play.correct', { points: formatPoints(result.points) })}
+          </p>
+        ) : (
+          <p role="status" className={`${box} border-danger bg-danger-soft text-danger`}>
+            <XCircle aria-hidden className="size-6" />
+            {t('game.play.wrong', { letter: letterOf(result.key) })}
+          </p>
+        )}
+        <RankNote rank={result.rank} />
+      </>
     );
   }
   if (round.phase === 'closed') {
@@ -286,4 +295,18 @@ function RoundStatus({
     );
   }
   return null;
+}
+
+/** Thứ hạng sau Hé lộ: "Bạn đã tiến n bậc" khi có tiến, ngược lại chỉ báo hạng (server tính, Q622 mục 4.2). */
+function RankNote({ rank }: { rank: RankMovement | undefined }) {
+  const { t } = useTranslation();
+  const line = rankLine(rank);
+  if (!line) return null;
+  return (
+    <p className="rounded-xl bg-primary-soft p-3 text-center font-medium">
+      {line.kind === 'up'
+        ? t('game.play.rankUp', { count: line.steps, now: line.now, of: line.of })
+        : t('game.play.rank', { now: line.now, of: line.of })}
+    </p>
+  );
 }
