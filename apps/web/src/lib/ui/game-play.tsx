@@ -26,6 +26,7 @@ import {
 import { useNow } from '../use-now';
 import { ErrorMessage, PrimaryButton, TextField } from '.';
 import { ListSkeleton } from './admin';
+import { PlayerSummaryCards } from './game-summary';
 import { MediaSourceContext } from './illustration-image';
 import { RichTextView } from './rich-text-view';
 
@@ -80,9 +81,12 @@ export function PlayScreen({ gameId }: { gameId: string }) {
       <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
         <h1 className="text-xl font-semibold">{t('game.play.title')}</h1>
         {view.status === 'ended' ? (
-          <p role="status" className="rounded-xl border border-border bg-surface p-4 text-lg">
-            {t('game.play.ended', { score: formatPoints(view.score) })}
-          </p>
+          <>
+            <p role="status" className="rounded-xl border border-border bg-surface p-4 text-lg">
+              {t('game.play.ended', { score: formatPoints(view.score) })}
+            </p>
+            <PlayerSummaryCards gameId={gameId} />
+          </>
         ) : view.round ? (
           // Mỗi vòng một thành phần mới: lựa chọn cục bộ và lời nhắc của vòng trước không sót sang.
           <PlayRound key={view.round.ordinal} view={view} round={view.round} />
