@@ -2900,6 +2900,55 @@
         "hai-trinh": "Gợi ý cho Lịch sử, Địa lý, Văn học, Kinh tế, Luật: thuyền buồm trên bản đồ cổ.",
         "ga-tau": "Gợi ý cho ngoại ngữ: toa tàu chữ."
       }
+    },
+    "summary": {
+      "loading": "Đang tính tổng kết…",
+      "cardsLabel": "Các thẻ tổng kết",
+      "cardOf": "Thẻ {{n}}/{{total}}",
+      "prev": "Thẻ trước",
+      "next": "Thẻ sau",
+      "totalHeading": "Bạn đã làm đúng",
+      "totalOf": "/ {{answered}} câu đã Chốt (ván có {{rounds}} câu)",
+      "score": "{{score}} điểm",
+      "rank": "Hạng {{rank}} trong {{players}} người",
+      "titlesHeading": "Danh hiệu của bạn",
+      "titleHint": {
+        "kien-dinh": "Chốt sớm và đúng ít nhất 3 câu.",
+        "dam-doi-y": "Đổi từ lựa chọn sai sang đúng rồi Chốt đúng.",
+        "ben-bi": "Tự Chốt ở mọi câu.",
+        "tien-bo": "Nửa sau làm đúng nhiều hơn nửa đầu.",
+        "tham-tu": "Đúng ở câu cả lớp thấy khó nhất.",
+        "co-mat": "Đã chơi tới cuối ván. Câu sau sẽ có thêm danh hiệu!"
+      },
+      "bestHeading": "Khoảnh khắc đẹp nhất",
+      "best": {
+        "flip": "Câu {{n}}: bạn đã đổi ý từ sai sang đúng. Dám đổi ý là dũng cảm.",
+        "hard": "Câu {{n}} là câu khó nhất của lớp, và bạn làm đúng."
+      },
+      "classHeading": "Cả lớp",
+      "classHint": "Tỷ lệ chọn đúng từng câu; chữ bên dưới cho biết bạn đúng hay sai.",
+      "bar": "Câu {{n}}: {{percent}} % cả lớp đúng",
+      "barNone": "Câu {{n}}: chưa ai Chốt",
+      "mine": {
+        "right": "Bạn đúng",
+        "wrong": "Bạn sai",
+        "none": "Bạn chưa Chốt"
+      },
+      "hardest": "Khó nhất",
+      "reviewHeading": "Ôn lại {{count}} câu",
+      "reviewMine": "Bạn chọn: {{option}}",
+      "reviewNone": "Bạn chưa Chốt câu này",
+      "reviewAnswer": "Đáp án: {{option}}",
+      "reviewQuestion": "Câu {{n}}",
+      "titleName": {
+        "kien-dinh": "Kiên định",
+        "dam-doi-y": "Dám đổi ý",
+        "ben-bi": "Bền bỉ",
+        "tien-bo": "Tiến bộ",
+        "tham-tu": "Thám tử",
+        "co-mat": "Có mặt"
+      },
+      "title": "Tổng kết ván"
     }
   }
 }

@@ -201,6 +201,27 @@ test('một ván hai câu: Chốt câu 1, câu 2 chỉ chạm thì hết giờ �
     .getByRole('button', { name: 'Kết thúc ván' })
     .click();
   await expect(player.getByText(/^Ván đã kết thúc\. Tổng điểm của bạn: 1\.\d{3}$/)).toBeVisible();
+  // Tổng kết (G3b): thẻ lướt trên điện thoại, chỉ phần của chính mình; Câu 1 đúng sau khi đổi ý, Câu 2 sai.
+  await expect(player.getByRole('heading', { name: 'Tổng kết ván' })).toBeVisible();
+  await expect(player.getByText('Hạng 1 trong 1 người')).toBeVisible();
+  const next = player.getByRole('button', { name: 'Thẻ sau' });
+  await next.click();
+  await expect(player.getByText('Dám đổi ý', { exact: true })).toBeVisible();
+  await next.click();
+  await expect(
+    player.getByText('Câu 1: bạn đã đổi ý từ sai sang đúng.', { exact: false }),
+  ).toBeVisible();
+  await next.click();
+  await expect(
+    player.getByRole('img', { name: /^Câu 1: 100 % cả lớp đúng\. Bạn đúng/ }),
+  ).toBeVisible();
+  await expect(
+    player.getByRole('img', { name: /^Câu 2: 0 % cả lớp đúng\. Bạn sai\. Khó nhất/ }),
+  ).toBeVisible();
+  await next.click();
+  await expect(player.getByText('Ôn lại 1 câu')).toBeVisible();
+  await expect(player.getByText('Đáp án: A')).toBeVisible();
+  await expect(next).toBeDisabled();
   await expect(stage.getByRole('heading', { name: 'Bảng vinh danh' })).toBeVisible();
   await expect(stage.getByText('Nhân vật 1')).toBeVisible();
   await expect(stage.getByText(project, { exact: true })).toHaveCount(0);

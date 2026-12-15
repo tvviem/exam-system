@@ -79,6 +79,37 @@ export interface PlayerState {
   } | null;
 }
 
+export type SummaryTitle = 'kien-dinh' | 'dam-doi-y' | 'ben-bi' | 'tien-bo' | 'tham-tu' | 'co-mat';
+
+/** Tổng kết của chính mình sau ván (docs/plan/van-choi-g3-g4.md mục 3): không có tên hay điểm của người khác. */
+export interface PlayerSummary {
+  me: {
+    name: string;
+    score: number;
+    correct: number;
+    answered: number;
+    titles: SummaryTitle[];
+    bestMoment: { ordinal: number; kind: 'flip' | 'hard' } | null;
+    rank: number;
+    players: number;
+    rounds: number;
+  };
+  hardest: number | null;
+  rounds: {
+    ordinal: number;
+    classRate: number | null;
+    mine: { option: string; correct: boolean } | null;
+  }[];
+  review: {
+    ordinal: number;
+    stem: RichText;
+    options: GameOption[];
+    /** Đáp án đúng: đã Hé lộ trong ván nên được xem (ADR-0013). */
+    answer: string;
+    mine: string | null;
+  }[];
+}
+
 /**
  * Màn chiếu (docs/plan/van-choi-g2.md mục 3): chỉ dữ liệu dành cho cả lớp. `answer` chỉ có sau Hé lộ; sương mù bật thì chưa
  * Hé lộ không có `option` hay `counts`; ẩn danh thì `name` là null.
@@ -165,6 +196,13 @@ export const setStageSettings = (
       body: settings,
     },
   );
+
+export const playSummaryQuery = (gameId: string) =>
+  queryOptions({
+    queryKey: ['play', gameId, 'summary'],
+    queryFn: () => apiFetch<PlayerSummary>(`/play/${gameId}/summary`),
+    staleTime: Infinity, // ván đã kết thúc: số liệu không đổi
+  });
 
 export const playQuery = (gameId: string) =>
   queryOptions({
