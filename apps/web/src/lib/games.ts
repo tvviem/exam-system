@@ -79,6 +79,38 @@ export interface PlayerState {
   } | null;
 }
 
+/** Tổng kết cho Người ra đề: chỉ các vòng đã Hé lộ. `names` là họ tên đầy đủ theo mã người. */
+export interface HostSummary {
+  status: GameStatus;
+  hardest: number | null;
+  rounds: {
+    ordinal: number;
+    committed: number;
+    correctRate: number | null;
+    avgChanges: number | null;
+    medianCommitMs: number | null;
+    flipsToWrong: number;
+    topDistractor: { optionId: string; count: number } | null;
+    question: { stem: RichText; options: GameOption[] } | undefined;
+    answer: string | null;
+  }[];
+  players: {
+    userId: string;
+    name: string;
+    score: number;
+    correct: number;
+    answered: number;
+    titles: SummaryTitle[];
+  }[];
+  needHelp: {
+    userId: string;
+    name: string;
+    correct: number;
+    answered: number;
+    correctRate: number | null;
+  }[];
+}
+
 export type SummaryTitle = 'kien-dinh' | 'dam-doi-y' | 'ben-bi' | 'tien-bo' | 'tham-tu' | 'co-mat';
 
 /** Tổng kết của chính mình sau ván (docs/plan/van-choi-g3-g4.md mục 3): không có tên hay điểm của người khác. */
@@ -196,6 +228,13 @@ export const setStageSettings = (
       body: settings,
     },
   );
+
+/** `version` đổi khi ván sang vòng hoặc pha mới, để số liệu tải lại sau mỗi Hé lộ. */
+export const hostSummaryQuery = (gameId: string, version: string) =>
+  queryOptions({
+    queryKey: ['games', gameId, 'summary', version],
+    queryFn: () => apiFetch<HostSummary>(`/games/${gameId}/summary`),
+  });
 
 export const playSummaryQuery = (gameId: string) =>
   queryOptions({

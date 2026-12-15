@@ -10,6 +10,7 @@ import { LiveGameJobs } from './live-game.jobs';
 import { LiveGameService } from './live-game.service';
 import { PlayService } from './play.service';
 import { SummaryService } from './summary.service';
+import { SummaryExportService } from './summary-export.service';
 
 // Ván chơi tại lớp (docs/plan/van-choi-g1.md). Cổng EXAM_CATALOG, EXAM_CONTENT do các module nối dây cung cấp toàn cục;
 // quyền truy cập (AuthGuard) do IdentityModule đăng ký toàn cục. Cổng socket dùng chung máy chủ Socket.IO của
@@ -27,6 +28,7 @@ import { SummaryService } from './summary.service';
     GameMediaService,
     SummaryService,
     AnswerExposureService,
+    SummaryExportService,
   ],
   exports: [GameMediaService, AnswerExposureService],
 })

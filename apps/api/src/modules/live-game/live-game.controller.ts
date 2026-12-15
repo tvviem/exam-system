@@ -9,13 +9,16 @@ import {
   Patch,
   Post,
   Put,
+  Res,
 } from '@nestjs/common';
+import type { FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { CurrentUser, RequireTag } from '../identity/auth/auth.decorators';
 import type { AuthenticatedUser } from '../identity/auth/auth.types';
 import { LiveGameService } from './live-game.service';
 import { PlayService } from './play.service';
 import { SummaryService } from './summary.service';
+import { SummaryExportService, XLSX_CONTENT_TYPE } from './summary-export.service';
 
 const createSchema = z.strictObject({
   examId: z.uuid(),
@@ -50,6 +53,7 @@ export class GamesController {
   constructor(
     private readonly games: LiveGameService,
     private readonly summary: SummaryService,
+    private readonly exporter: SummaryExportService,
   ) {}
 
   @Post()
@@ -76,6 +80,20 @@ export class GamesController {
   @Get(':id/summary')
   summaryOf(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthenticatedUser) {
     return this.summary.forHost(user.id, id);
+  }
+
+  /** Excel tổng kết: *Tổng hợp*, *Người chơi*, *Từng câu*. */
+  @Get(':id/summary.xlsx')
+  async summaryXlsx(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    const { file, filename } = await this.exporter.build(user.id, id);
+    reply
+      .header('content-type', XLSX_CONTENT_TYPE)
+      .header('content-disposition', `attachment; filename="${filename}"`);
+    return file;
   }
 
   /** Màn chiếu: chỉ dữ liệu dành cho cả lớp (docs/plan/van-choi-g2.md mục 3). */
