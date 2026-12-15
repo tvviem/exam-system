@@ -39,6 +39,70 @@ export class SummaryService {
     };
   }
 
+  /**
+   * Phát lại một câu đã Hé lộ: đường đi của từng người, đổi sang chỗ ngồi (thứ tự vào ván, từ 1) và vị trí Phương án, để
+   * trình duyệt tua trên máy mà không gọi lại. Không có mã người dùng. Ván cũ chưa ghi đường đi thì `hasMoves` là false.
+   */
+  async replay(ownerId: string, id: string, ordinal: number) {
+    const game = await this.games.owned(ownerId, id);
+    const [round] = await this.db
+      .select()
+      .from(liveGameRounds)
+      .where(
+        and(
+          eq(liveGameRounds.gameId, game.id),
+          eq(liveGameRounds.ordinal, ordinal),
+          isNotNull(liveGameRounds.revealedAt),
+        ),
+      );
+    if (!round) throw new ApiError('NOT_FOUND');
+    const [question, people, commits, moves] = await Promise.all([
+      this.games.question(game, round),
+      this.games.players(game.id),
+      this.db.select().from(liveGameCommits).where(eq(liveGameCommits.roundId, round.id)),
+      this.db
+        .select()
+        .from(liveGameMoves)
+        .where(eq(liveGameMoves.roundId, round.id))
+        .orderBy(asc(liveGameMoves.atMs)),
+    ]);
+    const seatOf = new Map(people.map((p, index) => [p.userId, index + 1]));
+    const ids = question.options.map((o) => o.id);
+    const position = (optionId: string) => {
+      const index = ids.indexOf(optionId);
+      return index < 0 ? null : index;
+    };
+    return {
+      ordinal: round.ordinal,
+      roundMs: round.roundMs,
+      options: ids.length,
+      key: position(question.key),
+      hasMoves: moves.length > 0,
+      players: people.map((p, index) => ({ seat: index + 1, name: p.displayName })),
+      moves: moves.flatMap((m) => {
+        const seat = seatOf.get(m.userId);
+        const option = position(m.optionId);
+        return seat === undefined || option === null ? [] : [{ seat, atMs: m.atMs, option }];
+      }),
+      commits: commits
+        .flatMap((c) => {
+          const seat = seatOf.get(c.userId);
+          return seat === undefined
+            ? []
+            : [
+                {
+                  seat,
+                  atMs: c.committedAt.getTime() - round.openedAt.getTime(),
+                  option: position(c.optionId),
+                  correct: c.correct ?? false,
+                  auto: c.auto,
+                },
+              ];
+        })
+        .sort((a, b) => a.atMs - b.atMs || a.seat - b.seat),
+    };
+  }
+
   /** Người chơi: chỉ phần của chính mình và số liệu cả lớp, sau khi ván kết thúc. */
   async forPlayer(userId: string, gameId: string) {
     const game = await this.play.joined(userId, gameId);

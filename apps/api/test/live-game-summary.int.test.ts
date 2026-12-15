@@ -245,3 +245,46 @@ describe('Xuất Excel tổng kết', () => {
     expect((await api(an, 'GET', `/games/${game.id}/summary.xlsx`)).statusCode).toBe(403);
   });
 });
+
+describe('Phát lại một câu', () => {
+  const replay = (id: string, ordinal: number, cookie = gv) =>
+    api(cookie, 'GET', `/games/${id}/rounds/${ordinal}/replay`);
+
+  it('trả đường đi theo vị trí chỗ ngồi và vị trí phương án; không có mã người dùng', async () => {
+    const game = await playOut();
+    const res = await replay(game.id, 1);
+    expect(res.statusCode, res.body).toBe(200);
+    const body = res.json();
+    expect(body).toMatchObject({
+      ordinal: 1,
+      roundMs: 20_000,
+      options: 3,
+      key: 1,
+      hasMoves: true,
+      players: [
+        { seat: 1, name: 'Nguyễn Văn An' },
+        { seat: 2, name: 'Trần Thị Bình' },
+      ],
+    });
+    const of = (seat: number) =>
+      body.moves.filter((m: { seat: number }) => m.seat === seat) as {
+        atMs: number;
+        option: number;
+      }[];
+    expect(of(1).map((m) => m.option)).toEqual([0, 1]);
+    expect((of(1)[1]?.atMs ?? 0) - (of(1)[0]?.atMs ?? 0)).toBe(1500);
+    expect(of(2).map((m) => m.option)).toEqual([1, 0]);
+    expect(body.commits).toEqual([
+      { seat: 1, atMs: 4000, option: 1, correct: true, auto: false },
+      { seat: 2, atMs: 9000, option: 0, correct: false, auto: false },
+    ]);
+    expect(res.body).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-/);
+  });
+
+  it('vòng chưa Hé lộ hoặc không có thì 404; chỉ chủ ván xem', async () => {
+    const game = await playOut();
+    expect((await replay(game.id, 3)).statusCode).toBe(404);
+    expect((await replay(game.id, 1, gv2)).statusCode).toBe(404);
+    expect((await replay(game.id, 1, an)).statusCode).toBe(403);
+  });
+});

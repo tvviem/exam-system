@@ -111,6 +111,26 @@ export interface HostSummary {
   }[];
 }
 
+/** Đường đi một câu đã Hé lộ, để Người ra đề tua trên máy (G3d). `seat` là thứ tự vào ván từ 1; `option` là vị trí Phương án. */
+export interface RoundReplay {
+  ordinal: number;
+  roundMs: number;
+  options: number;
+  key: number | null;
+  /** false ở ván diễn ra trước khi có ghi đường đi: chỉ còn các lần Chốt. */
+  hasMoves: boolean;
+  players: { seat: number; name: string }[];
+  moves: { seat: number; atMs: number; option: number }[];
+  commits: { seat: number; atMs: number; option: number | null; correct: boolean; auto: boolean }[];
+}
+
+export const replayQuery = (gameId: string, ordinal: number) =>
+  queryOptions({
+    queryKey: ['games', gameId, 'replay', ordinal],
+    queryFn: () => apiFetch<RoundReplay>(`/games/${gameId}/rounds/${ordinal}/replay`),
+    staleTime: Infinity,
+  });
+
 export type SummaryTitle = 'kien-dinh' | 'dam-doi-y' | 'ben-bi' | 'tien-bo' | 'tham-tu' | 'co-mat';
 
 /** Tổng kết của chính mình sau ván (docs/plan/van-choi-g3-g4.md mục 3): không có tên hay điểm của người khác. */

@@ -203,6 +203,17 @@ test('một ván hai câu: Chốt câu 1, câu 2 chỉ chạm thì hết giờ �
   await expect(summaryPanel.getByText('Chưa ai dưới 50 %.')).toBeHidden();
   await summaryPanel.getByText(/^Người cần kèm thêm \(0\)/).click();
   await expect(summaryPanel.getByText('Chưa ai dưới 50 %.')).toBeVisible();
+  // Phát lại (G3d): kéo thanh thời gian thì số người đã Chốt và số người nghiêng về từng Phương án đổi theo.
+  await expect(summaryPanel.getByRole('img', { name: 'Phát lại câu 1' })).toBeVisible();
+  const slider = summaryPanel.getByRole('slider', { name: 'Thời điểm trong câu' });
+  await slider.fill('0');
+  await expect(summaryPanel.getByRole('status').filter({ hasText: 'Đã Chốt' })).toContainText(
+    /Đã Chốt 0\/1 · A: 0/,
+  );
+  await slider.press('End');
+  await expect(summaryPanel.getByRole('status').filter({ hasText: 'Đã Chốt' })).toContainText(
+    /Đã Chốt 1\/1 · A: 1/,
+  );
   const download = examiner.waitForEvent('download');
   await summaryPanel.getByRole('link', { name: 'Tải Excel' }).click();
   expect((await download).suggestedFilename()).toMatch(/^tong-ket-van-choi-\d{6}\.xlsx$/);

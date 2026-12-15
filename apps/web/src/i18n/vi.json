@@ -2979,6 +2979,19 @@
       "needHelpEmpty": "Chưa ai dưới 50 %.",
       "needHelpRow": "{{correct}}/{{answered}} câu đúng",
       "empty": "Chưa có câu nào Hé lộ nên chưa có số liệu."
+    },
+    "replay": {
+      "heading": "Phát lại dòng suy nghĩ",
+      "hint": "Kéo thanh thời gian để xem từng người nghiêng về phương án nào theo thời gian. Chỉ Người ra đề thấy, có tên người chơi.",
+      "pick": "Chọn câu",
+      "option": "Câu {{n}}",
+      "canvasLabel": "Phát lại câu {{n}}",
+      "play": "Phát",
+      "pause": "Tạm dừng",
+      "time": "Thời điểm trong câu",
+      "timeOf": "{{at}} / {{total}} giây",
+      "committed": "Đã Chốt {{count}}/{{total}}",
+      "noMoves": "Ván này diễn ra trước khi hệ thống ghi đường đi nên chỉ thấy các lần Chốt."
     }
   }
 }
