@@ -11,7 +11,13 @@ import { type Database, DB, type Transaction } from '../../db/db.module';
 import { JOB_QUEUE, type JobQueue } from '../../queue/job-queue';
 import { LeanStore } from './lean-store';
 import { LiveEvents } from './live-events';
-import { liveGameCommits, liveGamePlayers, liveGameRounds, liveGames } from './live-game.schema';
+import {
+  liveGameCommits,
+  liveGameMoves,
+  liveGamePlayers,
+  liveGameRounds,
+  liveGames,
+} from './live-game.schema';
 import { roundPoints } from './round-points';
 import { projectStage, type StageView } from './stage-view';
 
@@ -506,6 +512,10 @@ export class LiveGameService {
             })),
           )
           .onConflictDoNothing();
+      }
+      const moves = await this.leans.moves(game.id, round.ordinal);
+      if (moves.length > 0) {
+        await tx.insert(liveGameMoves).values(moves.map((m) => ({ roundId, ...m })));
       }
       const [closed] = await tx
         .update(liveGameRounds)
