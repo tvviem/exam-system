@@ -143,11 +143,15 @@ export type PublishProblemCode =
   /** Phần có tỷ lệ rút dưới 100 % mà các câu khác điểm (Q388, Q441). */
   | 'draw_points_uneven'
   /** Cấu hình khiến không câu nào được rút (Q440). */
-  | 'draw_all_zero';
+  | 'draw_all_zero'
+  /** Câu đã Hé lộ đáp án trong Ván chơi (ADR-0013); chỉ cảnh báo. */
+  | 'answers_revealed';
 
 /** Một vấn đề chặn Phát hành (Q171); `questionId`/`sectionId` để giao diện dẫn tới đúng chỗ. */
 export interface PublishProblem {
   code: PublishProblemCode;
   questionId?: string;
   sectionId?: string;
+  /** Với `answers_revealed`: số Ván chơi đã Hé lộ câu này. */
+  games?: number;
 }

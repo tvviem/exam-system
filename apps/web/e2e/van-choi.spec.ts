@@ -225,4 +225,10 @@ test('một ván hai câu: Chốt câu 1, câu 2 chỉ chạm thì hết giờ �
   await expect(stage.getByRole('heading', { name: 'Bảng vinh danh' })).toBeVisible();
   await expect(stage.getByText('Nhân vật 1')).toBeVisible();
   await expect(stage.getByText(project, { exact: true })).toHaveCount(0);
+
+  // ADR-0013: câu đã Hé lộ trong ván mang nhãn trong Ngân hàng câu hỏi; câu chưa Hé lộ thì không.
+  await examiner.goto('/examiner/questions');
+  await expect(
+    examiner.getByText('Đã lộ đáp án (1 Ván chơi)').filter({ visible: true }).first(),
+  ).toBeVisible();
 });
