@@ -117,7 +117,7 @@ Không migration; không đổi bảng; Bộ đề cũ chạy bình thường (t
 ## 6. Việc còn lại để Ván chơi "hoàn chỉnh" cho Câu chọn một
 
 1. **Lời giải** (tài liệu này).
-2. ~~**Đóng Vòng chậm**~~ Đã điều tra 16/12: không phải độ trễ của server. Đồng hồ treo tường của máy phát triển (WSL2) nhảy lùi khoảng 1,1 giây mỗi khoảng 32 giây và script đo cũ trộn hai đồng hồ; đóng vòng p95 250 ms. Chi tiết ở [architecture.md](../architecture.md).
+2. ~~**Đóng Vòng chậm**~~ Đã điều tra 16/12: không phải độ trễ của server. Đồng hồ treo tường của máy WSL2 này (dùng chung với prod) nhảy lùi khoảng 1,1 giây mỗi khoảng 32 giây và script đo cũ trộn hai đồng hồ; đóng vòng p95 250 ms. Chi tiết ở [architecture.md](../architecture.md).
 3. Chủ dự án kiểm toàn bộ trên production; gắn tag v0.13.0 chỉ khi chủ dự án đồng ý.
 
 Để sau: Chùm đúng/sai (G4c); bảng tổng kết và Excel tách theo đội; "tiến n bậc" theo đội.

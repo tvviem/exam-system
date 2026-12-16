@@ -2,6 +2,7 @@ import { plainTextOf } from '@exam/shared';
 import { Injectable } from '@nestjs/common';
 import ExcelJS from 'exceljs';
 import { safeCell } from '../../common/safe-cell';
+import { fullStemOf } from './game-question';
 import { LiveGameService } from './live-game.service';
 import type { Title } from './summarize';
 import { SummaryService } from './summary.service';
@@ -87,7 +88,7 @@ export class SummaryExportService {
       const nameOf = (optionId: string) => letter(Math.max(0, options.indexOf(optionId)));
       perQuestion.addRow([
         stat.ordinal,
-        safeCell(q ? plainTextOf(q.stem) : ''),
+        safeCell(q ? plainTextOf(fullStemOf(q)) : ''),
         q ? nameOf(q.key) : '',
         stat.correctRate === null ? '' : Math.round(stat.correctRate * 100),
         stat.committed,
