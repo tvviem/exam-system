@@ -400,6 +400,10 @@ export class ExamsService {
                 tags: item.tags,
                 defaultPoints: Number(item.defaultPoints),
                 archived: !frozen && item.archivedAt !== null,
+                // Lời giải của bản chụp (Q628), để hộp tạo Ván chơi báo "n/N câu có Lời giải"; Bộ đề nháp thì false.
+                hasExplanation: Boolean(
+                  (frozen?.payload as { explanation?: unknown } | undefined)?.explanation,
+                ),
               },
             };
           }),

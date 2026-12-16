@@ -34,6 +34,7 @@ import { useMediaQuery, WIDE_SCREEN } from '../use-media-query';
 import { useNow } from '../use-now';
 import { Badge, Button, buttonClass, Dialog, ErrorMessage, PrimaryButton } from '.';
 import { ListSkeleton } from './admin';
+import { Explanation } from './explanation';
 import { HostSummary } from './game-summary-host';
 import { MediaSourceContext } from './illustration-image';
 import { PageHeader } from './page-header';
@@ -411,6 +412,9 @@ function HostRound({
         })}
       </ul>
       {!revealed && <p className="text-sm text-fg-muted">{t('game.host.keyHidden')}</p>}
+      {revealed && round.question.explanation && (
+        <Explanation doc={round.question.explanation} label={t('game.host.explanation')} />
+      )}
       <p className="font-medium">{t('game.host.committed', { count: round.committed, total })}</p>
       {round.phase === 'thinking' && round.waiting.length > 0 && (
         <p className="text-sm text-fg-muted">

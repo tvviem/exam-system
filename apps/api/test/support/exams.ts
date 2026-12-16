@@ -15,6 +15,8 @@ export async function publishedExam(
   t: TestApp,
   cookie: string,
   title = 'Giữa kỳ Giải tích',
+  /** Phần dẫn của các câu không có Lời giải (mặc định câu mẫu nào cũng có). */
+  withoutExplanation: string[] = [],
 ): Promise<ExamRef> {
   const api = (method: 'GET' | 'POST' | 'PUT', path: string, body?: unknown) =>
     call(t.app, method, `/api${path}`, { cookie, body });
@@ -22,7 +24,12 @@ export async function publishedExam(
   expect(topic.statusCode, topic.body).toBe(201);
   const questionIds: string[] = [];
   for (const stem of ['Câu 1', 'Câu 2']) {
-    const created = await api('POST', '/questions', singleChoice(topic.json().id, { stem }));
+    const input = singleChoice(topic.json().id, { stem });
+    if (withoutExplanation.includes(stem)) {
+      const { explanation: _dropped, ...payload } = input.payload as Record<string, unknown>;
+      input.payload = payload as typeof input.payload;
+    }
+    const created = await api('POST', '/questions', input);
     expect(created.statusCode, created.body).toBe(201);
     questionIds.push(created.json().id);
   }

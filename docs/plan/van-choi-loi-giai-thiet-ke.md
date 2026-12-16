@@ -1,6 +1,6 @@
 # Lời giải cho Câu chọn một trong Ván chơi (G3e, Q590)
 
-> Trạng thái: **accepted** (16/12/2026): chủ dự án đồng ý Q627–Q632 theo đề xuất, làm E1 trước. E1 (ngân hàng) làm xong ở PR riêng; E2, E3 chưa làm. Dựa trên [van-choi-g3-g4.md](van-choi-g3-g4.md) mục 6 và [ADR-0013](../adr/0013-van-choi-he-lo-dap-an.md). Số quyết định: Q627–Q632.
+> Trạng thái: **accepted** (16/12/2026): chủ dự án đồng ý Q627–Q632 theo đề xuất, làm E1 trước. E1 (ngân hàng) đã merge (#261); E2 (hiện trong Ván chơi) làm ở PR sau; E3 chưa làm. Dựa trên [van-choi-g3-g4.md](van-choi-g3-g4.md) mục 6 và [ADR-0013](../adr/0013-van-choi-he-lo-dap-an.md). Số quyết định: Q627–Q632.
 
 ## 1. Mục tiêu và phạm vi
 
@@ -84,7 +84,9 @@ Màn chiếu, sau Hé lộ                 Điện thoại, sau Hé lộ
 
 - Màn chiếu: khung "Lời giải" dưới hàng Phương án, chữ lớn, cuộn được khi dài (mục tiêu đọc xa, có thể bấm gọn lại). Không có Lời giải thì không hiện khung.
 - Điện thoại: thẻ "Lời giải" dưới kết quả và thứ hạng, mở sẵn, cuộn trong trang.
-- Bảng điều khiển: cùng nội dung ở khung nhỏ để Người ra đề đọc theo khi giảng.
+- Bảng điều khiển: cùng nội dung ở khung xanh để Người ra đề đọc theo khi giảng. Chỉ sau Hé lộ, dù Bảng điều khiển đã thấy Đáp án đúng từ đầu vòng, để một quy tắc cho cả ba nơi và một ca kiểm thử.
+- Màn chiếu hiện Lời giải sau mốc lộ đáp án của Cảnh (không làm lộ trước hoạt họa), có nút "Ẩn Lời giải" để lộ lại Cảnh; mỗi Vòng mở lại ở trạng thái hiện.
+- Hộp tạo Ván: mỗi câu có Lời giải mang nhãn "Có Lời giải"; chân hộp báo "n/N câu đã chọn có Lời giải" và nhắc cách thêm khi còn câu chưa có (Q628). Chi tiết Bộ đề đã Phát hành trả `hasExplanation` mỗi câu, đọc từ bản chụp.
 - Đạt trợ năng như các màn khác (vùng cuộn có `aria-label`, nhãn không chỉ bằng màu).
 
 ## 4. Các lát PR

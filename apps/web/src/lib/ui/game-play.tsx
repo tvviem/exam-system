@@ -27,6 +27,7 @@ import { type RankMovement, rankLine } from '../rank-line';
 import { useNow } from '../use-now';
 import { ErrorMessage, PrimaryButton, TextField } from '.';
 import { ListSkeleton } from './admin';
+import { Explanation } from './explanation';
 import { PlayerSummaryCards } from './game-summary';
 import { MediaSourceContext } from './illustration-image';
 import { RichTextView } from './rich-text-view';
@@ -230,6 +231,9 @@ function PlayRound({ view, round: live }: { view: Received<PlayerState>; round: 
       )}
 
       <RoundStatus round={round} letterOf={letterOf} />
+      {round.phase === 'revealed' && round.result?.explanation && (
+        <Explanation doc={round.result.explanation} label={t('game.play.explanation')} />
+      )}
       {round.phase === 'revealed' && (
         <>
           <p className="tabular-nums">

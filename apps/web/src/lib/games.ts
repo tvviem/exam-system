@@ -58,7 +58,14 @@ export interface HostView {
     phase: RoundPhase;
     deadline: string;
     serverNow: string;
-    question: { questionId: string; stem: RichText; options: GameOption[]; key: string };
+    question: {
+      questionId: string;
+      stem: RichText;
+      options: GameOption[];
+      key: string;
+      /** Lời giải; chỉ có sau Hé lộ (Q629). */
+      explanation: RichText | null;
+    };
     counts: Record<string, number>;
     /** Chỗ của từng người theo thứ tự vào ván (Cảnh trên Bảng điều khiển). */
     choices: { userId: string; option: string | null; committed: boolean }[];
@@ -88,6 +95,8 @@ export interface PlayerState {
     me: { lean: string | null; committed: string | null; auto: boolean };
     result?: {
       key: string;
+      /** Lời giải của câu; không có khi câu không có Lời giải. */
+      explanation?: RichText;
       correct: boolean;
       points: number;
       /** Thứ hạng trước và sau vòng; không có khi bảng xếp hạng Tắt. */
@@ -211,6 +220,8 @@ export interface StageView {
     committed: number;
     counts: Record<string, number> | null;
     answer: string | null;
+    /** Lời giải; khóa chỉ có sau Hé lộ và khi câu có Lời giải. */
+    explanation?: RichText;
   } | null;
 }
 

@@ -208,6 +208,7 @@ export class PlayService {
             ? {
                 result: {
                   key: question.key,
+                  ...(question.explanation ? { explanation: question.explanation } : {}),
                   correct: commit?.correct ?? false,
                   points: commit?.points ?? 0,
                   // Tắt bảng xếp hạng thì không báo thứ hạng (Người ra đề đã chọn không xếp hạng).
@@ -249,6 +250,8 @@ export interface PlayerState {
     /** Chỉ có khi vòng đã Hé lộ (ADR-0013). */
     result?: {
       key: string;
+      /** Lời giải của câu (Q629); không có nếu câu không có Lời giải. */
+      explanation?: RichText;
       correct: boolean;
       points: number;
       /** Thứ hạng trước và sau vòng, trên tổng số người; không có khi bảng xếp hạng Tắt. */

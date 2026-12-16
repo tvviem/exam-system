@@ -10,6 +10,8 @@ export interface GameQuestionChoice {
   preview: string;
   topicName: string;
   tags: string[];
+  /** Bản chụp của câu có Lời giải (Q628); chỉ có nghĩa với Bộ đề đã Phát hành. */
+  hasExplanation: boolean;
 }
 
 export interface TopicGroup {
@@ -27,6 +29,7 @@ export function gameQuestions(exam: ExamDetail) {
       preview: question.preview,
       topicName: question.topicName,
       tags: question.tags,
+      hasExplanation: question.hasExplanation ?? false,
     }));
   const counts = new Map<string, number>();
   for (const question of questions)
