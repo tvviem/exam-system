@@ -142,7 +142,15 @@ describe('dữ liệu Bản in bài làm', () => {
   it('không có Đáp án đúng, Hướng dẫn chấm hay bậc thang', async () => {
     await release();
     const body = (await prints({ userIds: [live.userIds.an] })).body;
-    for (const secret of ['"key"', 'rubric', 'ε-δ', 'ladder', 'scoringRule']) {
+    for (const secret of [
+      '"key"',
+      'rubric',
+      'ε-δ',
+      'ladder',
+      'scoringRule',
+      'explanation',
+      'Lời giải kín',
+    ]) {
       expect(body).not.toContain(secret);
     }
   });

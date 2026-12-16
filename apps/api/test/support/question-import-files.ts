@@ -16,7 +16,7 @@ const statementColumns = range('a').map((l) => `Mệnh đề ${l}`);
 
 /** Dòng tiêu đề của từng sheet, đúng như file mẫu. */
 export const HEADERS: Record<SheetName, string[]> = {
-  [SHEET.single]: ['Nội dung', ...choiceColumns, 'Đáp án', 'Điểm', 'Tags'],
+  [SHEET.single]: ['Nội dung', ...choiceColumns, 'Đáp án', 'Lời giải', 'Điểm', 'Tags'],
   [SHEET.multiple]: ['Nội dung', ...choiceColumns, 'Đáp án', 'Điểm', 'Quy tắc chấm', 'Tags'],
   [SHEET.cluster]: [
     'Nội dung',
@@ -41,11 +41,12 @@ export const importRow = (
   stem: string,
   options: string[],
   answer: string,
-  extra: { points?: string; rule?: string; tags?: string } = {},
+  extra: { points?: string; rule?: string; tags?: string; explanation?: string } = {},
 ): ImportRow => {
   const values: Record<string, string> = {
     'Nội dung': stem,
     'Đáp án': answer,
+    'Lời giải': extra.explanation ?? '',
     Điểm: extra.points ?? '',
     'Quy tắc chấm': extra.rule ?? '',
     Tags: extra.tags ?? '',

@@ -34,6 +34,7 @@ interface ChoiceOver {
   points?: string;
   rule?: string;
   tags?: string;
+  explanation?: string;
 }
 
 /** Câu chọn một hoặc chọn nhiều (theo số chữ trong `answer`) với giá trị mặc định hợp lệ. */
@@ -42,7 +43,7 @@ const choice = (over: ChoiceOver = {}) =>
     over.stem ?? 'Đạo hàm của x² là gì?',
     [...(over.options ?? ['x', '2x', 'x²'])],
     over.answer ?? 'B',
-    { points: over.points, rule: over.rule, tags: over.tags },
+    { points: over.points, rule: over.rule, tags: over.tags, explanation: over.explanation },
   );
 
 /** Cùng dữ liệu nhưng đặt vào sheet "Chọn nhiều", để thử một đáp án ở sheet đó. */
@@ -97,6 +98,74 @@ describe('Câu chọn một', () => {
   it('hai đáp án ở sheet "Chọn một" là lỗi, không tự đổi thành Câu chọn nhiều', async () => {
     const parsed = await parseOne({ ...choice({ answer: 'A,C' }), sheet: SHEET.single });
     expect(parsed.error).toBe('answer_mismatch');
+  });
+});
+
+describe('Lời giải của Câu chọn một (Q627, Q631)', () => {
+  it('cột "Lời giải" vào payload.explanation, có công thức và xuống dòng; trống thì không có khóa', async () => {
+    const withIt = await parseOne(
+      choice({ explanation: 'Mỗi phần tử có $2$ lựa chọn.\nVậy $2^n$.' }),
+    );
+    expect(withIt.error).toBeNull();
+    expect(withIt.input).toMatchObject({
+      payload: {
+        explanation: {
+          type: 'doc',
+          content: [
+            {
+              type: 'paragraph',
+              content: [
+                { type: 'text', text: 'Mỗi phần tử có ' },
+                { type: 'math', attrs: { latex: '2', display: false } },
+                { type: 'text', text: ' lựa chọn.' },
+                { type: 'hardBreak' },
+                { type: 'text', text: 'Vậy ' },
+                { type: 'math', attrs: { latex: '2^n', display: false } },
+                { type: 'text', text: '.' },
+              ],
+            },
+          ],
+        },
+      },
+    });
+    const without = await parseOne(choice());
+    expect(without.input?.payload).not.toHaveProperty('explanation');
+  });
+
+  it('file cũ không có cột "Lời giải" vẫn nhập được', async () => {
+    const legacy = await rawWorkbook({
+      [SHEET.single]: [
+        ['Nội dung', 'Phương án A', 'Phương án B', 'Đáp án', 'Điểm', 'Tags'],
+        ['Câu cũ', 'a', 'b', 'A', '', ''],
+      ],
+    });
+    const { rows } = await parseQuestionImportFile(legacy);
+    expect(rows[0]?.error).toBeNull();
+    expect(rows[0]?.input?.payload).not.toHaveProperty('explanation');
+  });
+
+  it('sheet khác bỏ qua cột này (đợt này chỉ Câu chọn một)', async () => {
+    const parsed = await parseOne(inMultiple(choice({ answer: 'A,C', explanation: 'Bỏ qua' })));
+    expect(parsed.error).toBeNull();
+    expect(parsed.input?.payload).not.toHaveProperty('explanation');
+  });
+
+  it.each([
+    ['quá 4.000 ký tự', { explanation: 'x'.repeat(4001) }, 'field_too_long'],
+    ['công thức không dựng được', { explanation: 'Sai $\\frac{$' }, 'math_invalid'],
+    [
+      'khối mã quá 200 dòng',
+      { explanation: `\`\`\`\n${'x\n'.repeat(201)}\`\`\`` },
+      'code_too_long',
+    ],
+  ] as const)('%s → %s', async (_name, over: ChoiceOver, code) => {
+    const parsed = await parseOne(choice(over));
+    expect(parsed.error).toBe(code);
+  });
+
+  it(`quá ${MATH_MAX_PER_QUESTION} công thức tính cả Lời giải`, async () => {
+    const formulas = Array.from({ length: MATH_MAX_PER_QUESTION + 1 }, () => '$x$').join(' ');
+    expect((await parseOne(choice({ explanation: formulas }))).error).toBe('too_many_formulas');
   });
 });
 

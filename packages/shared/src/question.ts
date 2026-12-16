@@ -21,6 +21,8 @@ export type QuestionType = z.infer<typeof questionTypeSchema>;
 
 export const STEM_MAX_CHARS = 20_000;
 export const ITEM_MAX_CHARS = 2_000;
+/** Lời giải của Câu chọn một (Q630): vài đoạn giải, vừa một màn điện thoại. */
+export const EXPLANATION_MAX_CHARS = 4_000;
 export const POINTS_MIN = 0.05;
 export const POINTS_STEP = 0.05;
 export const POINTS_MAX = 100;
@@ -55,8 +57,21 @@ const choiceBase = { options: optionsSchema, shuffleOptions: z.boolean() };
 const keyIn = (options: { id: string }[], key: string[]) =>
   new Set(key).size === key.length && key.every((id) => options.some((o) => o.id === id));
 
+/**
+ * Lời giải (Q627, Q630): hiện cho Người chơi sau Hé lộ. Không có ảnh vì cổng ảnh của Ván chơi chỉ kiểm ảnh có thuộc Bộ đề,
+ * không kiểm theo Vòng, nên ảnh trong Lời giải có thể xem trước Hé lộ nếu đoán được mã ảnh.
+ */
+const explanationSchema = textOf(EXPLANATION_MAX_CHARS).refine(
+  (doc) => imageNodesOf(doc).length === 0,
+  { message: 'Lời giải không có hình minh họa' },
+);
+
 const singleChoicePayload = z
-  .strictObject({ ...choiceBase, key: z.array(itemId).length(1) })
+  .strictObject({
+    ...choiceBase,
+    key: z.array(itemId).length(1),
+    explanation: explanationSchema.optional(),
+  })
   .refine((p) => keyIn(p.options, p.key), {
     path: ['key'],
     message: 'Đáp án không thuộc Phương án',
@@ -133,17 +148,21 @@ const common = {
 
 // Hình dạng tối thiểu của Câu hỏi để duyệt nội dung; không dùng `QuestionInput` vì schema còn gọi hàm này (vòng kiểu).
 type RichTextHolder = { stem: RichText } & (
-  | { type: 'single_choice' | 'multiple_choice'; payload: { options: { content: RichText }[] } }
+  | { type: 'single_choice'; payload: { options: { content: RichText }[]; explanation?: RichText } }
+  | { type: 'multiple_choice'; payload: { options: { content: RichText }[] } }
   | { type: 'true_false_cluster'; payload: { statements: { content: RichText }[] } }
   | { type: 'essay'; payload: { rubric?: RichText } }
 );
 
-/** Mọi nội dung có định dạng của Câu hỏi kèm đường dẫn trường: Phần dẫn, Phương án, Mệnh đề, hướng dẫn chấm. */
+/** Mọi nội dung có định dạng của Câu hỏi kèm đường dẫn trường: Phần dẫn, Phương án, Mệnh đề, hướng dẫn chấm, Lời giải. */
 export function richTextFieldsOf(question: RichTextHolder): { path: string; doc: RichText }[] {
   const fields = [{ path: 'stem', doc: question.stem }];
   if (question.type === 'single_choice' || question.type === 'multiple_choice') {
     for (const [i, option] of question.payload.options.entries()) {
       fields.push({ path: `payload.options.${i}.content`, doc: option.content });
+    }
+    if (question.type === 'single_choice' && question.payload.explanation) {
+      fields.push({ path: 'payload.explanation', doc: question.payload.explanation });
     }
   } else if (question.type === 'true_false_cluster') {
     for (const [i, statement] of question.payload.statements.entries()) {

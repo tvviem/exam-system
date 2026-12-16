@@ -87,6 +87,12 @@ function Answers({
             );
           })}
         </ol>
+        {showAnswer && q.type === 'single_choice' && q.payload.explanation && (
+          <div className="rounded-lg border border-success bg-success-soft p-3">
+            <p className="mb-1 text-sm font-medium text-success">{t('questionBank.explanation')}</p>
+            <RichTextView doc={q.payload.explanation} />
+          </div>
+        )}
       </>
     );
   }

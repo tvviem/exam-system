@@ -191,7 +191,7 @@ questions (
   id, topic_id → topics, owner_id → users,   -- owner_id lặp lại để kiểm tra quyền nhanh
   type enum('single_choice','multiple_choice','true_false_cluster','essay'),
   stem jsonb,                              -- rich text (TipTap JSON)
-  payload jsonb,                           -- phần riêng theo type, kiểm tra bằng Zod
+  payload jsonb,                           -- phần riêng theo type, kiểm tra bằng Zod; single_choice có thể kèm `explanation` (Lời giải, rich text ≤ 4.000 ký tự, không ảnh; Q627) — không cột riêng, đi theo bản chụp
   default_points numeric(6,2),
   tags text[], version int, archived_at, created_at, updated_at,
   search_text text                         -- văn bản thuần của Phần dẫn, Phương án, Mệnh đề, đã bỏ dấu và chữ thường

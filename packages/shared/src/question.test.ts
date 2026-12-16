@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  EXPLANATION_MAX_CHARS,
   IMAGE_MAX_PER_QUESTION,
   MATH_MAX_PER_QUESTION,
   MATH_MAX_TOTAL_CHARS,
@@ -96,6 +97,72 @@ describe('Câu chọn một', () => {
       shuffleOptions: true,
     };
     expect(ok(single({ payload: empty }))).toBe(false);
+  });
+});
+
+describe('Lời giải của Câu chọn một (Q627, Q630)', () => {
+  const withExplanation = (explanation: unknown) =>
+    single({
+      payload: {
+        options: [opt('o1'), opt('o2'), opt('o3')],
+        key: ['o2'],
+        shuffleOptions: true,
+        explanation,
+      },
+    });
+  const math = (count: number) => ({
+    type: 'doc',
+    content: [
+      {
+        type: 'paragraph',
+        content: Array.from({ length: count }, () => ({
+          type: 'math',
+          attrs: { latex: 'x', display: false },
+        })),
+      },
+    ],
+  });
+
+  it('tùy chọn: có hoặc không có Lời giải đều hợp lệ', () => {
+    expect(ok(single())).toBe(true);
+    expect(
+      ok(withExplanation(textDoc('Mỗi phần tử có hai lựa chọn: vào hoặc không vào tập con.'))),
+    ).toBe(true);
+  });
+
+  it(`tối đa ${EXPLANATION_MAX_CHARS} ký tự và phải có chữ`, () => {
+    expect(ok(withExplanation(textDoc('a'.repeat(EXPLANATION_MAX_CHARS))))).toBe(true);
+    expect(ok(withExplanation(textDoc('a'.repeat(EXPLANATION_MAX_CHARS + 1))))).toBe(false);
+    expect(ok(withExplanation(textDoc('')))).toBe(false);
+  });
+
+  it('không cho ảnh trong Lời giải (ảnh chưa được kiểm theo Vòng)', () => {
+    const image = {
+      type: 'doc',
+      content: [
+        { type: 'paragraph', content: [{ type: 'text', text: 'Xem hình' }] },
+        {
+          type: 'image',
+          attrs: { illustrationId: '0b9f2c5e-3f43-4c8e-9a35-5f4f3b0d1a11', alt: 'Hình' },
+        },
+      ],
+    };
+    expect(ok(withExplanation(image))).toBe(false);
+  });
+
+  it('công thức trong Lời giải tính vào hạn mức của Câu hỏi', () => {
+    expect(ok(withExplanation(math(MATH_MAX_PER_QUESTION)))).toBe(true);
+    expect(ok(withExplanation(math(MATH_MAX_PER_QUESTION + 1)))).toBe(false);
+  });
+
+  it('không vào văn bản tìm kiếm', () => {
+    const input = questionInputSchema.parse(withExplanation(textDoc('Lời giải riêng biệt')));
+    expect(searchTextOf(input)).not.toContain('loi giai');
+  });
+
+  it('đợt này chỉ Câu chọn một: Chọn nhiều và Tự luận từ chối trường lạ', () => {
+    expect(ok(multiple({ explanation: textDoc('Giải') }))).toBe(false);
+    expect(ok(essay({ explanation: textDoc('Giải') }))).toBe(false);
   });
 });
 

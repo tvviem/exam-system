@@ -28,6 +28,10 @@ Ván chơi là ôn tập tại lớp: Người ra đề điều nhịp cả lớ
 - Kiểm thử tích hợp của `live-game` phải có ca: trước Hé lộ, không response hay tin đẩy nào tới Người chơi chứa Đáp án đúng; sau Hé lộ chỉ Vòng đó được lộ.
 - Nhãn Câu đã lộ đáp án và cảnh báo khi Phát hành làm ở lát G4; trước đó Người ra đề tự tách Bộ đề.
 
+## Cập nhật 16/12/2026: Lời giải
+
+**Lời giải** (giải thích tùy chọn của Câu chọn một, [plan/van-choi-loi-giai-thiet-ke.md](../plan/van-choi-loi-giai-thiet-ke.md), Q629) chịu **cùng ngoại lệ** với Đáp án đúng, không phải ngoại lệ mới: chỉ đến Người chơi và Màn chiếu sau Hé lộ của chính Vòng đó, vì Lời giải thường nêu luôn đáp án. Phiên thi, Lượt làm bài, Kết quả và Bản in bài làm không bao giờ có Lời giải, kể cả sau Công bố kết quả. Lời giải không có hình, vì cổng ảnh của Ván chơi chỉ kiểm ảnh thuộc Bộ đề, không kiểm theo Vòng.
+
 ## Phương án đã cân nhắc
 
 - **Không Hé lộ, chỉ báo đúng/sai cho từng người**: giữ trọn bất biến, nhưng Người ra đề không giảng ngay được trên Màn chiếu và cả lớp mất khoảnh khắc chung, mục đích chính của Ván chơi.

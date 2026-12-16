@@ -1,4 +1,5 @@
 import {
+  EXPLANATION_MAX_CHARS,
   ITEM_MAX_CHARS,
   POINTS_MAX,
   POINTS_MIN,
@@ -78,6 +79,11 @@ const SHEETS: SheetDef[] = [
         width: 10,
         note: 'Đúng một chữ cái của Phương án đúng, ví dụ B.',
       },
+      {
+        title: 'Lời giải',
+        width: 40,
+        note: `Tùy chọn. Hiện cho cả lớp sau khi Hé lộ trong Ván chơi; không bao giờ hiện cho Người dự thi trong Phiên thi. Tối đa ${EXPLANATION_MAX_CHARS} ký tự, không có ảnh, viết được công thức và mã lệnh.`,
+      },
       points,
       tags,
     ],
@@ -90,6 +96,8 @@ const SHEETS: SheetDef[] = [
         'Phương án C': '$2^n$',
         'Phương án D': '$n^2$',
         'Đáp án': 'C',
+        'Lời giải':
+          'Mỗi phần tử có hai lựa chọn: thuộc hoặc không thuộc tập con. Vậy có $2 \\cdot 2 \\cdots 2 = 2^n$ tập con.',
         Điểm: '0,5',
         Tags: 'chương 1, nhận biết, tập hợp',
       },
@@ -396,6 +404,10 @@ function addGuide(workbook: ExcelJS.Workbook, withExamples: boolean) {
   line(
     'Bậc thang sai',
     'Phải dài (số Mệnh đề + 1), bắt đầu 0, kết thúc 1, không giảm, các số cách nhau bằng dấu chấm phẩy.',
+  );
+  line(
+    'Lời giải sai',
+    `Cột "Lời giải" chỉ có ở sheet "Chọn một"; tối đa ${EXPLANATION_MAX_CHARS} ký tự, không có ảnh. Ở sheet khác cột này bị bỏ qua.`,
   );
   line(
     'Sheet lạ',

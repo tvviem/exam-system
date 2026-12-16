@@ -36,6 +36,8 @@ export interface Draft {
   ladder: number[];
   maxLength: number;
   rubric: RichText | null;
+  /** Lời giải của Câu chọn một (Q627); null là không có. */
+  explanation: RichText | null;
 }
 
 export const MAX_OPTIONS = 8;
@@ -64,6 +66,7 @@ export function emptyDraft(type: QuestionType, topicId: string): Draft {
     ladder: [],
     maxLength: 2000,
     rubric: null,
+    explanation: null,
   };
 }
 
@@ -77,6 +80,7 @@ export function draftFromQuestion(question: Question): Draft {
     draft.key = question.payload.key;
     draft.shuffleOptions = question.payload.shuffleOptions;
     if (question.type === 'multiple_choice') draft.choiceRule = question.payload.scoringRule;
+    else draft.explanation = question.payload.explanation ?? null;
   } else if (question.type === 'true_false_cluster') {
     draft.statements = question.payload.statements;
     draft.clusterRule = question.payload.scoringRule;
@@ -104,6 +108,7 @@ export function toInput(draft: Draft): QuestionInput {
           options: draft.options,
           key: draft.key.slice(0, 1),
           shuffleOptions: draft.shuffleOptions,
+          ...(draft.explanation ? { explanation: draft.explanation } : {}),
         },
       };
     case 'multiple_choice':
@@ -149,6 +154,7 @@ type Problem =
   | 'points'
   | 'tags'
   | 'maxLength'
+  | 'explanation'
   | 'math'
   | 'images';
 
@@ -172,6 +178,7 @@ export function problemsOf(draft: Draft): Problem[] {
     else if (second === 'key') found.add('key');
     else if (second === 'ladder') found.add('ladder');
     else if (second === 'maxLength') found.add('maxLength');
+    else if (second === 'explanation') found.add('explanation');
     else if (second === 'statements') found.add('statements');
     else found.add('options');
   }

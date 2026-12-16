@@ -84,7 +84,7 @@ describe('Xem thử Bộ đề (Q169, Q170)', () => {
     for (const query of ['', '?showScoringRules=true']) {
       const res = await preview(id, query);
       expect(res.statusCode, res.body).toBe(200);
-      for (const forbidden of ['"key"', 'rubric', 'bí mật']) {
+      for (const forbidden of ['"key"', 'rubric', 'bí mật', 'explanation', 'Lời giải kín']) {
         expect(res.body, `${query} ${forbidden}`).not.toContain(forbidden);
       }
     }
