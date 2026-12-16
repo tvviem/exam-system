@@ -111,13 +111,13 @@ Không migration; không đổi bảng; Bộ đề cũ chạy bình thường (t
 | Rủi ro | Cách xử lý |
 |---|---|
 | Lời giải lọt trước Hé lộ vì dùng chung đường với `stem` | Lời giải chỉ nằm trong `GameQuestion` ở nhánh `revealed`, kèm ca tích hợp ở mục 4 |
-| Tin đẩy Hé lộ nặng hơn (300 điện thoại × tối đa 4.000 ký tự) | Đo lại bài tải 300 người; xem cùng lúc với việc đóng Vòng chậm (mục 6) |
+| Tin đẩy Hé lộ nặng hơn (300 điện thoại × tối đa 4.000 ký tự) | Đã đo 16/12: tin Hé lộ 1,0 → 6,6 KB mỗi điện thoại, p95 Hé lộ 321 → 338 ms (ngưỡng 1 giây); số liệu ở [architecture.md](../architecture.md) |
 | Người ra đề tưởng Bộ đề cũ tự có Lời giải | Hộp tạo Ván hiện "n/N câu có Lời giải" (Q628) |
 
 ## 6. Việc còn lại để Ván chơi "hoàn chỉnh" cho Câu chọn một
 
 1. **Lời giải** (tài liệu này).
-2. **Đóng Vòng chậm** (p95 khoảng 2 giây so với ngân sách 1 giây trong bài tải 300 người, có từ trước G3a): điều tra riêng, trước khi chủ dự án kiểm bản production.
+2. ~~**Đóng Vòng chậm**~~ Đã điều tra 16/12: không phải độ trễ của server. Đồng hồ treo tường của máy phát triển (WSL2) nhảy lùi khoảng 1,1 giây mỗi khoảng 32 giây và script đo cũ trộn hai đồng hồ; đóng vòng p95 250 ms. Chi tiết ở [architecture.md](../architecture.md).
 3. Chủ dự án kiểm toàn bộ trên production; gắn tag v0.13.0 chỉ khi chủ dự án đồng ý.
 
 Để sau: Chùm đúng/sai (G4c); bảng tổng kết và Excel tách theo đội; "tiến n bậc" theo đội.
