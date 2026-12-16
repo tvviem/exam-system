@@ -2,6 +2,7 @@
 // Đo tải Ván chơi (ADR-0014, docs/plan/van-choi-tai-lop-thiet-ke.md mục 8.5). Không chạy trong CI. Cần: `pnpm build`, pod dev-exam.
 //   pnpm --filter @exam/api load:game                 (mặc định 300 Người chơi, 5 vòng 10 giây)
 //   LOAD_PLAYERS=50 LOAD_ROUNDS=2 pnpm --filter @exam/api load:game
+//   LOAD_EXPLANATION_CHARS=0 ...                      (không kèm Lời giải; mặc định mỗi Câu có Lời giải 4.000 ký tự)
 // Mỗi Người chơi: đăng nhập, vào ván bằng Mã ván, nối Socket.IO, mỗi vòng chạm 3–5 Phương án rồi Chốt (một phần để hết giờ
 // cho server Chốt thay). Người ra đề nghe Bảng điều khiển qua socket, chờ job đóng vòng đúng hạn rồi Hé lộ.
 // Tạo cơ sở dữ liệu tạm `exam_load_game_tmp`, chạy api và worker đã build ở cổng 3111, đo rồi xóa. Thoát mã 1 nếu vượt ngưỡng.
@@ -19,6 +20,8 @@ const ROUNDS = Number(process.env.LOAD_ROUNDS ?? 5);
 const ROUND_SECONDS = Number(process.env.LOAD_ROUND_SECONDS ?? 10);
 /** Tỉ lệ Người chơi tự Chốt; còn lại để hết giờ, server Chốt thay Lựa chọn tạm. */
 const COMMIT_RATIO = 0.8;
+/** Độ dài Lời giải của mỗi Câu (ký tự); mặc định là mức tối đa (EXPLANATION_MAX_CHARS) để đo tin Hé lộ nặng nhất. 0 = không có Lời giải. */
+const EXPLANATION_CHARS = Number(process.env.LOAD_EXPLANATION_CHARS ?? 4000);
 const POOL_MAX = process.env.LOAD_DB_POOL_MAX ?? '10';
 const DB = 'exam_load_game_tmp';
 const BASE = process.env.LOAD_PG_BASE ?? 'postgres://exam:exam@127.0.0.1:5434';
@@ -34,6 +37,13 @@ const pct = (list, p) => {
   const sorted = [...list].sort((a, b) => a - b);
   return sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))] : Number.NaN;
 };
+/** `closed` theo từng vòng, để thấy vòng nào trễ (chẩn đoán đóng Vòng chậm). */
+const closedByRound = new Map();
+/** Kích thước lớn nhất của tin Hé lộ tới một điện thoại (byte). */
+const revealBytes = { max: 0 };
+/** Độ lệch giữa giờ treo tường và đồng hồ đơn điệu từ lúc script bắt đầu. WSL2/Hyper-V có thể nhảy giờ treo tường tới ~1 s. */
+const clockOrigin = { wall: Date.now(), mono: performance.now() };
+const wallSkew = () => Date.now() - clockOrigin.wall - (performance.now() - clockOrigin.mono);
 const samples = { login: [], join: [], connect: [], lean: [], leanToHost: [], commit: [], opened: [], closed: [], reveal: [] };
 const errors = [];
 const children = [];
@@ -95,7 +105,7 @@ class Client_ {
   }
 }
 
-/** Mốc (performance.now) theo vòng, do Người ra đề đặt: lúc bấm mở vòng, `deadline` quy ra đồng hồ của script, lúc bấm Hé lộ. */
+/** Mốc theo vòng, do Người ra đề đặt: lúc bấm mở vòng và lúc bấm Hé lộ (performance.now), `deadlineEpoch` (giờ treo tường). */
 const marks = new Map();
 const markOf = (ordinal) => {
   if (!marks.has(ordinal)) marks.set(ordinal, {});
@@ -131,10 +141,18 @@ async function player(i, gameCode) {
         samples.opened.push(at - mark.opened);
         void playRound(socket, joined.gameId, round, i);
       }
-      if (round.phase === 'closed' && mark.deadline) samples.closed.push(Math.max(0, at - mark.deadline));
+      if (round.phase === 'closed' && mark.deadlineEpoch) {
+        // Cả hai đầu theo giờ treo tường: `deadline` do server đặt và tin tới điện thoại. Không quy qua `performance.now`
+        // (xem `wallSkew`: đồng hồ treo tường nhảy giữa vòng sẽ cộng sai cho cả phòng).
+        const late = Math.max(0, Date.now() - mark.deadlineEpoch);
+        samples.closed.push(late);
+        (closedByRound.get(round.ordinal) ?? closedByRound.set(round.ordinal, []).get(round.ordinal)).push(late);
+      }
       if (round.phase === 'revealed' && mark.revealed) {
         samples.reveal.push(at - mark.revealed);
         if (!round.result) errors.push('tin Hé lộ không có kết quả');
+        else if (EXPLANATION_CHARS > 0 && !round.result.explanation) errors.push('tin Hé lộ thiếu Lời giải');
+        revealBytes.max = Math.max(revealBytes.max, Buffer.byteLength(JSON.stringify(state)));
       }
       if (round.phase !== 'revealed' && JSON.stringify(state).includes('"key"')) errors.push('LỘ ĐÁP ÁN trước Hé lộ');
     });
@@ -233,7 +251,12 @@ async function main() {
       stem: textDoc(`Câu ${k + 1}`),
       defaultPoints: 1,
       tags: [],
-      payload: { options, key: ['a'], shuffleOptions: false },
+      payload: {
+        options,
+        key: ['a'],
+        shuffleOptions: false,
+        ...(EXPLANATION_CHARS > 0 ? { explanation: textDoc('Lời giải. '.repeat(Math.ceil(EXPLANATION_CHARS / 10)).slice(0, EXPLANATION_CHARS)) } : {}),
+      },
     });
     items.push({ questionId: q.id, points: 1 });
   }
@@ -287,8 +310,8 @@ async function main() {
     mark.opened = performance.now();
     const opened = await teacher.call('setup', 'POST', `/games/${game.id}/rounds`);
     if (!opened) break;
-    // `deadline` của server quy ra đồng hồ của script (cùng máy nên lệch đồng hồ không đáng kể).
-    mark.deadline = performance.now() + (Date.parse(opened.round.deadline) - Date.now());
+    // `deadline` của server là mốc giờ treo tường; cùng máy nên đồng hồ của script và server trùng nhau.
+    mark.deadlineEpoch = Date.parse(opened.round.deadline);
     // Chờ job hẹn giờ đóng vòng (không Hé lộ sớm, để đo được tin hết giờ).
     const until = performance.now() + ROUND_SECONDS * 1000 + 5000;
     while (lastHost?.round?.ordinal !== ordinal || lastHost.round.phase === 'thinking') {
@@ -315,6 +338,14 @@ async function main() {
 
   console.log(`\nĐộ trễ vòng lặp của chính script đo: p99 ${(loopLag.percentile(99) / 1e6).toFixed(0)} ms, tối đa ${(loopLag.max / 1e6).toFixed(0)} ms (cao thì số đo bị phóng đại)`);
   console.log(Object.keys(samples).filter((k) => samples[k].length).map(row).join('\n'));
+  for (const [ordinal, list] of [...closedByRound].sort((a, b) => a[0] - b[0])) {
+    console.log(`  đóng vòng ${ordinal}: ${list.length} tin  p50=${pct(list, 0.5).toFixed(0)}ms  p95=${pct(list, 0.95).toFixed(0)}ms  max=${Math.max(...list).toFixed(0)}ms`);
+  }
+  const skew = wallSkew();
+  if (Math.abs(skew) > 50) {
+    console.log(`CẢNH BÁO: giờ treo tường của máy lệch ${skew.toFixed(0)} ms so với đồng hồ đơn điệu trong lúc đo (đồng hồ máy nhảy giờ; vòng nào bị nhảy sẽ dài hoặc ngắn hơn thế).`);
+  }
+  console.log(`Tin Hé lộ tới một điện thoại: lớn nhất ${(revealBytes.max / 1024).toFixed(1)} KB (Lời giải ${EXPLANATION_CHARS} ký tự)`);
   console.log(`Bảng điều khiển: ${(host.messages / playSeconds).toFixed(1)} tin/giây, trung bình ${(host.bytes / Math.max(1, host.messages) / 1024).toFixed(1)} KB, lớn nhất ${(host.maxBytes / 1024).toFixed(1)} KB, ${(host.bytes / playSeconds / 1024).toFixed(0)} KB/giây`);
   const usage = summarize(resource);
   console.log(`api + worker: CPU trung bình ${usage.averagePct.toFixed(0)}% / đỉnh ${usage.peakPct.toFixed(0)}% của 1 lõi, RAM đỉnh ${(usage.peakRss / 1048576).toFixed(0)} MB`);
