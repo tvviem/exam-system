@@ -41,6 +41,8 @@ export interface GameQuestion {
   stem: RichText;
   options: { id: string; content: RichText }[];
   key: string;
+  /** Lời giải (Q627): chỉ đi tiếp tới Người chơi, Màn chiếu và Bảng điều khiển sau Hé lộ của Vòng. */
+  explanation: RichText | null;
 }
 
 export interface GameSettingsInput {
@@ -432,7 +434,11 @@ export class LiveGameService {
       phase: phaseOf(round),
       deadline: round.deadline.toISOString(),
       serverNow: this.clock.now().toISOString(),
-      question,
+      // Bảng điều khiển thấy Đáp án đúng suốt vòng nhưng Lời giải chỉ sau Hé lộ, như Màn chiếu và điện thoại (Q629).
+      question: {
+        ...question,
+        explanation: phaseOf(round) === 'revealed' ? question.explanation : null,
+      },
       counts,
       /** Chỗ của từng người theo thứ tự vào ván, để Cảnh trên Bảng điều khiển đặt nhân vật (G2c). */
       choices: players.map((p) => ({
@@ -547,12 +553,14 @@ export class LiveGameService {
     const payload = snapshot.payload as {
       options: { id: string; content: RichText }[];
       key: string[];
+      explanation?: RichText;
     };
     return {
       questionId: snapshot.questionId,
       stem: snapshot.stem as RichText,
       options: payload.options.map(({ id, content }) => ({ id, content })),
       key: payload.key[0] as string,
+      explanation: payload.explanation ?? null,
     };
   }
 

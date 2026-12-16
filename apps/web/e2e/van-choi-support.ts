@@ -7,9 +7,13 @@ export const rich = (text: string) => ({
   type: 'doc',
   content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
 });
+export const EXPLANATION = 'Hà Nội là thủ đô từ năm 1010, thời Lý Thái Tổ dời đô về Thăng Long.';
 export const empty = { type: 'doc', content: [{ type: 'paragraph' }] };
 
-/** Bộ đề ba Câu chọn một ở hai Chủ đề (Đáp án đúng là Phương án A), Phát hành, qua API của Người ra đề. */
+/**
+ * Bộ đề ba Câu chọn một ở hai Chủ đề (Đáp án đúng là Phương án A), Phát hành, qua API của Người ra đề. Chỉ câu đầu có
+ * Lời giải (`EXPLANATION`).
+ */
 export async function seedExam(examiner: Page, tag: string) {
   const headers = { origin: ORIGIN };
   const post = async (url: string, data: unknown) => {
@@ -26,7 +30,7 @@ export async function seedExam(examiner: Page, tag: string) {
     [geo.id, 'nhận biết', 'Sông dài nhất Việt Nam?', 'Sông Đồng Nai', 'Sông Hồng'],
     [math.id, 'vận dụng', 'Hai cộng hai bằng mấy?', 'Bốn', 'Năm'],
   ];
-  for (const [topicId, level, stem, right, wrong] of rounds) {
+  for (const [index, [topicId, level, stem, right, wrong]] of rounds.entries()) {
     questions.push(
       await post('/api/questions', {
         topicId,
@@ -41,6 +45,7 @@ export async function seedExam(examiner: Page, tag: string) {
           ],
           key: ['o1'],
           shuffleOptions: false,
+          ...(index === 0 ? { explanation: rich(EXPLANATION) } : {}),
         },
       }),
     );

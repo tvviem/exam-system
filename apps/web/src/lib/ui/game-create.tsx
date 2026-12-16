@@ -112,6 +112,14 @@ function CreateGameDialog({ onClose }: { onClose: () => void }) {
               {chosen.length === 0
                 ? t('game.create.noneChosen')
                 : t('game.create.chosen', { count: chosen.length, minutes })}
+              {chosen.length > 0 && (
+                <span className="block font-normal text-fg-muted">
+                  {t('game.create.explanationCount', {
+                    with: chosen.filter((q) => q.hasExplanation).length,
+                    total: chosen.length,
+                  })}
+                </span>
+              )}
             </p>
             <div className="flex flex-wrap gap-2">
               <Button onClick={onClose}>{t('common.cancel')}</Button>
@@ -304,6 +312,9 @@ function QuestionStep({
           {t('game.create.skippedNote', { count: choice.skipped })}
         </p>
       )}
+      {choice.questions.some((q) => !q.hasExplanation) && (
+        <p className="text-sm text-fg-muted">{t('game.create.explanationMissing')}</p>
+      )}
       <TextField
         id="game-seconds"
         label={t('game.create.seconds')}
@@ -399,6 +410,9 @@ function TopicQuestions({
           />
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="wrap-anywhere">{question.preview}</span>
+            {question.hasExplanation && (
+              <span className="text-sm text-success">{t('game.create.withExplanation')}</span>
+            )}
             {question.tags.length > 0 && (
               <span className="text-sm text-fg-muted wrap-anywhere">
                 {question.tags.join(' · ')}

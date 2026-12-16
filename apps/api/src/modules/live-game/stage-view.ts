@@ -41,6 +41,8 @@ export interface StageView {
     committed: number;
     counts: Record<string, number> | null;
     answer: string | null;
+    /** Lời giải của câu; khóa chỉ có sau Hé lộ và khi câu có Lời giải (Q629). */
+    explanation?: RichText;
   } | null;
 }
 
@@ -65,7 +67,12 @@ export interface StageSource {
     phase: 'thinking' | 'closed' | 'revealed';
     deadline: string;
     serverNow: string;
-    question: { stem: RichText; options: { id: string; content: RichText }[]; key: string };
+    question: {
+      stem: RichText;
+      options: { id: string; content: RichText }[];
+      key: string;
+      explanation: RichText | null;
+    };
     commits: Map<string, string>;
     leans: Map<string, string>;
   } | null;
@@ -136,6 +143,9 @@ export function projectStage({ game, players, scores, round }: StageSource): Sta
           committed: rows.filter((r) => r.committed).length,
           counts: showChoices ? counts : null,
           answer: revealed ? round.question.key : null,
+          ...(revealed && round.question.explanation
+            ? { explanation: round.question.explanation }
+            : {}),
         }
       : null,
   };

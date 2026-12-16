@@ -19,6 +19,7 @@ import { useStageSound } from '../stage/use-stage-sound';
 import { useNow } from '../use-now';
 import { ErrorMessage } from '.';
 import { ListSkeleton } from './admin';
+import { StageExplanation } from './explanation';
 import { RichTextView } from './rich-text-view';
 import { TeamBadge } from './team-badge';
 
@@ -166,6 +167,10 @@ function StageBody({ view, receivedAt }: { view: StageView; receivedAt: number }
             columns={options.length > 2 ? 2 : 1}
           />
         </div>
+      )}
+
+      {shown && round?.explanation && (
+        <StageExplanation key={round.ordinal} doc={round.explanation} />
       )}
 
       {phase === 'lobby' && <Lobby view={view} />}

@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { signIn } from './take-support';
-import { seedExam } from './van-choi-support';
+import { EXPLANATION, seedExam } from './van-choi-support';
 
 // Ván chơi G1c (docs/plan/van-choi-g1.md mục 5, seam 4): một ván hai câu từ đầu đến cuối với hai trình duyệt. Câu 1 Người chơi
 // chạm rồi Chốt; câu 2 chỉ chạm, không Chốt, và thấy "Hết giờ: đã chốt…" do server Chốt thay. Đồng hồ thật (vòng 5 giây).
@@ -52,6 +52,8 @@ test('một ván hai câu: Chốt câu 1, câu 2 chỉ chạm thì hết giờ �
     .getByRole('button', { name: `Chọn cả các câu đang hiện của Chủ đề Địa lý ${project}` })
     .click();
   await expect(dialog.getByText('Đã chọn 2 câu · khoảng 1 phút')).toBeVisible();
+  // Lời giải (Q628): chỉ câu đầu có, hộp tạo ván báo rõ để Người ra đề biết trước.
+  await expect(dialog.getByText('1/2 câu đã chọn có Lời giải.')).toBeVisible();
   await dialog.getByLabel('Thời gian mỗi câu (giây)').fill('5');
   await expect(dialog.getByLabel('Cảnh')).toHaveValue('ben-dao');
   await dialog.getByLabel('Cảnh').selectOption('tram-vu-tru');
@@ -121,6 +123,15 @@ test('một ván hai câu: Chốt câu 1, câu 2 chỉ chạm thì hết giờ �
   await expect(player.getByText(/^Đúng! \+1\.\d{3} điểm$/)).toBeVisible();
   await expect(stage.locator('[data-key]')).toHaveCount(1);
   await expect(stage.getByText('✓ Đúng')).toBeVisible();
+  // Lời giải hiện sau Hé lộ ở cả ba nơi (Q629, Q632); Màn chiếu gấp lại được để lộ Cảnh.
+  await expect(player.getByRole('region', { name: 'Lời giải' })).toContainText(EXPLANATION);
+  await expect(examiner.getByRole('region', { name: 'Lời giải' })).toContainText(EXPLANATION);
+  const stageExplanation = stage.getByRole('region', { name: 'Lời giải' });
+  await expect(stageExplanation).toContainText(EXPLANATION);
+  await stage.getByRole('button', { name: 'Ẩn Lời giải' }).click();
+  await expect(stageExplanation).toBeHidden();
+  await stage.getByRole('button', { name: 'Hiện Lời giải' }).click();
+  await expect(stageExplanation).toBeVisible();
 
   // Câu 2: chỉ chạm Sông Hồng, không Chốt; hết giờ server Chốt thay.
   await examiner.getByRole('button', { name: 'Bắt đầu câu 2' }).click();
@@ -132,6 +143,10 @@ test('một ván hai câu: Chốt câu 1, câu 2 chỉ chạm thì hết giờ �
   await expect(examiner.getByText('Hết giờ')).toBeVisible();
   await examiner.getByRole('button', { name: 'Hé lộ' }).click();
   await expect(player.getByText('Chưa đúng. Đáp án: A')).toBeVisible();
+  // Câu 2 không có Lời giải: không còn khung Lời giải của câu trước ở đâu cả.
+  await expect(player.getByRole('region', { name: 'Lời giải' })).toHaveCount(0);
+  await expect(examiner.getByRole('region', { name: 'Lời giải' })).toHaveCount(0);
+  await expect(stage.getByRole('region', { name: 'Lời giải' })).toHaveCount(0);
 
   // Tổng kết cho Người ra đề (G3c): Bản đồ phân vân của các vòng đã Hé lộ, danh sách cần kèm thu gọn, tải Excel.
   const summaryPanel = examiner.getByRole('region', { name: 'Tổng kết', exact: true });

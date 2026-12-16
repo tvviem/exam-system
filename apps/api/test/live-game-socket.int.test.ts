@@ -5,6 +5,7 @@ import {
   type LiveAck,
   type LiveCommitAck,
   REALTIME_PATH,
+  textDoc,
 } from '@exam/shared';
 import { io, type Socket } from 'socket.io-client';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -268,6 +269,7 @@ describe('Hé lộ qua socket', () => {
     const { body: revealed } = await states.until((s) => s.round?.phase === 'revealed');
     expect(revealed.round?.result).toEqual({
       key: 'o2',
+      explanation: textDoc('Lời giải kín: đạo hàm của x² là 2x'),
       correct: true,
       points: 1300,
       rank: { before: 1, now: 1, of: 2 },

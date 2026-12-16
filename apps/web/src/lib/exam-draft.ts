@@ -23,6 +23,8 @@ export interface DraftQuestion {
   tags: string[];
   defaultPoints: number;
   archived: boolean;
+  /** Chi tiết Bộ đề đã Phát hành: bản chụp của câu có Lời giải (Q628). */
+  hasExplanation?: boolean;
   /** Số Ván chơi đã Hé lộ đáp án câu này; chỉ có khi lấy từ danh sách ngân hàng. */
   revealedGames?: number;
 }

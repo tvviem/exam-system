@@ -46,6 +46,15 @@ describe('gameQuestions', () => {
   });
 });
 
+describe('Lời giải của câu (Q628)', () => {
+  it('đọc cờ hasExplanation từ chi tiết Bộ đề; thiếu cờ là không có', () => {
+    const withIt = item('a', 'Quy trình', []);
+    withIt.question.hasExplanation = true;
+    const { questions } = gameQuestions(exam([withIt, item('b', 'Quy trình', [])]));
+    expect(questions.map((q) => q.hasExplanation)).toEqual([true, false]);
+  });
+});
+
 describe('groupByTopic', () => {
   const { questions } = gameQuestions(
     exam(
