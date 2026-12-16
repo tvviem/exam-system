@@ -20,6 +20,8 @@ export function singleChoice(
       ],
       key: ['o2'],
       shuffleOptions: true,
+      // Lời giải (Q627): mọi bài kiểm "không lọt ra Người dự thi" đều đi qua câu có Lời giải.
+      explanation: textDoc('Lời giải kín: đạo hàm của x² là 2x'),
     },
     ...rest,
   } as QuestionInput;

@@ -61,7 +61,17 @@ test('Người ra đề tạo Chủ đề rồi soạn đủ 4 loại câu hỏi
   await typeIn(page, 'Phương án B', '2x');
   await expect(page.getByRole('button', { name: 'Lưu', exact: true })).toBeDisabled(); // chưa chọn đáp án
   await page.getByRole('radio', { name: /Phương án B/ }).check();
+  // Lời giải (Q627): chỉ Câu chọn một, không có nút chèn hình (Q630), lưu rồi mở lại vẫn còn.
+  await typeIn(page, 'Lời giải', 'Đạo hàm của x^n là n·x^(n−1) nên (x²)′ = 2x.');
+  const imageButton = (label: string) =>
+    page
+      .getByRole('toolbar', { name: `Định dạng cho ${label}` })
+      .getByRole('button', { name: 'Hình minh họa' });
+  await expect(imageButton('Lời giải')).toHaveCount(0);
+  await expect(imageButton('Phần dẫn')).toHaveCount(1);
   await saveQuestion(page);
+  await page.reload();
+  await expect(page.getByRole('textbox', { name: 'Lời giải' })).toContainText('nên (x²)′ = 2x.');
 
   // --- Chọn nhiều ---
   await page.goto('/examiner/questions');
@@ -69,6 +79,7 @@ test('Người ra đề tạo Chủ đề rồi soạn đủ 4 loại câu hỏi
   await typeIn(page, 'Phần dẫn', 'Chọn các số nguyên tố');
   await typeIn(page, 'Phương án A', '2');
   await typeIn(page, 'Phương án B', '4');
+  await expect(page.getByRole('textbox', { name: 'Lời giải' })).toHaveCount(0); // đợt này chỉ Câu chọn một
   await page.getByRole('button', { name: 'Thêm Phương án' }).click();
   await typeIn(page, 'Phương án C', '7');
   await page.getByRole('checkbox', { name: /Phương án A/ }).check();

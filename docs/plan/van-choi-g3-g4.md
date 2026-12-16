@@ -1,6 +1,6 @@
 # Kế hoạch Ván chơi G3 và G4: tổng kết, thống kê, loại câu, đội, nhãn đáp án
 
-> Trạng thái: **accepted** (15/12/2026): chủ dự án đồng ý Q621–Q626 theo đề xuất. Dựa trên [van-choi-tai-lop-thiet-ke.md](van-choi-tai-lop-thiet-ke.md) mục 5.3, 5.4, 7, 9 (đã accepted); G1 [van-choi-g1.md](van-choi-g1.md), G2 [van-choi-g2.md](van-choi-g2.md) đã làm xong. Số quyết định tiếp theo: Q627.
+> Trạng thái: **accepted** (15/12/2026): chủ dự án đồng ý Q621–Q626 theo đề xuất. Dựa trên [van-choi-tai-lop-thiet-ke.md](van-choi-tai-lop-thiet-ke.md) mục 5.3, 5.4, 7, 9 (đã accepted); G1 [van-choi-g1.md](van-choi-g1.md), G2 [van-choi-g2.md](van-choi-g2.md) đã làm xong. Số quyết định tiếp theo: Q633.
 
 ## 1. Việc đã có, việc còn lại
 
@@ -105,6 +105,8 @@ Câu chọn nhiều: để sau như thiết kế gốc.
 - Hướng B (Q591) để sau.
 
 ## 6. Lời giải (Q590): thiết kế riêng
+
+> Đã thiết kế và được chấp nhận: xem [van-choi-loi-giai-thiet-ke.md](van-choi-loi-giai-thiet-ke.md) (Q627–Q632). Phần dưới là câu hỏi ban đầu.
 
 Đụng mô hình dữ liệu ngân hàng và mẫu nhập Excel nên **không** gộp vào các PR trên. Đề xuất viết tài liệu riêng khi G3b xong, với các câu hỏi cần chốt:
 

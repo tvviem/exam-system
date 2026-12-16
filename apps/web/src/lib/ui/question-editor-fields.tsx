@@ -230,6 +230,25 @@ export function ChoiceFields({
           <option value="all_or_nothing">{t('questionBank.rule.all_or_nothing')}</option>
         </SelectField>
       )}
+      {!multiple && (
+        <div className="flex flex-col gap-2">
+          <FieldLabel htmlFor="explanation">{t('questionBank.explanation')}</FieldLabel>
+          <p className="text-sm text-fg-muted">{t('questionBank.explanationHint')}</p>
+          <Rich
+            id="explanation"
+            label={t('questionBank.explanation')}
+            value={draft.explanation ?? { type: 'doc', content: [{ type: 'paragraph' }] }}
+            onChange={(explanation) =>
+              setDraft((d) => ({ ...d, explanation: isEmptyDoc(explanation) ? null : explanation }))
+            }
+            invalid={problems.includes('explanation')}
+            allowImages={false}
+          />
+          {problems.includes('explanation') && (
+            <p className="text-sm text-danger">{t('questionBank.problem.explanation')}</p>
+          )}
+        </div>
+      )}
     </Card>
   );
 }

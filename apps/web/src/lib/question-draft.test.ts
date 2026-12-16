@@ -1,4 +1,4 @@
-import { type QuestionInput, textDoc } from '@exam/shared';
+import { EXPLANATION_MAX_CHARS, type QuestionInput, textDoc } from '@exam/shared';
 import { describe, expect, it } from 'vitest';
 import {
   addOption,
@@ -118,6 +118,59 @@ describe('bản nháp Câu hỏi', () => {
     cluster.clusterRule = 'ladder';
     cluster.ladder = [0, 0.8, 0.2, 1];
     expect(problemsOf(cluster)).toContain('ladder');
+  });
+});
+
+describe('Lời giải trong bản nháp (Q627)', () => {
+  type Single = Extract<QuestionInput, { type: 'single_choice' }>;
+  const saved = (input: QuestionInput) => ({
+    ...input,
+    id: 'q1',
+    version: 1,
+    createdAt: '',
+    updatedAt: '',
+    archivedAt: null,
+    usage: { draftExams: [], publishedCount: 0 },
+  });
+
+  it('Câu chọn một có Lời giải thì gửi lên; để trống thì không có khóa', () => {
+    const draft = filled('single_choice');
+    expect((toInput(draft) as Single).payload).not.toHaveProperty('explanation');
+    draft.explanation = textDoc('Vì mỗi phần tử có hai lựa chọn.');
+    expect((toInput(draft) as Single).payload.explanation).toEqual(draft.explanation);
+  });
+
+  it('nạp Câu hỏi có Lời giải rồi chuyển lại cho ra đúng dữ liệu ban đầu', () => {
+    const draft = filled('single_choice');
+    draft.explanation = textDoc('Giải thích');
+    const original = toInput(draft);
+    expect(toInput(draftFromQuestion(saved(original)))).toEqual(original);
+  });
+
+  it('đổi sang Câu chọn nhiều thì Lời giải không đi theo (đợt này chỉ Câu chọn một)', () => {
+    const draft = filled('single_choice');
+    draft.explanation = textDoc('Giải thích');
+    draft.type = 'multiple_choice';
+    expect(problemsOf(draft)).toEqual([]);
+    expect((toInput(draft) as { payload: object }).payload).not.toHaveProperty('explanation');
+  });
+
+  it('Lời giải quá dài hoặc có ảnh báo riêng là "explanation", không đổ lỗi cho Phương án', () => {
+    const tooLong = filled('single_choice');
+    tooLong.explanation = textDoc('x'.repeat(EXPLANATION_MAX_CHARS + 1));
+    expect(problemsOf(tooLong)).toEqual(['explanation']);
+    const withImage = filled('single_choice');
+    withImage.explanation = {
+      type: 'doc',
+      content: [
+        { type: 'paragraph', content: [{ type: 'text', text: 'Xem hình' }] },
+        {
+          type: 'image',
+          attrs: { illustrationId: '0b9f2c5e-3f43-4c8e-9a35-5f4f3b0d1a11', alt: 'Hình' },
+        },
+      ],
+    };
+    expect(problemsOf(withImage)).toEqual(['explanation']);
   });
 });
 

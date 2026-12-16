@@ -1190,6 +1190,8 @@
     "maxLengthHint": "Từ 100 đến 5.000 ký tự.",
     "rubric": "Hướng dẫn chấm",
     "rubricHint": "Chỉ bạn thấy, không hiển thị cho Người dự thi.",
+    "explanation": "Lời giải",
+    "explanationHint": "Không bắt buộc. Hiện cho cả lớp sau khi Hé lộ trong Ván chơi, không bao giờ hiện cho Người dự thi trong Phiên thi. Tối đa 4.000 ký tự, có công thức và mã lệnh, không có hình. Bộ đề đã Phát hành trước đây không có Lời giải mới: Nhân bản Bộ đề rồi Phát hành lại.",
     "essayBox": "Người dự thi viết câu trả lời ở đây (tối đa {{max}} ký tự).",
     "preview": "Xem thử",
     "showAnswer": "Hiện Đáp án đúng",
@@ -1223,6 +1225,7 @@
       "points": "Điểm từ 0,05 đến 100, bước 0,05.",
       "tags": "Mỗi tag 1–30 ký tự, tối đa 10 tag.",
       "maxLength": "Từ 100 đến 5.000.",
+      "explanation": "Lời giải tối đa 4.000 ký tự và không có hình.",
       "topic": "Hãy chọn một Chủ đề. Nếu chưa có, tạo Chủ đề ở trang Ngân hàng câu hỏi.",
       "math": "Một Câu hỏi có tối đa 50 công thức và 10.000 ký tự công thức.",
       "images": "Một Câu hỏi có tối đa 10 hình minh họa."
@@ -1236,6 +1239,7 @@
       "points": "điểm",
       "tags": "tags",
       "maxLength": "số ký tự tối đa",
+      "explanation": "Lời giải",
       "topic": "Chủ đề",
       "math": "số công thức",
       "images": "số hình minh họa"

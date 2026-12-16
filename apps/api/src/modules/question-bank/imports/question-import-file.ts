@@ -1,6 +1,7 @@
 import {
   CODE_MAX_CHARS,
   CODE_MAX_LINES,
+  EXPLANATION_MAX_CHARS,
   ITEM_MAX_CHARS,
   MATH_MAX_PER_QUESTION,
   normalizeForSearch,
@@ -96,6 +97,7 @@ type Field =
   | 'ladder'
   | 'maxLength'
   | 'rubric'
+  | 'explanation'
   | 'tags'
   | `item${number}`;
 type TextOf = (field: Field) => string;
@@ -105,7 +107,7 @@ interface Part {
   payload: unknown;
   /** Phương án hoặc Mệnh đề (giới hạn `ITEM_MAX_CHARS`). */
   items: RichText[];
-  /** Hướng dẫn chấm (giới hạn như Phần dẫn). */
+  /** Hướng dẫn chấm hoặc Lời giải: kiểm mã lệnh và công thức như Phần dẫn (giới hạn ký tự do bộ đọc của Loại đó kiểm). */
   notes: RichText[];
 }
 
@@ -159,6 +161,7 @@ const COMMON_HEADERS: Record<string, Field> = {
   'bac thang': 'ladder',
   'do dai toi da': 'maxLength',
   'huong dan cham': 'rubric',
+  'loi giai': 'explanation',
   tags: 'tags',
   tag: 'tags',
 };
@@ -300,10 +303,15 @@ function readChoice(text: TextOf, multiple: boolean): Part | ImportRowErrorCode 
   const key = indexes.map((i) => `o${i + 1}`);
 
   if (!multiple) {
+    // Lời giải (Q631) chỉ có ở "Chọn một"; cột này ở các sheet khác bị bỏ qua.
+    const explanation = cellToDoc(text('explanation'));
+    if (explanation && plainTextOf(explanation).length > EXPLANATION_MAX_CHARS) {
+      return 'field_too_long';
+    }
     return {
-      payload: { options, key, shuffleOptions: true },
+      payload: { options, key, shuffleOptions: true, ...(explanation ? { explanation } : {}) },
       items: items.docs,
-      notes: [],
+      notes: explanation ? [explanation] : [],
     };
   }
   const rule = parseScoringRule(text('scoringRule'), ['proportional', 'all_or_nothing']);

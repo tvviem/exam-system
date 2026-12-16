@@ -169,7 +169,11 @@ _Avoid_: ý, câu con
 
 **Đáp án đúng** (`Key`):
 Tập Phương án đúng, hoặc giá trị đúng/sai của từng Mệnh đề, dùng để chấm tự động.
-_Avoid_: lời giải
+_Avoid_: lời giải (khái niệm khác, xem **Lời giải**)
+
+**Lời giải** (`Explanation`):
+Phần giải thích tùy chọn của một Câu chọn một: vì sao Phương án đó đúng, hoặc công thức giải nhanh. Chỉ hiện trong Ván chơi, sau Hé lộ của chính Vòng đó; không bao giờ đến Người dự thi trong Phiên thi. Nằm trong bản chụp Bộ đề khi Phát hành, nên Bộ đề đã Phát hành trước khi Câu hỏi có Lời giải thì không có (Nhân bản Bộ đề rồi Phát hành lại). Không phải Đáp án đúng và không phải Hướng dẫn chấm của Câu tự luận.
+_Avoid_: đáp án chi tiết, hướng dẫn giải
 
 **Quy tắc chấm** (`ScoringRule`):
 Cách quy đổi Câu trả lời thành điểm cho câu có nhiều thành phần: *Tỷ lệ* (`Proportional`), *Đúng hết* (`AllOrNothing`) hoặc *Bậc thang* (`Ladder`, chỉ dùng cho Chùm đúng/sai).

@@ -26,6 +26,7 @@ const single = () =>
     ],
     key: ['o2'],
     shuffleOptions: true,
+    explanation: rt('Lời giải kín'),
   });
 const essay = () => item('essay', { maxLength: 500, rubric: rt('Hướng dẫn chấm bí mật') });
 
@@ -129,6 +130,8 @@ describe('toPaperSpec: từ nội dung Bộ đề đã Phát hành sang dữ li�
       'ladder',
       'scoringRule',
       'o2',
+      'explanation',
+      'Lời giải kín',
     ]) {
       expect(dump).not.toContain(secret);
     }

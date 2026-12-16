@@ -8,7 +8,12 @@ const stem = textDoc('Phần dẫn');
 const single = {
   type: 'single_choice' as const,
   stem,
-  payload: { options: [o('a'), o('b')], key: ['a'], shuffleOptions: true },
+  payload: {
+    options: [o('a'), o('b')],
+    key: ['a'],
+    shuffleOptions: true,
+    explanation: textDoc('Lời giải kín'),
+  },
 };
 const multiple = {
   type: 'multiple_choice' as const,
@@ -48,6 +53,8 @@ describe('candidateViewOf (Q170): làm sạch bằng danh sách cho phép', () =
         expect(json, question.type).not.toContain('"key"');
         expect(json, question.type).not.toContain('rubric');
         expect(json, question.type).not.toContain('bí mật');
+        expect(json, question.type).not.toContain('explanation');
+        expect(json, question.type).not.toContain('Lời giải kín');
       }
     }
   });
