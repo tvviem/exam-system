@@ -71,3 +71,52 @@ export async function seedExam(examiner: Page, tag: string) {
   await post(`/api/exams/${exam.id}/publish`, { version: (await saved.json()).version });
   return exam.id as string;
 }
+
+export const CLUSTER_LEAD = 'Cho hàm số f(x) = x³ trên tập số thực.';
+export const STATEMENTS = ['f đồng biến trên R', 'f có cực trị'];
+
+/** Bộ đề một Câu chùm đúng/sai hai Mệnh đề (đúng, sai), Phát hành, qua API của Người ra đề (G4c). */
+export async function seedClusterExam(examiner: Page, tag: string) {
+  const headers = { origin: ORIGIN };
+  const post = async (url: string, data: unknown) => {
+    const res = await examiner.request.post(url, { headers, data });
+    expect(res.ok(), await res.text()).toBe(true);
+    return res.json();
+  };
+  const topic = await post('/api/topics', { name: `Giải tích ${tag}` });
+  const question = await post('/api/questions', {
+    topicId: topic.id,
+    tags: [],
+    type: 'true_false_cluster',
+    stem: rich(`${CLUSTER_LEAD} ${tag}`),
+    defaultPoints: 1,
+    payload: {
+      statements: STATEMENTS.map((content, i) => ({
+        id: `s${i + 1}`,
+        content: rich(content),
+        key: i === 0,
+      })),
+      scoringRule: 'proportional',
+    },
+  });
+  const exam = await post('/api/exams', { title: `Đề chùm ${tag}` });
+  const saved = await examiner.request.put(`/api/exams/${exam.id}`, {
+    headers,
+    data: {
+      title: `Đề chùm ${tag}`,
+      instructions: empty,
+      version: exam.version,
+      sections: [
+        {
+          id: exam.sections[0].id,
+          title: null,
+          instructions: empty,
+          items: [{ questionId: question.id, points: 1 }],
+        },
+      ],
+    },
+  });
+  expect(saved.ok(), await saved.text()).toBe(true);
+  await post(`/api/exams/${exam.id}/publish`, { version: (await saved.json()).version });
+  return exam.id as string;
+}

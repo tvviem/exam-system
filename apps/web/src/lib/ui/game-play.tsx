@@ -31,6 +31,7 @@ import { Explanation } from './explanation';
 import { PlayerSummaryCards } from './game-summary';
 import { MediaSourceContext } from './illustration-image';
 import { RichTextView } from './rich-text-view';
+import { StatementBlock } from './statement-block';
 import { TeamBadge } from './team-badge';
 
 // Điện thoại của Người chơi (docs/plan/van-choi-g1.md mục 1, ui-design mục 18): câu hỏi, nút Phương án, nút Chốt, kết quả sau
@@ -187,6 +188,7 @@ function PlayRound({ view, round: live }: { view: Received<PlayerState>; round: 
         )}
       </div>
       <RichTextView doc={round.question.stem} className="font-serif text-lg" />
+      {round.question.statement && <StatementBlock statement={round.question.statement} />}
       <div className="flex flex-col gap-2">
         {round.question.options.map((option, index) => {
           const selected = picked === option.id;

@@ -2769,6 +2769,7 @@
     "classLabel": "lớp"
   },
   "game": {
+    "statement": "Mệnh đề {{letter}}",
     "title": "Ván chơi",
     "intro": "Ôn tập tại lớp: chiếu Mã ván, học sinh vào bằng điện thoại, mỗi câu một vòng có giờ.",
     "listEmpty": "Chưa có Ván chơi nào. Tạo ván từ một Bộ đề đã Phát hành, chọn các câu theo Chủ đề.",
@@ -2796,8 +2797,8 @@
       "changeExam": "Đổi Bộ đề",
       "noPlayable": "Bộ đề này không có Câu chọn một nào để chơi.",
       "noMatch": "Không có câu nào khớp các tag đang lọc.",
-      "skippedNote_one": "{{count}} câu không phải Câu chọn một, không dùng được trong Ván chơi.",
-      "skippedNote_other": "{{count}} câu không phải Câu chọn một, không dùng được trong Ván chơi.",
+      "skippedNote_one": "{{count}} câu không phải Câu chọn một hay Câu chùm đúng/sai, không dùng được trong Ván chơi.",
+      "skippedNote_other": "{{count}} câu không phải Câu chọn một hay Câu chùm đúng/sai, không dùng được trong Ván chơi.",
       "topicCount": "{{count}}/{{total}} câu đã chọn",
       "withExplanation": "Có Lời giải",
       "explanationCount": "{{with}}/{{total}} câu đã chọn có Lời giải.",
@@ -2809,6 +2810,10 @@
       "noneChosen": "Chưa chọn câu nào.",
       "chosen_one": "Đã chọn {{count}} câu · khoảng {{minutes}} phút",
       "chosen_other": "Đã chọn {{count}} câu · khoảng {{minutes}} phút",
+      "chosenRounds_one": "Đã chọn {{count}} câu · {{rounds}} Vòng · khoảng {{minutes}} phút",
+      "chosenRounds_other": "Đã chọn {{count}} câu · {{rounds}} Vòng · khoảng {{minutes}} phút",
+      "clusterRounds_one": "Câu chùm đúng/sai: {{count}} Mệnh đề, mỗi Mệnh đề một Vòng",
+      "clusterRounds_other": "Câu chùm đúng/sai: {{count}} Mệnh đề, mỗi Mệnh đề một Vòng",
       "leaderboard": "Bảng xếp hạng",
       "leaderboardHint": "Màn chiếu và Bảng điều khiển hiện bảng sau mỗi lần Hé lộ; \"Tắt\" thì không xếp hạng và điện thoại cũng không báo thứ hạng.",
       "leaderboardMode": {

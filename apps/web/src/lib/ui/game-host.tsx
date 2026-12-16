@@ -40,6 +40,7 @@ import { MediaSourceContext } from './illustration-image';
 import { PageHeader } from './page-header';
 import { RichTextView } from './rich-text-view';
 import { SceneSelect } from './scene-select';
+import { StatementBlock } from './statement-block';
 import { TeamBadge } from './team-badge';
 
 // Bảng điều khiển ván dạng danh sách (docs/plan/van-choi-g1.md mục 1): Mã ván, Người chơi, số người theo từng Phương án, ai
@@ -380,6 +381,7 @@ function HostRound({
         </span>
       </div>
       <RichTextView doc={round.question.stem} className="font-serif text-lg" />
+      {round.question.statement && <StatementBlock statement={round.question.statement} />}
       <ul className="flex flex-col gap-2">
         {round.question.options.map((option, index) => {
           const count = round.counts[option.id] ?? 0;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ExamDetail } from './exams';
-import { gameQuestions, groupByTopic } from './game-questions';
+import { gameQuestions, groupByTopic, totalRounds } from './game-questions';
 
 type Item = ExamDetail['sections'][number]['items'][number];
 const item = (
@@ -43,6 +43,35 @@ describe('gameQuestions', () => {
       ]),
     );
     expect(result.tagCounts).toHaveLength(2);
+  });
+});
+
+describe('Câu chùm đúng/sai (G4c)', () => {
+  const chum = (id: string, statements: number) => {
+    const c = item(id, 'Giải tích', [], 'true_false_cluster');
+    c.question.statementCount = statements;
+    return c;
+  };
+
+  it('chơi được: mỗi Mệnh đề là một Vòng; không có Lời giải', () => {
+    const { questions, skipped } = gameQuestions(exam([item('a', 'Giải tích', []), chum('b', 3)]));
+    expect(questions.map((q) => [q.questionId, q.cluster, q.rounds])).toEqual([
+      ['a', false, 1],
+      ['b', true, 3],
+    ]);
+    expect(skipped).toBe(0);
+  });
+
+  it('Câu chùm không có Mệnh đề nào (bản chụp cũ) bị bỏ qua như loại không chơi được', () => {
+    const { questions, skipped } = gameQuestions(exam([chum('b', 0)]));
+    expect(questions).toEqual([]);
+    expect(skipped).toBe(1);
+  });
+
+  it('totalRounds cộng số Vòng của các câu đã chọn', () => {
+    const { questions } = gameQuestions(exam([item('a', 'Giải tích', []), chum('b', 3)]));
+    expect(totalRounds(questions)).toBe(4);
+    expect(totalRounds([])).toBe(0);
   });
 });
 

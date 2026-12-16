@@ -21,6 +21,7 @@ import { ErrorMessage } from '.';
 import { ListSkeleton } from './admin';
 import { StageExplanation } from './explanation';
 import { RichTextView } from './rich-text-view';
+import { StatementBlock } from './statement-block';
 import { TeamBadge } from './team-badge';
 
 // Màn chiếu cho cả lớp (docs/plan/van-choi-g2.md): Cảnh Bến đảo, sương mù, Hé lộ có hoạt họa. Nhận dữ liệu dành riêng cho
@@ -159,6 +160,11 @@ function StageBody({ view, receivedAt }: { view: StageView; receivedAt: number }
               doc={round.question.stem}
               className="font-serif text-xl leading-relaxed"
             />
+            {round.question.statement && (
+              <div className="mt-3">
+                <StatementBlock statement={round.question.statement} large />
+              </div>
+            )}
           </div>
           <OptionLegend
             options={options}

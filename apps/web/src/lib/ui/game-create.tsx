@@ -7,7 +7,12 @@ import { useTranslation } from 'react-i18next';
 import { errorMessage } from '../errors';
 import { examQuery, examsQuery } from '../exams';
 import { formatDateTime } from '../format';
-import { type GameQuestionChoice, gameQuestions, groupByTopic } from '../game-questions';
+import {
+  type GameQuestionChoice,
+  gameQuestions,
+  groupByTopic,
+  totalRounds,
+} from '../game-questions';
 import { createGame, LEADERBOARD_MODES, type LeaderboardMode } from '../games';
 import type { SceneId } from '../stage/stage-model';
 import { useDebounced } from '../use-debounced';
@@ -71,7 +76,10 @@ function CreateGameDialog({ onClose }: { onClose: () => void }) {
   const choice = exam && detail.data ? gameQuestions(detail.data) : null;
   // Gửi theo thứ tự trong Bộ đề (server cũng giữ thứ tự này).
   const chosen = (choice?.questions ?? []).filter((q) => selected.has(q.questionId));
-  const minutes = Math.max(1, Math.round((chosen.length * (validSeconds ? value : 20)) / 60));
+  const rounds = totalRounds(chosen);
+  const minutes = Math.max(1, Math.round((rounds * (validSeconds ? value : 20)) / 60));
+  // Lời giải chỉ có ở Câu chọn một (Q627): Câu chùm không tính vào "n/N câu có Lời giải".
+  const explainable = chosen.filter((q) => !q.cluster);
 
   // Đổi Bộ đề thì bỏ các câu và lọc đã chọn (đặt lại trong hàm xử lý sự kiện, ADR-0011).
   const pickExam = (next: { id: string; title: string } | null) => {
@@ -111,12 +119,14 @@ function CreateGameDialog({ onClose }: { onClose: () => void }) {
             <p className="text-sm font-medium" aria-live="polite">
               {chosen.length === 0
                 ? t('game.create.noneChosen')
-                : t('game.create.chosen', { count: chosen.length, minutes })}
-              {chosen.length > 0 && (
+                : rounds === chosen.length
+                  ? t('game.create.chosen', { count: chosen.length, minutes })
+                  : t('game.create.chosenRounds', { count: chosen.length, rounds, minutes })}
+              {explainable.length > 0 && (
                 <span className="block font-normal text-fg-muted">
                   {t('game.create.explanationCount', {
-                    with: chosen.filter((q) => q.hasExplanation).length,
-                    total: chosen.length,
+                    with: explainable.filter((q) => q.hasExplanation).length,
+                    total: explainable.length,
                   })}
                 </span>
               )}
@@ -312,7 +322,7 @@ function QuestionStep({
           {t('game.create.skippedNote', { count: choice.skipped })}
         </p>
       )}
-      {choice.questions.some((q) => !q.hasExplanation) && (
+      {choice.questions.some((q) => !q.cluster && !q.hasExplanation) && (
         <p className="text-sm text-fg-muted">{t('game.create.explanationMissing')}</p>
       )}
       <TextField
@@ -410,6 +420,11 @@ function TopicQuestions({
           />
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="wrap-anywhere">{question.preview}</span>
+            {question.cluster && (
+              <span className="text-sm text-fg-muted">
+                {t('game.create.clusterRounds', { count: question.rounds })}
+              </span>
+            )}
             {question.hasExplanation && (
               <span className="text-sm text-success">{t('game.create.withExplanation')}</span>
             )}
