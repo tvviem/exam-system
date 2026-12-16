@@ -169,6 +169,14 @@ describe('Câu chùm đúng/sai trong Ván chơi', () => {
     expect(results.map((r) => r.points > 0)).toEqual([true, false, true]);
   });
 
+  it('chi tiết Bộ đề đã Phát hành báo số Mệnh đề của từng câu (để hộp tạo Ván hiện số Vòng)', async () => {
+    const detail = (await api(gv, 'GET', `/exams/${examId}`)).json();
+    const counts = detail.sections[0].items.map(
+      (item: { question: { statementCount: number } }) => item.question.statementCount,
+    );
+    expect(counts).toEqual([0, STATEMENTS.length, 0]);
+  });
+
   it('Tạo lại giữ nguyên các Vòng của Mệnh đề', async () => {
     const game = await create();
     const again = (await api(gv, 'POST', `/games/${game.id}/again`)).json();

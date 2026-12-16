@@ -2504,6 +2504,40 @@
     "roleTags": ["candidate"]
   },
   {
+    "username": "e2e-vcc-gv-desktop",
+    "fullName": "Giảng viên Chùm desktop",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["examiner"]
+  },
+  {
+    "username": "e2e-vcc-sv-desktop",
+    "fullName": "Trần Người Chơi Chùm desktop",
+    "code": "VCC-D-001",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["candidate"]
+  },
+  {
+    "username": "e2e-vcc-gv-mobile",
+    "fullName": "Giảng viên Chùm mobile",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["examiner"]
+  },
+  {
+    "username": "e2e-vcc-sv-mobile",
+    "fullName": "Trần Người Chơi Chùm mobile",
+    "code": "VCC-M-001",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["candidate"]
+  },
+  {
     "username": "e2e-vd-gv-desktop",
     "fullName": "Giảng viên Đội desktop",
     "password": "mat-khau-on-dinh",

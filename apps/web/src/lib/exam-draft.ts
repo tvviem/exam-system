@@ -25,6 +25,8 @@ export interface DraftQuestion {
   archived: boolean;
   /** Chi tiết Bộ đề đã Phát hành: bản chụp của câu có Lời giải (Q628). */
   hasExplanation?: boolean;
+  /** Số Mệnh đề của Câu chùm đúng/sai trong bản chụp (mỗi Mệnh đề là một Vòng Ván chơi); loại khác là 0. */
+  statementCount?: number;
   /** Số Ván chơi đã Hé lộ đáp án câu này; chỉ có khi lấy từ danh sách ngân hàng. */
   revealedGames?: number;
 }

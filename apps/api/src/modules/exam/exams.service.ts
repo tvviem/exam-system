@@ -404,6 +404,11 @@ export class ExamsService {
                 hasExplanation: Boolean(
                   (frozen?.payload as { explanation?: unknown } | undefined)?.explanation,
                 ),
+                // Số Mệnh đề của Câu chùm đúng/sai trong bản chụp (G4c): mỗi Mệnh đề là một Vòng Ván chơi; loại khác là 0.
+                statementCount:
+                  frozen?.type === 'true_false_cluster'
+                    ? ((frozen.payload as { statements?: unknown[] }).statements?.length ?? 0)
+                    : 0,
               },
             };
           }),

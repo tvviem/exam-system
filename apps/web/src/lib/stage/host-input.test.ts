@@ -39,6 +39,7 @@ function view(
         options: [opt('o1'), opt('o2')],
         key: 'o2',
         explanation: null,
+        statement: null,
       },
       counts: {},
       committed: 0,

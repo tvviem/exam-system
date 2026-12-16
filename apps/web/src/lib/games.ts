@@ -65,6 +65,8 @@ export interface HostView {
       key: string;
       /** Lời giải; chỉ có sau Hé lộ (Q629). */
       explanation: RichText | null;
+      /** Mệnh đề của Vòng khi là Câu chùm đúng/sai; null với Câu chọn một. */
+      statement: GameStatement | null;
     };
     counts: Record<string, number>;
     /** Chỗ của từng người theo thứ tự vào ván (Cảnh trên Bảng điều khiển). */
@@ -91,7 +93,13 @@ export interface PlayerState {
     phase: RoundPhase;
     deadline: string;
     serverNow: string;
-    question: { type: 'single_choice'; stem: RichText; options: GameOption[] };
+    question: {
+      type: 'single_choice';
+      stem: RichText;
+      options: GameOption[];
+      /** Mệnh đề của Vòng khi là Câu chùm đúng/sai; vắng với Câu chọn một. */
+      statement?: GameStatement;
+    };
     me: { lean: string | null; committed: string | null; auto: boolean };
     result?: {
       key: string;
@@ -216,7 +224,7 @@ export interface StageView {
     phase: RoundPhase;
     deadline: string;
     serverNow: string;
-    question: { stem: RichText; options: GameOption[] };
+    question: { stem: RichText; options: GameOption[]; statement?: GameStatement };
     committed: number;
     counts: Record<string, number> | null;
     answer: string | null;
@@ -247,6 +255,15 @@ export const GAME_STATUS_TONE: Record<GameStatus, 'success' | 'warning' | 'neutr
 
 /** Nhãn Phương án theo thứ tự: A, B, C… */
 export const optionLetter = (index: number) => String.fromCharCode(65 + index);
+
+/** Mệnh đề của một Vòng khi câu là Câu chùm đúng/sai (G4c): `index` từ 0; Phần dẫn nằm ở `stem` của câu. */
+export interface GameStatement {
+  index: number;
+  content: RichText;
+}
+
+/** Chữ cái của Mệnh đề (a, b, c...) theo số thứ tự từ 0. */
+export const statementLetter = (index: number) => String.fromCharCode(97 + index);
 
 /** Điểm theo cách viết số của Việt Nam (1.300). */
 export const formatPoints = (points: number) => points.toLocaleString('vi-VN');
