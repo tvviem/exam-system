@@ -1,5 +1,5 @@
 import { randomInt } from 'node:crypto';
-import type { LiveScene, RichText } from '@exam/shared';
+import type { LiveScene } from '@exam/shared';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { and, asc, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import { ApiError, validationFailed } from '../../common/api-error';
@@ -9,6 +9,7 @@ import { EXAM_CONTENT, type ExamContentProvider } from '../../common/exam-conten
 import { uniqueViolationOf } from '../../common/pg-error';
 import { type Database, DB, type Transaction } from '../../db/db.module';
 import { JOB_QUEUE, type JobQueue } from '../../queue/job-queue';
+import { type GameQuestion, gameQuestionOf, roundsOf } from './game-question';
 import { LeanStore } from './lean-store';
 import { LiveEvents } from './live-events';
 import {
@@ -17,6 +18,7 @@ import {
   liveGamePlayers,
   liveGameRounds,
   liveGames,
+  type RoundPlan,
 } from './live-game.schema';
 import { roundPoints } from './round-points';
 import { projectStage, type StageView } from './stage-view';
@@ -33,17 +35,7 @@ const IDLE_END_MS = 3 * 60 * 60 * 1000;
 export type Game = typeof liveGames.$inferSelect;
 export type Round = typeof liveGameRounds.$inferSelect;
 export type RoundPhase = 'thinking' | 'closed' | 'revealed';
-
-/** Câu chọn một như Ván chơi cần, đọc từ bản chụp; `key` chỉ dùng ở server và Bảng điều khiển. */
-export interface GameQuestion {
-  /** Câu hỏi gốc, để Bảng điều khiển ghi Chủ đề; màn Người chơi không gửi trường này. */
-  questionId: string;
-  stem: RichText;
-  options: { id: string; content: RichText }[];
-  key: string;
-  /** Lời giải (Q627): chỉ đi tiếp tới Người chơi, Màn chiếu và Bảng điều khiển sau Hé lộ của Vòng. */
-  explanation: RichText | null;
-}
+export type { GameQuestion };
 
 export interface GameSettingsInput {
   examId: string;
@@ -83,26 +75,18 @@ export class LiveGameService {
       throw new ApiError('INVALID_STATE', { reason: 'EXAM_NOT_PUBLISHED' });
     const data = await this.content.contentOf(input.examId);
     const items = (data?.sections ?? []).flatMap((s) => s.items);
-    const playable = items.filter((i) => i.snapshot.type === 'single_choice');
+    // Câu chọn một là một Vòng, Câu chùm đúng/sai là một Vòng mỗi Mệnh đề (G4c); loại khác bị bỏ qua.
+    const playable = items.filter((i) => roundsOf(i.itemId, i.snapshot).length > 0);
     if (playable.length === 0) throw new ApiError('INVALID_STATE', { reason: 'NO_PLAYABLE_ITEMS' });
+    const planOf = (list: typeof items) => list.flatMap((i) => roundsOf(i.itemId, i.snapshot));
     if (!input.questionIds)
-      return this.insert(
-        ownerId,
-        input,
-        playable.map((i) => i.itemId),
-        items.length - playable.length,
-      );
+      return this.insert(ownerId, input, planOf(playable), items.length - playable.length);
 
-    // Câu được chọn giữ thứ tự trong Bộ đề; câu ngoài Bộ đề hay không phải Câu chọn một bị từ chối cả lô.
+    // Câu được chọn giữ thứ tự trong Bộ đề; câu ngoài Bộ đề hay không chơi được bị từ chối cả lô.
     const wanted = new Set(input.questionIds);
     const chosen = playable.filter((i) => wanted.has(i.snapshot.questionId));
     if (chosen.length !== wanted.size) throw validationFailed('questionIds', 'not_playable');
-    return this.insert(
-      ownerId,
-      input,
-      chosen.map((i) => i.itemId),
-      0,
-    );
+    return this.insert(ownerId, input, planOf(chosen), 0);
   }
 
   /** "Tạo lại": ván mới cùng Bộ đề, các câu và thời gian mỗi câu của ván cũ. */
@@ -120,7 +104,7 @@ export class LiveGameService {
         scene: game.scene,
         teams: game.teams ?? undefined,
       },
-      game.itemIds,
+      game.roundsPlan,
       0,
     );
   }
@@ -128,7 +112,7 @@ export class LiveGameService {
   private async insert(
     ownerId: string,
     input: Omit<GameSettingsInput, 'questionIds'>,
-    itemIds: string[],
+    roundsPlan: RoundPlan[],
     skipped: number,
   ) {
     for (let attempt = 0; ; attempt++) {
@@ -144,7 +128,7 @@ export class LiveGameService {
             leaderboard: input.leaderboard,
             scene: input.scene,
             teams: input.teams ?? null,
-            itemIds,
+            roundsPlan,
             createdAt: this.clock.now(),
           })
           .returning();
@@ -152,7 +136,7 @@ export class LiveGameService {
         return {
           id: created.id,
           code,
-          rounds: itemIds.length,
+          rounds: roundsPlan.length,
           skipped,
         };
       } catch (error) {
@@ -171,7 +155,7 @@ export class LiveGameService {
         code: liveGames.code,
         status: liveGames.status,
         roundSeconds: liveGames.roundSeconds,
-        rounds: sql<number>`cardinality(${liveGames.itemIds})`,
+        rounds: sql<number>`jsonb_array_length(${liveGames.roundsPlan})`,
         players: sql<number>`(select count(*)::int from live_game_players p where p.game_id = ${liveGames.id})`,
         createdAt: liveGames.createdAt,
         endedAt: liveGames.endedAt,
@@ -234,8 +218,8 @@ export class LiveGameService {
       throw new ApiError('INVALID_STATE', { reason: 'ROUND_NOT_REVEALED' });
     }
     const ordinal = (current?.ordinal ?? 0) + 1;
-    const itemId = game.itemIds[ordinal - 1];
-    if (!itemId) throw new ApiError('INVALID_STATE', { reason: 'NO_MORE_ROUNDS' });
+    const planned = game.roundsPlan[ordinal - 1];
+    if (!planned) throw new ApiError('INVALID_STATE', { reason: 'NO_MORE_ROUNDS' });
     // Bắt đầu vòng 1 mà chưa chia đội thì chia ngay (người đã có đội giữ nguyên).
     if (ordinal === 1) await this.teams.fillUnassigned(game);
     const now = this.clock.now();
@@ -246,7 +230,8 @@ export class LiveGameService {
         .values({
           gameId: game.id,
           ordinal,
-          examItemId: itemId,
+          examItemId: planned.itemId,
+          statement: planned.statement ?? null,
           openedAt: now,
           roundMs,
           deadline: new Date(now.getTime() + roundMs),
@@ -372,7 +357,7 @@ export class LiveGameService {
       const leans = round.closedAt ? new Map() : await this.leans.all(game.id, round.ordinal);
       source = {
         ordinal: round.ordinal,
-        total: game.itemIds.length,
+        total: game.roundsPlan.length,
         phase: phaseOf(round),
         deadline: round.deadline.toISOString(),
         serverNow: this.clock.now().toISOString(),
@@ -430,7 +415,7 @@ export class LiveGameService {
     }
     return {
       ordinal: round.ordinal,
-      total: game.itemIds.length,
+      total: game.roundsPlan.length,
       phase: phaseOf(round),
       deadline: round.deadline.toISOString(),
       serverNow: this.clock.now().toISOString(),
@@ -549,19 +534,8 @@ export class LiveGameService {
   async question(game: Game, round: Round): Promise<GameQuestion> {
     const items = await this.content.itemsOf(game.examId, [round.examItemId]);
     const snapshot = items.get(round.examItemId)?.snapshot;
-    if (snapshot?.type !== 'single_choice') throw new ApiError('NOT_FOUND');
-    const payload = snapshot.payload as {
-      options: { id: string; content: RichText }[];
-      key: string[];
-      explanation?: RichText;
-    };
-    return {
-      questionId: snapshot.questionId,
-      stem: snapshot.stem as RichText,
-      options: payload.options.map(({ id, content }) => ({ id, content })),
-      key: payload.key[0] as string,
-      explanation: payload.explanation ?? null,
-    };
+    if (!snapshot) throw new ApiError('NOT_FOUND');
+    return gameQuestionOf(snapshot, round.statement);
   }
 
   async players(gameId: string) {

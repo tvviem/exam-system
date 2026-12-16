@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { and, asc, eq, inArray, isNotNull } from 'drizzle-orm';
 import { ApiError } from '../../common/api-error';
 import { type Database, DB } from '../../db/db.module';
+import { fullStemOf } from './game-question';
 import { liveGameCommits, liveGameMoves, liveGameRounds } from './live-game.schema';
 import { type Game, LiveGameService } from './live-game.service';
 import { PlayService } from './play.service';
@@ -30,7 +31,7 @@ export class SummaryService {
         const q = questions.get(r.ordinal);
         return {
           ...r,
-          question: q && { stem: q.stem, options: q.options },
+          question: q && { stem: fullStemOf(q), options: q.options },
           answer: q?.key ?? null,
         };
       }),
@@ -141,7 +142,7 @@ export class SummaryService {
         return [
           {
             ordinal: r.ordinal,
-            stem: q.stem,
+            stem: fullStemOf(q),
             options: q.options,
             answer: q.key,
             mine: c?.optionId ?? null,

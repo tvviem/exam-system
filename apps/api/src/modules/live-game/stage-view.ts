@@ -37,7 +37,12 @@ export interface StageView {
     phase: 'thinking' | 'closed' | 'revealed';
     deadline: string;
     serverNow: string;
-    question: { stem: RichText; options: { id: string; content: RichText }[] };
+    question: {
+      stem: RichText;
+      options: { id: string; content: RichText }[];
+      /** Mệnh đề của Vòng khi là Câu chùm đúng/sai (G4c); khóa vắng với Câu chọn một. */
+      statement?: { index: number; content: RichText };
+    };
     committed: number;
     counts: Record<string, number> | null;
     answer: string | null;
@@ -72,6 +77,7 @@ export interface StageSource {
       options: { id: string; content: RichText }[];
       key: string;
       explanation: RichText | null;
+      statement: { index: number; content: RichText } | null;
     };
     commits: Map<string, string>;
     leans: Map<string, string>;
@@ -139,6 +145,7 @@ export function projectStage({ game, players, scores, round }: StageSource): Sta
           question: {
             stem: round.question.stem,
             options: round.question.options.map(({ id, content }) => ({ id, content })),
+            ...(round.question.statement ? { statement: round.question.statement } : {}),
           },
           committed: rows.filter((r) => r.committed).length,
           counts: showChoices ? counts : null,

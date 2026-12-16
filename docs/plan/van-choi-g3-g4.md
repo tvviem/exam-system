@@ -89,6 +89,8 @@ Mỗi người nhận ít nhất một: nếu không đạt điều kiện nào 
 
 ### 4.3 G4c: Chùm đúng/sai (Q623)
 
+> **G4c1 (API, đã làm):** migration `0038_chum` đổi `item_ids` thành `rounds_plan jsonb` (giữ dữ liệu cũ và thứ tự) và thêm `live_game_rounds.statement`. Tạo ván sinh một Vòng mỗi Mệnh đề (Câu chùm), một Vòng cho Câu chọn một; Câu chọn nhiều và tự luận vẫn bị bỏ qua. Nội dung Vòng đi qua một chỗ (`game-question.ts`): Câu chùm cho `stem` là Phần dẫn, `statement: {index, content}` (chỉ Mệnh đề của Vòng đó), hai Phương án cố định `true` (Đúng) và `false` (Sai); khóa lấy từ `key` của Mệnh đề. Điện thoại và Màn chiếu nhận `question.statement` (khóa vắng với Câu chọn một); Bảng điều khiển nhận `statement: null` hay giá trị. Tổng kết và Excel ghép Phần dẫn với "Mệnh đề a:" và nội dung Mệnh đề. Chưa có giao diện: G4c2 (hộp tạo ván, điện thoại, Màn chiếu, Bảng điều khiển). Câu chùm chưa có Lời giải (Lời giải chỉ có ở Câu chọn một, Q627).
+
 Mỗi Mệnh đề là một Vòng có hai đảo **Đúng** và **Sai**, Phần dẫn hiện chung. Hiện `live_games.item_ids uuid[]` chỉ chứa mã Câu; Chùm cần "câu + số thứ tự Mệnh đề". Đề xuất:
 
 - Đổi `item_ids` thành `rounds_plan jsonb` dạng `[{itemId, statement?: n}]` bằng migration giữ dữ liệu cũ (`statement` rỗng); `live_game_rounds` thêm `statement smallint NULL`.

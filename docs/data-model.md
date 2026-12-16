@@ -529,7 +529,7 @@ live_games (
   status enum('lobby','playing','ended') DEFAULT 'lobby',
   round_seconds smallint CHECK (BETWEEN 5 AND 120),
   leaderboard enum('off','top5','full') DEFAULT 'top5',
-  item_ids uuid[],                         -- exam_items.id của các Câu chọn một, chụp khi tạo ván, theo thứ tự Bộ đề
+  rounds_plan jsonb NOT NULL,              -- [{itemId, statement?}]: các Vòng chụp khi tạo ván, theo thứ tự Bộ đề; Câu chọn một là một phần tử, Câu chùm đúng/sai một phần tử mỗi Mệnh đề (statement từ 0)
   fog bool DEFAULT true,                   -- Màn chiếu che Lựa chọn tạm và số đếm tới Hé lộ (Q586); 0034
   anonymous bool DEFAULT false,            -- Màn chiếu không hiện tên (Q587); 0034
   scene live_game_scene DEFAULT 'ben-dao', -- Cảnh (Q594): ben-dao | tram-vu-tru | bang-mach | hai-trinh | ga-tau; 0035
@@ -544,6 +544,7 @@ live_game_players (
 )
 live_game_rounds (
   id, game_id → live_games ON DELETE CASCADE, ordinal smallint, exam_item_id → exam_items,
+  statement smallint NULL,                 -- số thứ tự Mệnh đề (từ 0) khi Vòng là một Mệnh đề của Câu chùm đúng/sai
   opened_at, round_ms int,                 -- thời gian lúc mở, dùng tính thưởng nhanh
   deadline,                                -- server đặt; +10 giây dời nó
   closed_at NULL, revealed_at NULL,        -- Câu đã lộ đáp án suy ra từ revealed_at

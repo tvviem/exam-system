@@ -5,6 +5,7 @@ import {
   check,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   primaryKey,
@@ -24,8 +25,17 @@ export const liveGameSceneEnum = pgEnum('live_game_scene', LIVE_SCENES);
 export const leaderboardModeEnum = pgEnum('live_game_leaderboard', ['off', 'top5', 'full']);
 
 /**
- * Ván chơi (docs/plan/van-choi-g1.md mục 2). `item_ids` là danh sách câu (`exam_items.id`, chỉ Câu chọn một) chụp khi tạo
- * ván, theo thứ tự Bộ đề; nội dung đọc từ bản chụp qua cổng `EXAM_CONTENT` (ADR-0005). Mã ván không trùng giữa các ván
+ * Một Vòng dự kiến của ván: câu trong Bộ đề (`exam_items.id`) và, với Câu chùm đúng/sai, số thứ tự Mệnh đề (từ 0) của Vòng
+ * đó (G4c, Q623). Câu chọn một không có `statement`.
+ */
+export interface RoundPlan {
+  itemId: string;
+  statement?: number;
+}
+
+/**
+ * Ván chơi (docs/plan/van-choi-g1.md mục 2). `rounds_plan` là danh sách Vòng (Câu chọn một và Mệnh đề của Câu chùm) chụp khi
+ * tạo ván, theo thứ tự Bộ đề; nội dung đọc từ bản chụp qua cổng `EXAM_CONTENT` (ADR-0005). Mã ván không trùng giữa các ván
  * chưa kết thúc (Q604).
  */
 export const liveGames = pgTable(
@@ -42,7 +52,7 @@ export const liveGames = pgTable(
     status: liveGameStatusEnum('status').notNull().default('lobby'),
     roundSeconds: smallint('round_seconds').notNull(),
     leaderboard: leaderboardModeEnum('leaderboard').notNull().default('top5'),
-    itemIds: uuid('item_ids').array().notNull(),
+    roundsPlan: jsonb('rounds_plan').$type<RoundPlan[]>().notNull(),
     /** Chế độ đội (Q622): số đội 2 đến 6; rỗng là chơi cá nhân. */
     teams: smallint('teams'),
     /** Cảnh (Q594): bộ hình và hoạt họa của Màn chiếu và Bảng điều khiển; không ảnh hưởng luật chơi. */
@@ -94,6 +104,8 @@ export const liveGameRounds = pgTable(
     examItemId: uuid('exam_item_id')
       .notNull()
       .references(() => examItems.id),
+    /** Số thứ tự Mệnh đề (từ 0) khi Vòng là một Mệnh đề của Câu chùm đúng/sai; rỗng với Câu chọn một. */
+    statement: smallint('statement'),
     openedAt: timestamp('opened_at', { withTimezone: true }).notNull(),
     roundMs: integer('round_ms').notNull(),
     deadline: timestamp('deadline', { withTimezone: true }).notNull(),

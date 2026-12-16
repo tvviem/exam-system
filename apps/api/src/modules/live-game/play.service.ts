@@ -183,7 +183,7 @@ export class PlayService {
       : await this.leans.all(game.id, round.ordinal);
     const base = {
       ordinal: round.ordinal,
-      total: game.itemIds.length,
+      total: game.roundsPlan.length,
       phase,
       deadline: round.deadline.toISOString(),
       serverNow: this.clock.now().toISOString(),
@@ -192,6 +192,8 @@ export class PlayService {
         type: 'single_choice' as const,
         stem: question.stem,
         options: question.options.map(({ id, content }) => ({ id, content })),
+        // Chỉ Câu chùm có Mệnh đề; chỉ Mệnh đề của Vòng này, không có Mệnh đề khác hay khóa.
+        ...(question.statement ? { statement: question.statement } : {}),
       },
     };
     return {
@@ -245,6 +247,8 @@ export interface PlayerState {
       type: 'single_choice';
       stem: RichText;
       options: { id: string; content: RichText }[];
+      /** Mệnh đề của Vòng khi là Câu chùm đúng/sai (G4c): Phần dẫn ở `stem`, hai Phương án `true`/`false`. */
+      statement?: { index: number; content: RichText };
     };
     me: { lean: string | null; committed: string | null; auto: boolean };
     /** Chỉ có khi vòng đã Hé lộ (ADR-0013). */
