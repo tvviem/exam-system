@@ -11,6 +11,8 @@ import {
   type GameQuestionChoice,
   gameQuestions,
   groupByTopic,
+  type KindFilter,
+  kindCounts,
   totalRounds,
 } from '../game-questions';
 import { createGame, LEADERBOARD_MODES, type LeaderboardMode } from '../games';
@@ -27,6 +29,7 @@ import {
   Spinner,
   TextField,
 } from '.';
+import { Chip, ChipGroup } from './chips';
 import { SceneSelect } from './scene-select';
 import { TagFilter, TagFilterSummary } from './tag-filter';
 import { useToast } from './toast';
@@ -66,6 +69,7 @@ function CreateGameDialog({ onClose }: { onClose: () => void }) {
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [tags, setTags] = useState<string[]>([]);
   const [match, setMatch] = useState<TagMatch>('all');
+  const [kind, setKind] = useState<KindFilter>('all');
   const [seconds, setSeconds] = useState('20');
   const [scene, setScene] = useState<SceneId>('ben-dao');
   const [leaderboard, setLeaderboard] = useState<LeaderboardMode>('top5');
@@ -87,6 +91,7 @@ function CreateGameDialog({ onClose }: { onClose: () => void }) {
     setSelected(new Set());
     setTags([]);
     setMatch('all');
+    setKind('all');
   };
 
   const create = useMutation({
@@ -172,6 +177,8 @@ function CreateGameDialog({ onClose }: { onClose: () => void }) {
                 choice={choice}
                 tags={tags}
                 match={match}
+                kind={kind}
+                onKind={setKind}
                 onFilter={(nextTags, nextMatch) => {
                   setTags(nextTags);
                   setMatch(nextMatch);
@@ -268,6 +275,8 @@ function QuestionStep({
   choice,
   tags,
   match,
+  kind,
+  onKind,
   onFilter,
   selected,
   onToggle,
@@ -284,6 +293,8 @@ function QuestionStep({
   choice: ReturnType<typeof gameQuestions>;
   tags: string[];
   match: TagMatch;
+  kind: KindFilter;
+  onKind: (kind: KindFilter) => void;
   onFilter: (tags: string[], match: TagMatch) => void;
   selected: ReadonlySet<string>;
   onToggle: (ids: string[], on: boolean) => void;
@@ -298,9 +309,36 @@ function QuestionStep({
   onTeams: (teams: string) => void;
 }) {
   const { t } = useTranslation();
-  const groups = groupByTopic(choice.questions, tags, match);
+  const groups = groupByTopic(choice.questions, tags, match, kind);
+  const counts = kindCounts(choice.questions);
   return (
     <>
+      <p className="text-sm text-fg-muted">{t('game.create.kindHint')}</p>
+      {counts.single.questions > 0 && counts.cluster.questions > 0 && (
+        <ChipGroup label={t('game.create.kindLabel')}>
+          <Chip
+            active={kind === 'all'}
+            count={counts.single.questions + counts.cluster.questions}
+            onClick={() => onKind('all')}
+          >
+            {t('game.create.kind.all')}
+          </Chip>
+          <Chip
+            active={kind === 'single'}
+            count={counts.single.questions}
+            onClick={() => onKind('single')}
+          >
+            {t('game.create.kind.single')}
+          </Chip>
+          <Chip
+            active={kind === 'cluster'}
+            count={counts.cluster.questions}
+            onClick={() => onKind('cluster')}
+          >
+            {t('game.create.kind.cluster')}
+          </Chip>
+        </ChipGroup>
+      )}
       {choice.tagCounts.length > 0 && (
         <div className="flex flex-col gap-1">
           <TagFilter counts={choice.tagCounts} selected={tags} match={match} onChange={onFilter} />

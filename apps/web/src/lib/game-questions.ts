@@ -23,6 +23,23 @@ export interface TopicGroup {
   questions: GameQuestionChoice[];
 }
 
+/** Bộ lọc loại câu của hộp tạo ván: cả hai loại, chỉ Câu chọn một, hoặc chỉ Câu chùm đúng/sai. */
+export type KindFilter = 'all' | 'single' | 'cluster';
+
+/** Số câu và số Vòng của từng loại chơi được, cho nhãn của bộ lọc loại câu. */
+export function kindCounts(questions: readonly GameQuestionChoice[]) {
+  const counts = {
+    single: { questions: 0, rounds: 0 },
+    cluster: { questions: 0, rounds: 0 },
+  };
+  for (const question of questions) {
+    const bucket = question.cluster ? counts.cluster : counts.single;
+    bucket.questions += 1;
+    bucket.rounds += question.rounds;
+  }
+  return counts;
+}
+
 /** Số Vòng của các câu đã chọn. */
 export const totalRounds = (chosen: readonly GameQuestionChoice[]) =>
   chosen.reduce((sum, q) => sum + q.rounds, 0);
@@ -53,14 +70,16 @@ export function gameQuestions(exam: ExamDetail) {
   return { questions, skipped: items.length - questions.length, tagCounts };
 }
 
-/** Câu khớp bộ lọc tag, gom theo Chủ đề; Chủ đề theo lần xuất hiện đầu tiên, Chủ đề không còn câu thì bỏ. */
+/** Câu khớp bộ lọc loại câu và bộ lọc tag (hai bộ lọc là "và"), gom theo Chủ đề; Chủ đề theo lần xuất hiện đầu tiên, Chủ đề không còn câu thì bỏ. */
 export function groupByTopic(
   questions: readonly GameQuestionChoice[],
   tags: readonly string[],
   match: TagMatch,
+  kind: KindFilter = 'all',
 ): TopicGroup[] {
   const groups = tagGroups(tags, match);
   const matches = (question: GameQuestionChoice) =>
+    (kind === 'all' || question.cluster === (kind === 'cluster')) &&
     groups.every((group) => group.some((tag) => question.tags.includes(tag)));
   const byTopic = new Map<string, GameQuestionChoice[]>();
   for (const question of questions.filter(matches))

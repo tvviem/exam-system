@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ExamDetail } from './exams';
-import { gameQuestions, groupByTopic, totalRounds } from './game-questions';
+import { gameQuestions, groupByTopic, kindCounts, totalRounds } from './game-questions';
 
 type Item = ExamDetail['sections'][number]['items'][number];
 const item = (
@@ -115,5 +115,67 @@ describe('groupByTopic', () => {
     expect(ids(groupByTopic(questions, ['chương 3', 'vận dụng'], 'any'))).toEqual([
       ['Quy trình', ['a', 'c']],
     ]);
+  });
+});
+
+describe('lọc theo loại câu', () => {
+  const chum = (id: string, topic: string, statements: number, tags: string[] = []) => {
+    const c = item(id, topic, tags, 'true_false_cluster');
+    c.question.statementCount = statements;
+    return c;
+  };
+  const { questions } = gameQuestions(
+    exam(
+      [item('a', 'Quy trình', ['chương 3']), chum('b', 'Quy trình', 3, ['chương 3'])],
+      [item('c', 'Kiểm thử', []), chum('d', 'Kiểm thử', 2), chum('e', 'Giải tích', 4)],
+    ),
+  );
+  const ids = (groups: ReturnType<typeof groupByTopic>) =>
+    groups.map((g) => [g.topicName, g.questions.map((q) => q.questionId)]);
+
+  it('mặc định (hoặc "all") giữ cả hai loại', () => {
+    expect(ids(groupByTopic(questions, [], 'all'))).toEqual(
+      ids(groupByTopic(questions, [], 'all', 'all')),
+    );
+    expect(ids(groupByTopic(questions, [], 'all', 'all'))).toEqual([
+      ['Quy trình', ['a', 'b']],
+      ['Kiểm thử', ['c', 'd']],
+      ['Giải tích', ['e']],
+    ]);
+  });
+
+  it('"single" chỉ Câu chọn một; Chủ đề không còn câu thì ẩn', () => {
+    expect(ids(groupByTopic(questions, [], 'all', 'single'))).toEqual([
+      ['Quy trình', ['a']],
+      ['Kiểm thử', ['c']],
+    ]);
+  });
+
+  it('"cluster" chỉ Câu chùm đúng/sai', () => {
+    expect(ids(groupByTopic(questions, [], 'all', 'cluster'))).toEqual([
+      ['Quy trình', ['b']],
+      ['Kiểm thử', ['d']],
+      ['Giải tích', ['e']],
+    ]);
+  });
+
+  it('kết hợp với tag theo "và"', () => {
+    expect(ids(groupByTopic(questions, ['chương 3'], 'all', 'cluster'))).toEqual([
+      ['Quy trình', ['b']],
+    ]);
+    expect(ids(groupByTopic(questions, ['chương 3'], 'all', 'single'))).toEqual([
+      ['Quy trình', ['a']],
+    ]);
+  });
+
+  it('kindCounts đếm số câu và số Vòng của từng loại', () => {
+    expect(kindCounts(questions)).toEqual({
+      single: { questions: 2, rounds: 2 },
+      cluster: { questions: 3, rounds: 9 },
+    });
+    expect(kindCounts([])).toEqual({
+      single: { questions: 0, rounds: 0 },
+      cluster: { questions: 0, rounds: 0 },
+    });
   });
 });

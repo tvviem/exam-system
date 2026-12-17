@@ -2796,7 +2796,14 @@
       "examChosen": "Bộ đề:",
       "changeExam": "Đổi Bộ đề",
       "noPlayable": "Bộ đề này không có Câu chọn một nào để chơi.",
-      "noMatch": "Không có câu nào khớp các tag đang lọc.",
+      "noMatch": "Không có câu nào khớp bộ lọc đang chọn.",
+      "kindHint": "Ván chơi chỉ dùng Câu chọn một và Câu chùm đúng/sai; các loại câu khác của Bộ đề không hiện ở đây.",
+      "kindLabel": "Loại câu",
+      "kind": {
+        "all": "Tất cả",
+        "single": "Câu chọn một",
+        "cluster": "Câu chùm đúng/sai"
+      },
       "skippedNote_one": "{{count}} câu không phải Câu chọn một hay Câu chùm đúng/sai, không dùng được trong Ván chơi.",
       "skippedNote_other": "{{count}} câu không phải Câu chọn một hay Câu chùm đúng/sai, không dùng được trong Ván chơi.",
       "topicCount": "{{count}}/{{total}} câu đã chọn",

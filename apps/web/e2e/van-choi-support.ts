@@ -120,3 +120,70 @@ export async function seedClusterExam(examiner: Page, tag: string) {
   await post(`/api/exams/${exam.id}/publish`, { version: (await saved.json()).version });
   return exam.id as string;
 }
+
+/**
+ * Bộ đề hỗn hợp, Phát hành: một Câu chọn một, một Câu chùm đúng/sai hai Mệnh đề và một Câu tự luận (loại không chơi được),
+ * cho bài kiểm bộ lọc loại câu của hộp tạo ván. Tên câu: "Câu một <tag>", "Câu chùm <tag>", "Câu tự luận <tag>".
+ */
+export async function seedMixedExam(examiner: Page, tag: string) {
+  const headers = { origin: ORIGIN };
+  const post = async (url: string, data: unknown) => {
+    const res = await examiner.request.post(url, { headers, data });
+    expect(res.ok(), await res.text()).toBe(true);
+    return res.json();
+  };
+  const topic = await post('/api/topics', { name: `Hỗn hợp ${tag}` });
+  const base = { topicId: topic.id, tags: [], defaultPoints: 1 };
+  const single = await post('/api/questions', {
+    ...base,
+    type: 'single_choice',
+    stem: rich(`Câu một ${tag}`),
+    payload: {
+      options: [
+        { id: 'o1', content: rich('Đúng') },
+        { id: 'o2', content: rich('Sai') },
+      ],
+      key: ['o1'],
+      shuffleOptions: false,
+    },
+  });
+  const cluster = await post('/api/questions', {
+    ...base,
+    type: 'true_false_cluster',
+    stem: rich(`Câu chùm ${tag}`),
+    payload: {
+      statements: STATEMENTS.map((content, i) => ({
+        id: `s${i + 1}`,
+        content: rich(content),
+        key: i === 0,
+      })),
+      scoringRule: 'proportional',
+    },
+  });
+  const essay = await post('/api/questions', {
+    ...base,
+    type: 'essay',
+    stem: rich(`Câu tự luận ${tag}`),
+    payload: { maxLength: 500 },
+  });
+  const exam = await post('/api/exams', { title: `Đề hỗn hợp ${tag}` });
+  const saved = await examiner.request.put(`/api/exams/${exam.id}`, {
+    headers,
+    data: {
+      title: `Đề hỗn hợp ${tag}`,
+      instructions: empty,
+      version: exam.version,
+      sections: [
+        {
+          id: exam.sections[0].id,
+          title: null,
+          instructions: empty,
+          items: [single, cluster, essay].map((q) => ({ questionId: q.id, points: 1 })),
+        },
+      ],
+    },
+  });
+  expect(saved.ok(), await saved.text()).toBe(true);
+  await post(`/api/exams/${exam.id}/publish`, { version: (await saved.json()).version });
+  return exam.id as string;
+}
