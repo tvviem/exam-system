@@ -2692,5 +2692,57 @@
     "isAdmin": false,
     "mustChangePassword": false,
     "roleTags": ["candidate"]
+  },
+  {
+    "username": "e2e-mcc-gv-desktop",
+    "fullName": "Giảng viên Chiếu desktop",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["examiner"]
+  },
+  {
+    "username": "e2e-mcc-sv1-desktop",
+    "fullName": "Người Chiếu 1 desktop",
+    "code": "MCC-D-001",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["candidate"]
+  },
+  {
+    "username": "e2e-mcc-sv2-desktop",
+    "fullName": "Người Chiếu 2 desktop",
+    "code": "MCC-D-002",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["candidate"]
+  },
+  {
+    "username": "e2e-mcc-gv-mobile",
+    "fullName": "Giảng viên Chiếu mobile",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["examiner"]
+  },
+  {
+    "username": "e2e-mcc-sv1-mobile",
+    "fullName": "Người Chiếu 1 mobile",
+    "code": "MCC-M-001",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["candidate"]
+  },
+  {
+    "username": "e2e-mcc-sv2-mobile",
+    "fullName": "Người Chiếu 2 mobile",
+    "code": "MCC-M-002",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["candidate"]
   }
 ]

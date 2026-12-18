@@ -1,4 +1,5 @@
 import type { RichText } from '@exam/shared';
+import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RichTextView } from '../ui/rich-text-view';
 import { OPTION_COLORS } from './scene-renderer';
@@ -105,19 +106,19 @@ export function Countdown({
 }
 
 /**
- * Chú giải Phương án (chữ cái, màu, nội dung). Khi biết số người (`bars`, sau Hé lộ hoặc sương mù tắt) mỗi dòng có thanh
- * ngang ngay trong dòng, nên không có khung biểu đồ nổi che Cảnh; `keyIndex` đánh dấu Phương án đúng bằng chữ và viền.
+ * Chú giải Phương án (chữ cái, màu, nội dung). Màn rộng xếp MỘT hàng, mỗi Phương án một cột đúng phía trên chỗ đứng cùng
+ * chữ cái của Cảnh (Cảnh chia đều chiều ngang cho các chỗ đứng, chừa lề 6%), nên mắt đi thẳng từ nội dung xuống nhóm người
+ * chọn nó. Khi biết số người (`bars`, sau Hé lộ hoặc sương mù tắt) mỗi thẻ có thanh ngang ngay trong thẻ, nên không có
+ * khung biểu đồ nổi che Cảnh; `keyIndex` đánh dấu Phương án đúng bằng chữ và viền.
  */
 export function OptionLegend({
   options,
   keyIndex,
   bars,
-  columns = 2,
 }: {
   options: { id: string; content: RichText }[];
   keyIndex: number | null;
   bars?: number[];
-  columns?: number;
 }) {
   const { t } = useTranslation();
   const total = bars
@@ -128,8 +129,9 @@ export function OptionLegend({
     : 1;
   return (
     <ul
-      className="grid gap-2"
-      style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
+      // Từ 6 Phương án trở lên không còn chỗ cho một hàng: xếp 4 cột, hàng dưới không thẳng cột với Cảnh nữa.
+      style={{ '--cols': options.length > 6 ? 4 : options.length } as CSSProperties}
+      className="mx-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:mx-[6%] lg:grid-cols-[repeat(var(--cols),minmax(0,1fr))] lg:gap-3"
     >
       {options.map((option, i) => {
         const isKey = keyIndex === i;
@@ -138,7 +140,7 @@ export function OptionLegend({
           <li
             key={option.id}
             data-key={isKey || undefined}
-            className={`relative flex items-center gap-2 overflow-hidden rounded-xl border-2 bg-surface px-3 py-2 transition-opacity ${isKey ? 'vc-pop border-success' : 'border-transparent'} ${dim && !bars ? 'opacity-45' : ''}`}
+            className={`relative flex flex-col gap-1 overflow-hidden rounded-xl border-2 bg-surface px-3 py-2 transition-opacity ${isKey ? 'vc-pop border-success' : 'border-transparent'} ${dim && !bars ? 'opacity-45' : ''}`}
           >
             {bars && (
               <span
@@ -151,27 +153,27 @@ export function OptionLegend({
                 }}
               />
             )}
-            <span
-              className="relative grid size-8 shrink-0 place-items-center rounded-full font-bold text-white"
-              style={{ background: OPTION_COLORS[i] }}
-            >
-              {OPTION_LABELS[i]}
-            </span>
+            <div className="relative flex items-center gap-2">
+              <span
+                className="grid size-8 shrink-0 place-items-center rounded-full font-bold text-white"
+                style={{ background: OPTION_COLORS[i] }}
+              >
+                {OPTION_LABELS[i]}
+              </span>
+              {isKey && (
+                <span className="font-semibold text-success">{t('game.stage.correct')}</span>
+              )}
+              {bars && (
+                <span className="ml-auto tabular-nums">
+                  <strong className="text-lg">{bars[i] ?? 0}</strong>{' '}
+                  <span className="text-sm text-fg-muted">{percent((bars[i] ?? 0) / total)}</span>
+                </span>
+              )}
+            </div>
             <RichTextView
               doc={option.content}
-              className={`relative min-w-0 flex-1 font-serif ${dim && bars ? 'text-fg-muted' : ''}`}
+              className={`relative min-w-0 font-serif leading-snug lg:text-lg ${dim && bars ? 'text-fg-muted' : ''}`}
             />
-            {isKey && (
-              <span className="relative font-semibold text-success">{t('game.stage.correct')}</span>
-            )}
-            {bars && (
-              <span className="relative text-right tabular-nums leading-tight">
-                <strong>{bars[i] ?? 0}</strong>
-                <span className="block text-xs text-fg-muted">
-                  {percent((bars[i] ?? 0) / total)}
-                </span>
-              </span>
-            )}
           </li>
         );
       })}
