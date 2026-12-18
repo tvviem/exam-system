@@ -534,7 +534,8 @@ live_games (
   anonymous bool DEFAULT false,            -- Màn chiếu không hiện tên (Q587); 0034
   scene live_game_scene DEFAULT 'ben-dao', -- Cảnh (Q594): ben-dao | tram-vu-tru | bang-mach | hai-trinh | ga-tau; 0035
   teams smallint NULL CHECK (BETWEEN 2 AND 6), -- chế độ đội (Q622); NULL là chơi cá nhân; 0037
-  created_at, started_at NULL, ended_at NULL
+  created_at, started_at NULL, ended_at NULL,
+  hidden_at timestamptz NULL               -- Người ra đề đã "xóa" ván có Vòng đã Hé lộ (G6a, Q633): ẩn khỏi mọi màn của họ, giữ dữ liệu cho nhãn "Đã lộ đáp án" (ADR-0013); ván chưa Hé lộ thì xóa cứng; 0039
 )  -- INDEX (owner_id, created_at)
 live_game_players (
   game_id → live_games ON DELETE CASCADE, user_id → users,

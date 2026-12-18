@@ -64,6 +64,8 @@ export const liveGames = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
     startedAt: timestamp('started_at', { withTimezone: true }),
     endedAt: timestamp('ended_at', { withTimezone: true }),
+    /** Người ra đề đã "xóa" ván có Vòng đã Hé lộ (G6a, Q633): ẩn khỏi mọi màn của họ nhưng giữ dữ liệu cho nhãn "Đã lộ đáp án" (ADR-0013). */
+    hiddenAt: timestamp('hidden_at', { withTimezone: true }),
   },
   (t) => [
     uniqueIndex('live_games_open_code_uq').on(t.code).where(sql`${t.status} <> 'ended'`),

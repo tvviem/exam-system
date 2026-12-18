@@ -2774,6 +2774,19 @@
     "intro": "Ôn tập tại lớp: chiếu Mã ván, học sinh vào bằng điện thoại, mỗi câu một vòng có giờ.",
     "listEmpty": "Chưa có Ván chơi nào. Tạo ván từ một Bộ đề đã Phát hành, chọn các câu theo Chủ đề.",
     "listMeta": "{{exam}} · {{rounds}} câu · {{players}} người chơi",
+    "delete": {
+      "button": "Xóa ván",
+      "title": "Xóa ván {{code}}?",
+      "body_one": "Ván có {{count}} Người chơi. Sau khi xóa, Người chơi có thể không xem lại được thẻ tổng kết của mình, và bạn không mở lại hay Tạo lại từ ván này được nữa.",
+      "body_other": "Ván có {{count}} Người chơi. Sau khi xóa, Người chơi có thể không xem lại được thẻ tổng kết của mình, và bạn không mở lại hay Tạo lại từ ván này được nữa.",
+      "excelHint": "Nên tải Excel tổng kết trước khi xóa.",
+      "excel": "Tải Excel tổng kết",
+      "confirm": "Xóa ván",
+      "done": {
+        "deleted": "Đã xóa ván.",
+        "hidden": "Đã xóa ván khỏi danh sách. Dữ liệu giữ lại để các câu đã Hé lộ vẫn mang nhãn Đã lộ đáp án."
+      }
+    },
     "created": "Tạo lúc {{when}}",
     "status": {
       "lobby": "Đang chờ",

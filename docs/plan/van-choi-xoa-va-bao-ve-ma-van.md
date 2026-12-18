@@ -1,6 +1,6 @@
 # Xóa Ván chơi và bảo vệ Mã ván (G6, Q633–Q640)
 
-> Trạng thái: **proposed** (17/12/2026): chờ chủ dự án duyệt rồi mới viết mã. Xuất phát từ ba câu hỏi kiểm production sau khi deploy a81b3ed: (1) xóa ván cũ, (2) ai vào được ván, (3) lọc theo loại câu. Câu (3) đã làm ở PR riêng (chỉ giao diện). Tài liệu này là câu (1) và (2). Dựa trên [van-choi-g1.md](van-choi-g1.md) (Q585, Q604, Q607) và [ADR-0013](../adr/0013-van-choi-he-lo-dap-an.md). Số quyết định: Q633–Q640.
+> Trạng thái: **accepted** (18/12/2026): chủ dự án đồng ý Q633–Q640 đúng theo đề xuất (từng câu). G6a (xóa ván) làm ở PR riêng; G6b, G6c làm sau. Xuất phát từ ba câu hỏi kiểm production sau khi deploy a81b3ed: (1) xóa ván cũ, (2) ai vào được ván, (3) lọc theo loại câu. Câu (3) đã làm ở PR riêng (chỉ giao diện). Tài liệu này là câu (1) và (2). Dựa trên [van-choi-g1.md](van-choi-g1.md) (Q585, Q604, Q607) và [ADR-0013](../adr/0013-van-choi-he-lo-dap-an.md). Số quyết định: Q633–Q640.
 
 ## 1. Hiện trạng (đã đọc mã, chưa thử trên prod)
 
@@ -48,7 +48,7 @@ Không làm ở bản này, ghi để chọn sau (Q640): danh sách cho phép th
 
 | Thay đổi | Chi tiết |
 |---|---|
-| Migration 0039 | `live_games.hidden_at timestamptz NULL`; `live_games.lock_on_start boolean NOT NULL DEFAULT true`; `live_games.locked boolean NOT NULL DEFAULT false`; bảng `live_game_bans (game_id uuid FK cascade, user_id uuid FK, banned_at timestamptz, PK (game_id, user_id))`. |
+| Migration | **0039 (G6a, đã có):** `live_games.hidden_at timestamptz NULL`. **0040 (G6c):** `live_games.lock_on_start boolean NOT NULL DEFAULT true`; `live_games.locked boolean NOT NULL DEFAULT false`; bảng `live_game_bans (game_id uuid FK cascade, user_id uuid FK, banned_at timestamptz, PK (game_id, user_id))`. |
 | API Người ra đề | `DELETE /games/:id`; `PATCH /games/:id/lock` (`{ locked }`); `DELETE /games/:id/players/:userId` (Mời ra). Tạo ván nhận `lockOnStart`. |
 | API Người chơi | `POST /play/join` trả `RATE_LIMITED` (kèm `retryAfterSeconds`), `GAME_LOCKED`, hoặc NOT_FOUND chung cho bị cấm (không lộ "bạn bị mời ra" bằng mã khác, trừ khi đã ở trong ván). |
 | Socket | tin `kicked` riêng tới người bị mời; ván khóa không đổi gì với người đang ở trong. |
@@ -84,11 +84,11 @@ Giao diện: hộp xác nhận xóa, công tắc Khóa ván, nút Mời ra trên
 
 Mỗi bước là một PR nhỏ chạy được riêng. Thuật ngữ mới (**Khóa ván**, **Mời ra**) sẽ thêm vào GLOSSARY khi chủ dự án đồng ý.
 
-## 7. Quyết định cần chốt
+## 7. Quyết định (chủ dự án chọn đúng đề xuất cả tám câu, 18/12/2026)
 
 | # | Câu hỏi | Đề xuất |
 |---|---|---|
-| Q633 | Xóa ván: một nút, server chọn xóa cứng (chưa Hé lộ) hay ẩn (đã Hé lộ)? | **Có** |
+| Q633 | Xóa ván: một nút, server chọn xóa cứng (chưa Hé lộ) hay ẩn (đã Hé lộ)? | **Có** (đã chốt 18/12) |
 | Q634 | Hộp xác nhận nhắc tải Excel trước khi xóa? | **Có** |
 | Q635 | Ván ẩn không tính vào giới hạn 50 của danh sách? | **Có** |
 | Q636 | Giới hạn nhập sai: 5 lần/phút/tài khoản (khóa 5 phút) và 20 lần/5 phút/IP? | **Có** |
@@ -96,3 +96,8 @@ Mỗi bước là một PR nhỏ chạy được riêng. Thuật ngữ mới (**
 | Q638 | Mời ra: xóa Người chơi và Chốt của họ trong ván, cấm vào lại? | **Có** |
 | Q639 | Bảng điều khiển hiện nhóm "Vào sau khi ván đã bắt đầu"? | **Có** |
 | Q640 | Danh sách cho phép theo lớp/Phiên thi và Mã ván dài hơn: để sau? | **Để sau** |
+
+## 8. Tiến độ
+
+- **G6a (xóa ván): làm xong.** `DELETE /games/:id` (`LiveGameService.remove`), nút **Xóa ván** trên danh sách và Bảng điều khiển ván đã Kết thúc, hộp xác nhận nhắc số Người chơi và tải Excel. Ván đã ẩn trả NOT_FOUND ở mọi route của chủ ván (`owned()` lọc `hidden_at`); Người chơi vẫn xem được thẻ tổng kết của ván ẩn; `AnswerExposureService` không lọc `hidden_at`. Nhật ký thao tác `live_game.deleted` (kết quả `deleted` hoặc `hidden`, mã ván, số Vòng, số Người chơi; không ghi nội dung câu). Kiểm thử: `test/live-game-delete.int.test.ts` (13), E2E `van-choi-xoa`.
+- G6b (giới hạn nhập sai Mã ván), G6c (Khóa ván, Mời ra, giờ vào): chưa làm.

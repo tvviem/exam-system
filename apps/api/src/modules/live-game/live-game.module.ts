@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AuditModule } from '../audit/audit.module';
 import { IdentityModule } from '../identity/identity.module';
 import { AnswerExposureService } from './answer-exposure.service';
 import { GameMediaService } from './game-media.service';
@@ -17,7 +18,7 @@ import { TeamsService } from './teams.service';
 // quyền truy cập (AuthGuard) do IdentityModule đăng ký toàn cục. Cổng socket dùng chung máy chủ Socket.IO của
 // `RealtimeModule` (bước bắt tay ở đó); ở worker (không có máy chủ HTTP) cổng không chạy.
 @Module({
-  imports: [IdentityModule],
+  imports: [AuditModule, IdentityModule],
   controllers: [GamesController, PlayController],
   providers: [
     LiveGameService,

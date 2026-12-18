@@ -2,6 +2,7 @@ import { LIVE_SCENES } from '@exam/shared';
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   Param,
@@ -14,7 +15,8 @@ import {
 } from '@nestjs/common';
 import type { FastifyReply } from 'fastify';
 import { z } from 'zod';
-import { CurrentUser, RequireTag } from '../identity/auth/auth.decorators';
+import type { Actor } from '../../common/actor';
+import { CurrentActor, CurrentUser, RequireTag } from '../identity/auth/auth.decorators';
 import type { AuthenticatedUser } from '../identity/auth/auth.types';
 import { LiveGameService } from './live-game.service';
 import { PlayService } from './play.service';
@@ -69,6 +71,13 @@ export class GamesController {
   @Post(':id/again')
   again(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthenticatedUser) {
     return this.games.again(user.id, id);
+  }
+
+  /** "Xóa" ván đã Kết thúc: xóa cứng nếu chưa Hé lộ Vòng nào, ngược lại ẩn (G6a, Q633). */
+  @Delete(':id')
+  @HttpCode(200)
+  remove(@Param('id', ParseUUIDPipe) id: string, @CurrentActor() actor: Actor) {
+    return this.games.remove(actor, id);
   }
 
   @Get()
