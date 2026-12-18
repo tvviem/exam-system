@@ -42,8 +42,8 @@ type Method = 'GET' | 'POST' | 'PUT';
 const api = (cookie: string, method: Method, path: string, body?: unknown) =>
   call(t.app, method, `/api${path}`, { cookie, body });
 
-const newGame = async (teams?: number) => {
-  const res = await api(gv, 'POST', '/games', { examId, roundSeconds: 20, teams });
+const newGame = async (teams?: number, lockOnStart = true) => {
+  const res = await api(gv, 'POST', '/games', { examId, roundSeconds: 20, teams, lockOnStart });
   expect(res.statusCode, res.body).toBe(201);
   return res.json() as { id: string; code: string };
 };
@@ -101,7 +101,8 @@ describe('Chia đội', () => {
   });
 
   it('bắt đầu vòng 1 mà chưa chia thì tự chia; người vào muộn vào đội ít người nhất', async () => {
-    const game = await newGame(2);
+    // Cho vào muộn (không tự khóa khi bắt đầu Vòng 1, G6c).
+    const game = await newGame(2, false);
     for (const name of ['an', 'binh', 'cuong']) await join(name, game.code);
     await api(gv, 'POST', `/games/${game.id}/rounds`);
     const before = teamsOf(await host(game.id));

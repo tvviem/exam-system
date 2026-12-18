@@ -35,7 +35,11 @@ const choiceSchema = z.strictObject({
   round: z.number().int().min(1).max(1000),
   option: z.string().min(1).max(64),
 });
-const messageSchema = z.strictObject({ t: z.enum(['host', 'phase']), id: z.uuid() });
+const messageSchema = z.strictObject({
+  t: z.enum(['host', 'phase', 'kicked']),
+  id: z.uuid(),
+  userId: z.uuid().optional(),
+});
 
 /** Lỗi nghiệp vụ thành lý do trong xác nhận (`ROUND_CLOSED`, `ALREADY_COMMITTED`...); lỗi khác giấu đi. */
 function reasonOf(error: unknown): string {
@@ -144,6 +148,20 @@ export class LiveGameGateway implements OnGatewayInit, OnApplicationShutdown {
     }
     this.hostPush.trigger(message.id);
     if (message.t === 'phase') void this.pushPlayers(message.id);
+    if (message.t === 'kicked' && message.userId) void this.pushKicked(message.id, message.userId);
+  }
+
+  /** Người bị Mời ra nhận `game.kicked` rồi rời phòng Người chơi: không nhận thêm tin nào của ván. */
+  private async pushKicked(gameId: string, userId: string) {
+    try {
+      for (const socket of await this.server.in(gamePlayersRoom(gameId)).fetchSockets()) {
+        if (socketUser(socket).userId !== userId) continue;
+        socket.emit(LIVE_EVENT.kicked, { gameId });
+        socket.leave(gamePlayersRoom(gameId));
+      }
+    } catch (error) {
+      this.log.warn(`Không báo được người bị mời ra: ${String(error)}`);
+    }
   }
 
   private async pushHost(gameId: string) {

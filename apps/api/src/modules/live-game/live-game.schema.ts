@@ -61,6 +61,10 @@ export const liveGames = pgTable(
     fog: boolean('fog').notNull().default(true),
     /** Ẩn danh trên Màn chiếu (Q587): chỉ nhân vật, không tên. */
     anonymous: boolean('anonymous').notNull().default(false),
+    /** Khóa ván (G6c, Q637): khóa thì người mới không vào được; người đã vào vào lại bình thường. */
+    locked: boolean('locked').notNull().default(false),
+    /** Tự khóa khi bắt đầu Vòng 1 (mặc định bật; Người ra đề mở khóa tay được). */
+    lockOnStart: boolean('lock_on_start').notNull().default(true),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
     startedAt: timestamp('started_at', { withTimezone: true }),
     endedAt: timestamp('ended_at', { withTimezone: true }),
@@ -74,6 +78,21 @@ export const liveGames = pgTable(
     check('live_games_round_seconds_ck', sql`${t.roundSeconds} between 5 and 120`),
     check('live_games_teams_ck', sql`${t.teams} is null or ${t.teams} between 2 and 6`),
   ],
+);
+
+/** Người bị Mời ra khỏi ván (G6c, Q638): không vào lại được ván đó. */
+export const liveGameBans = pgTable(
+  'live_game_bans',
+  {
+    gameId: uuid('game_id')
+      .notNull()
+      .references(() => liveGames.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    bannedAt: timestamp('banned_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.gameId, t.userId] })],
 );
 
 /** Người chơi: một Người dự thi đã vào ván (Q605: tên hiển thị là họ tên tài khoản lúc vào). */

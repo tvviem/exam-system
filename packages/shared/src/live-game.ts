@@ -20,6 +20,8 @@ export const LIVE_EVENT = {
   stage: 'game.stage',
   /** Từng Người chơi: trạng thái riêng như `GET /play/:gameId`, khi đổi pha (mở vòng, +10 giây, hết giờ, Hé lộ, kết thúc). */
   state: 'game.state',
+  /** Riêng người bị Người ra đề Mời ra khỏi ván (G6c): điện thoại về màn nhập mã kèm thông báo. */
+  kicked: 'game.kicked',
 } as const;
 
 /** Nhịp gộp tin cho Bảng điều khiển: 300 người chạm dồn dập vẫn chỉ 10 tin mỗi giây. */

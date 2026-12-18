@@ -281,6 +281,13 @@
       "when": 1797566690749,
       "tag": "0039_an_van",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797571547376,
+      "tag": "0040_khoa_moi_ra",
+      "breakpoints": true
     }
   ]
 }

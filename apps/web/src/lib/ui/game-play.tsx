@@ -4,10 +4,11 @@ import '@fontsource/noto-serif/vietnamese-400.css';
 import '@fontsource/noto-serif/latin-600.css';
 import '@fontsource/noto-serif/vietnamese-600.css';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { CheckCircle2, CircleAlert, Clock, XCircle } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ApiError } from '../api';
 import { errorMessage } from '../errors';
 import {
   formatPoints,
@@ -26,7 +27,7 @@ import {
 } from '../games';
 import { type RankMovement, rankLine } from '../rank-line';
 import { useNow } from '../use-now';
-import { ErrorMessage, PrimaryButton, TextField } from '.';
+import { buttonClass, ErrorMessage, PrimaryButton, TextField } from '.';
 import { ListSkeleton } from './admin';
 import { Explanation } from './explanation';
 import { PlayerSummaryCards } from './game-summary';
@@ -83,7 +84,19 @@ export function PlayScreen({ gameId }: { gameId: string }) {
   const live = useGameChannel(gameId, 'player');
   const state = useQuery({ ...playQuery(gameId), refetchInterval: gamePollMs(live) });
   if (state.isPending) return <ListSkeleton rows={3} />;
-  if (state.isError) return <ErrorMessage>{errorMessage(t, state.error)}</ErrorMessage>;
+  if (state.isError) {
+    // 404: không còn trong ván (Người ra đề đã Mời ra, hoặc ván không còn); về màn nhập mã.
+    if (state.error instanceof ApiError && state.error.status === 404)
+      return (
+        <div className="mx-auto flex w-full max-w-xl flex-col gap-3" role="alert">
+          <p className="rounded-xl border border-border bg-surface p-4">{t('game.play.removed')}</p>
+          <Link to="/play" className={buttonClass()}>
+            {t('game.play.backToJoin')}
+          </Link>
+        </div>
+      );
+    return <ErrorMessage>{errorMessage(t, state.error)}</ErrorMessage>;
+  }
   const view = state.data;
   return (
     <MediaSourceContext.Provider value={(id, side) => gameMediaUrl(gameId, id, side)}>

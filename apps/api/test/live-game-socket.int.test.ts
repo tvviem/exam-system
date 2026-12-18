@@ -10,6 +10,7 @@ import {
 import { io, type Socket } from 'socket.io-client';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createTestApp, ORIGIN, type TestApp } from './support/app';
+import { sql } from './support/db';
 import { publishedExam } from './support/exams';
 import { seconds } from './support/fake-clock';
 import { call, login } from './support/http';
@@ -59,7 +60,7 @@ beforeEach(async () => {
   examId = (await publishedExam(t, gv)).id; // 2 Câu chọn một, Đáp án đúng `o2`
 });
 
-const api = (cookie: string, method: 'GET' | 'POST', path: string, body?: unknown) =>
+const api = (cookie: string, method: 'GET' | 'POST' | 'DELETE', path: string, body?: unknown) =>
   call(t.app, method, `/api${path}`, { cookie, body });
 
 function connect(cookie: string) {
@@ -322,5 +323,31 @@ describe('vào phòng chỉ khi có quyền', () => {
     await api(gv, 'POST', `/games/${gameId}/rounds/current/reveal`);
     await sleep(300);
     expect(heard.got).toEqual([]);
+  });
+});
+
+describe('Mời ra qua socket (G6c)', () => {
+  it('người bị mời nhận game.kicked, rời phòng Người chơi và không nhận tin đổi pha nữa; người còn lại vẫn nhận', async () => {
+    const { gameId, player } = await playing();
+    const stay = await connect(binh);
+    expect(await send<LiveAck>(stay, LIVE_SEND.join, { gameId, as: 'player' })).toEqual({
+      ok: true,
+    });
+    const kicked = inbox<{ gameId: string }>(player, LIVE_EVENT.kicked);
+    const gone = inbox<PlayerView>(player, LIVE_EVENT.state);
+    const kept = inbox<PlayerView>(stay, LIVE_EVENT.state);
+    const anId = (await sql<{ id: string }>(`select id from users where username = 'an'`))[0]
+      ?.id as string;
+
+    expect((await api(gv, 'DELETE', `/games/${gameId}/players/${anId}`)).statusCode).toBe(200);
+    expect((await kicked.until(() => true)).body).toEqual({ gameId });
+
+    // Tin đổi pha kế tiếp (Hé lộ) tới người ở lại, không tới người bị mời.
+    gone.got.length = 0;
+    kept.got.length = 0;
+    await api(gv, 'POST', `/games/${gameId}/rounds/current/reveal`);
+    await kept.until((state) => state.round?.phase === 'revealed');
+    await sleep(200);
+    expect(gone.got).toEqual([]);
   });
 });

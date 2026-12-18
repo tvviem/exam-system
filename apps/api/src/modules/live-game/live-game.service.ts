@@ -15,6 +15,7 @@ import { type GameQuestion, gameQuestionOf, roundsOf } from './game-question';
 import { LeanStore } from './lean-store';
 import { LiveEvents } from './live-events';
 import {
+  liveGameBans,
   liveGameCommits,
   liveGameMoves,
   liveGamePlayers,
@@ -46,6 +47,8 @@ export interface GameSettingsInput {
   scene: LiveScene;
   /** Số đội (2 đến 6); không nêu là chơi cá nhân. */
   teams?: number;
+  /** Tự khóa khi bắt đầu Vòng 1 (G6c, Q637); không nêu là bật. */
+  lockOnStart?: boolean;
   questionIds?: string[];
 }
 
@@ -106,6 +109,7 @@ export class LiveGameService {
         leaderboard: game.leaderboard,
         scene: game.scene,
         teams: game.teams ?? undefined,
+        lockOnStart: game.lockOnStart,
       },
       game.roundsPlan,
       0,
@@ -131,6 +135,7 @@ export class LiveGameService {
             leaderboard: input.leaderboard,
             scene: input.scene,
             teams: input.teams ?? null,
+            lockOnStart: input.lockOnStart ?? true,
             roundsPlan,
             createdAt: this.clock.now(),
           })
@@ -263,7 +268,12 @@ export class LiveGameService {
     const planned = game.roundsPlan[ordinal - 1];
     if (!planned) throw new ApiError('INVALID_STATE', { reason: 'NO_MORE_ROUNDS' });
     // Bắt đầu vòng 1 mà chưa chia đội thì chia ngay (người đã có đội giữ nguyên).
-    if (ordinal === 1) await this.teams.fillUnassigned(game);
+    if (ordinal === 1) {
+      await this.teams.fillUnassigned(game);
+      // Tự khóa khi bắt đầu Vòng 1 (G6c, Q637): người đã vào vẫn vào lại được; Người ra đề mở khóa tay được.
+      if (game.lockOnStart && !game.locked)
+        await this.db.update(liveGames).set({ locked: true }).where(eq(liveGames.id, game.id));
+    }
     const now = this.clock.now();
     const roundMs = game.roundSeconds * 1000;
     const opened = await this.db.transaction(async (tx) => {
@@ -365,6 +375,61 @@ export class LiveGameService {
     return this.hostState(ownerId, id);
   }
 
+  /** Khóa hay mở khóa ván (G6c, Q637): khóa thì người mới không vào được, người đã vào vào lại bình thường. */
+  async setLocked(ownerId: string, id: string, locked: boolean) {
+    const game = await this.owned(ownerId, id);
+    if (game.status === 'ended') throw new ApiError('INVALID_STATE', { reason: 'GAME_ENDED' });
+    await this.db.update(liveGames).set({ locked }).where(eq(liveGames.id, game.id));
+    this.events.host(game.id);
+    return { locked };
+  }
+
+  /**
+   * Mời ra (G6c, Q638): xóa Người chơi cùng mọi Chốt và đường đi của họ trong ván này, cấm vào lại. Xếp hạng, thống kê, Excel
+   * tính lại theo người còn lại. Chỉ khi ván chưa kết thúc. Ghi nhật ký thao tác.
+   */
+  async removePlayer(actor: Actor, id: string, userId: string) {
+    const game = await this.owned(actor.id, id);
+    if (game.status === 'ended') throw new ApiError('INVALID_STATE', { reason: 'GAME_ENDED' });
+    await this.db.transaction(async (tx) => {
+      const [player] = await tx
+        .select({ userId: liveGamePlayers.userId })
+        .from(liveGamePlayers)
+        .where(and(eq(liveGamePlayers.gameId, game.id), eq(liveGamePlayers.userId, userId)));
+      if (!player) throw new ApiError('NOT_FOUND');
+      const rounds = tx
+        .select({ id: liveGameRounds.id })
+        .from(liveGameRounds)
+        .where(eq(liveGameRounds.gameId, game.id));
+      await tx
+        .delete(liveGameMoves)
+        .where(and(eq(liveGameMoves.userId, userId), inArray(liveGameMoves.roundId, rounds)));
+      await tx
+        .delete(liveGameCommits)
+        .where(and(eq(liveGameCommits.userId, userId), inArray(liveGameCommits.roundId, rounds)));
+      await tx
+        .delete(liveGamePlayers)
+        .where(and(eq(liveGamePlayers.gameId, game.id), eq(liveGamePlayers.userId, userId)));
+      await tx
+        .insert(liveGameBans)
+        .values({ gameId: game.id, userId, bannedAt: this.clock.now() })
+        .onConflictDoNothing();
+      await this.audit.record(
+        {
+          actor,
+          action: 'live_game.player_removed',
+          entityType: 'live_game',
+          entityId: game.id,
+          after: { userId },
+        },
+        tx,
+      );
+    });
+    this.events.kicked(game.id, userId);
+    this.events.phase(game.id);
+    return this.hostState(actor.id, id);
+  }
+
   async hostState(ownerId: string, id: string) {
     return this.hostView(await this.owned(ownerId, id));
   }
@@ -421,6 +486,12 @@ export class LiveGameService {
     const players = await this.players(game.id);
     const round = await this.currentRound(game);
     const scores = await this.scores(game.id);
+    const [first] = await this.db
+      .select({ openedAt: liveGameRounds.openedAt })
+      .from(liveGameRounds)
+      .where(eq(liveGameRounds.gameId, game.id))
+      .orderBy(asc(liveGameRounds.ordinal))
+      .limit(1);
     const leaderboard = players
       .map((p) => ({ userId: p.userId, name: p.displayName, score: scores.get(p.userId) ?? 0 }))
       .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, 'vi'))
@@ -434,10 +505,19 @@ export class LiveGameService {
       fog: game.fog,
       anonymous: game.anonymous,
       scene: game.scene,
+      locked: game.locked,
+      lockOnStart: game.lockOnStart,
       leaderboard,
       teams: game.teams,
       teamBoard: game.teams ? teamBoard(players, scores, game.teams) : [],
-      players: players.map((p) => ({ userId: p.userId, name: p.displayName, team: p.team })),
+      // `late`: vào sau khi Vòng 1 đã mở (G6c, Q639), để Người ra đề thấy ai vào muộn mà Mời ra.
+      players: players.map((p) => ({
+        userId: p.userId,
+        name: p.displayName,
+        team: p.team,
+        joinedAt: p.joinedAt.toISOString(),
+        late: first !== undefined && p.joinedAt > first.openedAt,
+      })),
       round: round ? await this.hostRound(game, round, players) : null,
     };
   }
@@ -541,7 +621,20 @@ export class LiveGameService {
       if (round.closedAt) return round;
       const now = this.clock.now();
       const closedAt = new Date(Math.min(now.getTime(), round.deadline.getTime()));
-      const leans = await this.leans.all(game.id, round.ordinal);
+      // Chỉ người còn trong ván: người bị Mời ra giữa vòng không được Chốt thay hay ghi đường đi (G6c).
+      const present = new Set(
+        (
+          await tx
+            .select({ userId: liveGamePlayers.userId })
+            .from(liveGamePlayers)
+            .where(eq(liveGamePlayers.gameId, game.id))
+        ).map((p) => p.userId),
+      );
+      const leans = new Map(
+        [...(await this.leans.all(game.id, round.ordinal))].filter(([userId]) =>
+          present.has(userId),
+        ),
+      );
       if (leans.size > 0) {
         await tx
           .insert(liveGameCommits)
@@ -557,7 +650,9 @@ export class LiveGameService {
           )
           .onConflictDoNothing();
       }
-      const moves = await this.leans.moves(game.id, round.ordinal);
+      const moves = (await this.leans.moves(game.id, round.ordinal)).filter((m) =>
+        present.has(m.userId),
+      );
       if (moves.length > 0) {
         await tx.insert(liveGameMoves).values(moves.map((m) => ({ roundId, ...m })));
       }
@@ -586,6 +681,7 @@ export class LiveGameService {
         userId: liveGamePlayers.userId,
         displayName: liveGamePlayers.displayName,
         team: liveGamePlayers.team,
+        joinedAt: liveGamePlayers.joinedAt,
       })
       .from(liveGamePlayers)
       .where(eq(liveGamePlayers.gameId, gameId))

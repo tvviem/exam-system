@@ -30,7 +30,7 @@ return n`;
 
 /**
  * Chặn dò Mã ván (G6b, Q636): mã chỉ có 6 chữ số nên một tài khoản Người dự thi "ảo" có thể thử hàng loạt để vào ván của lớp
- * khác. Chỉ lần nhập sai (không có ván đang mở với mã đó) mới được đếm; vào đúng xóa bộ đếm của tài khoản. Khi đang bị khóa,
+ * khác. Chỉ lần nhập sai (không có ván đang mở với mã đó, hay bị Mời ra) mới được đếm; vào đúng KHÔNG xóa bộ đếm, nếu không có thể xen một mã đúng đã biết để dò tiếp mãi. Các lần sai tự rơi khỏi cửa sổ sau một phút. Khi đang bị khóa,
  * mã đúng cũng bị từ chối bằng cùng một lỗi `RATE_LIMITED` nên không thể thử mã qua trạng thái khóa. Redis hỏng thì không chặn
  * (ADR-0002: Redis chỉ chứa dữ liệu tạm).
  */
@@ -78,15 +78,6 @@ export class JoinRateLimiter {
           ),
         ),
       );
-    } catch (error) {
-      this.warn(error);
-    }
-  }
-
-  /** Vào đúng: bộ đếm lần sai của tài khoản về 0 (bộ đếm IP giữ nguyên để không dùng một mã đúng xóa đếm rồi dò tiếp). */
-  async succeeded(userId: string): Promise<void> {
-    try {
-      await this.redis.del(`game:join:fail:u:${userId}`);
     } catch (error) {
       this.warn(error);
     }
