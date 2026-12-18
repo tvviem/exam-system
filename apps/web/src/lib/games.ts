@@ -354,6 +354,13 @@ type HostAction = 'rounds' | 'rounds/current/extend' | 'rounds/current/reveal' |
 export const hostAction = async (gameId: string, action: HostAction) =>
   received(await apiFetch<HostView>(`/games/${gameId}/${action}`, { method: 'POST' }));
 
+/** Số phút phải chờ khi nhập sai Mã ván quá hạn mức (máy chủ trả `RATE_LIMITED` kèm `retryAfterMs`); null nếu lỗi khác. */
+export const joinBlockedMinutes = (error: unknown): number | null => {
+  if (!(error instanceof ApiError) || error.code !== 'RATE_LIMITED') return null;
+  const ms = error.details.retryAfterMs;
+  return typeof ms === 'number' ? Math.max(1, Math.ceil(ms / 60_000)) : null;
+};
+
 export const joinGame = (code: string) =>
   apiFetch<{ gameId: string }>('/play/join', { method: 'POST', body: { code } });
 

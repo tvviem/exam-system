@@ -2622,5 +2622,23 @@
     "isAdmin": false,
     "mustChangePassword": false,
     "roleTags": ["candidate"]
+  },
+  {
+    "username": "e2e-vcn-sv-desktop",
+    "fullName": "Trần Nhập Sai desktop",
+    "code": "VCN-D-001",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["candidate"]
+  },
+  {
+    "username": "e2e-vcn-sv-mobile",
+    "fullName": "Trần Nhập Sai mobile",
+    "code": "VCN-M-001",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["candidate"]
   }
 ]

@@ -3,6 +3,7 @@ import { AuditModule } from '../audit/audit.module';
 import { IdentityModule } from '../identity/identity.module';
 import { AnswerExposureService } from './answer-exposure.service';
 import { GameMediaService } from './game-media.service';
+import { JoinRateLimiter } from './join-rate-limiter';
 import { LeanStore } from './lean-store';
 import { LiveEvents } from './live-events';
 import { GamesController, PlayController } from './live-game.controller';
@@ -24,6 +25,7 @@ import { TeamsService } from './teams.service';
     LiveGameService,
     PlayService,
     LeanStore,
+    JoinRateLimiter,
     LiveEvents,
     LiveGameGateway,
     LiveGameJobs,

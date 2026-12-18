@@ -4,6 +4,7 @@ import { and, eq } from 'drizzle-orm';
 import { ApiError, validationFailed } from '../../common/api-error';
 import { CLOCK, type Clock } from '../../common/clock';
 import { type Database, DB } from '../../db/db.module';
+import { JoinRateLimiter } from './join-rate-limiter';
 import { type Lean, LeanStore } from './lean-store';
 import { LiveEvents } from './live-events';
 import { liveGameCommits, liveGamePlayers, liveGameRounds } from './live-game.schema';
@@ -30,11 +31,18 @@ export class PlayService {
     private readonly leans: LeanStore,
     private readonly events: LiveEvents,
     private readonly teams: TeamsService,
+    private readonly limiter: JoinRateLimiter,
   ) {}
 
-  async join(user: { id: string; fullName: string }, code: string) {
+  /** Vào ván bằng Mã ván; nhập sai bị đếm và khóa khi quá hạn mức (G6b, Q636). `ip` null thì chỉ đếm theo tài khoản. */
+  async join(user: { id: string; fullName: string }, code: string, ip: string | null) {
+    await this.limiter.guard(user.id, ip);
     const game = await this.games.byOpenCode(code);
-    if (!game) throw new ApiError('NOT_FOUND');
+    if (!game) {
+      await this.limiter.failed(user.id, ip);
+      throw new ApiError('NOT_FOUND');
+    }
+    await this.limiter.succeeded(user.id);
     await this.db
       .insert(liveGamePlayers)
       .values({
