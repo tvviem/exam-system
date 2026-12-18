@@ -179,8 +179,12 @@ export class PlayController {
 
   @Post('join')
   @HttpCode(200)
-  join(@Body() body: unknown, @CurrentUser() user: AuthenticatedUser) {
-    return this.play.join(user, joinSchema.parse(body).code);
+  join(
+    @Body() body: unknown,
+    @CurrentUser() user: AuthenticatedUser,
+    @CurrentActor() actor: Actor,
+  ) {
+    return this.play.join(user, joinSchema.parse(body).code, actor.ip);
   }
 
   @Get(':gameId')

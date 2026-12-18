@@ -13,6 +13,7 @@ import {
   formatPoints,
   gameMediaUrl,
   gamePollMs,
+  joinBlockedMinutes,
   joinGame,
   optionLetter,
   type PlayerState,
@@ -45,6 +46,10 @@ export function JoinGameForm({ initialCode = '' }: { initialCode?: string }) {
     mutationFn: () => joinGame(code),
     onSuccess: ({ gameId }) => navigate({ to: '/play/$gameId', params: { gameId } }),
   });
+  const blocked = (error: unknown) => {
+    const minutes = joinBlockedMinutes(error);
+    return minutes === null ? null : t('game.play.joinBlocked', { count: minutes });
+  };
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (code.length === 6) join.mutate();
@@ -60,7 +65,7 @@ export function JoinGameForm({ initialCode = '' }: { initialCode?: string }) {
           join.reset();
           setCode(event.target.value.replace(/\D/g, '').slice(0, 6));
         }}
-        error={join.isError ? errorMessage(t, join.error) : undefined}
+        error={join.isError ? (blocked(join.error) ?? errorMessage(t, join.error)) : undefined}
         autoComplete="off"
         inputMode="numeric"
         enterKeyHint="go"

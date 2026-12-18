@@ -2895,6 +2895,8 @@
       "codeHint": "6 chữ số Người ra đề chiếu trên màn hình.",
       "join": "Vào ván",
       "joining": "Đang vào…",
+      "joinBlocked_one": "Bạn nhập sai Mã ván quá nhiều lần. Hãy thử lại sau {{count}} phút.",
+      "joinBlocked_other": "Bạn nhập sai Mã ván quá nhiều lần. Hãy thử lại sau {{count}} phút.",
       "lobby": "Đã vào ván. Chờ Người ra đề bắt đầu…",
       "round": "Câu {{ordinal}}/{{total}}",
       "remaining": "Còn {{seconds}} giây",
