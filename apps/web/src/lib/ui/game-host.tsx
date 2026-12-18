@@ -35,6 +35,7 @@ import { useNow } from '../use-now';
 import { Badge, Button, buttonClass, Dialog, ErrorMessage, PrimaryButton } from '.';
 import { ListSkeleton } from './admin';
 import { Explanation } from './explanation';
+import { DeleteGameButton } from './game-delete';
 import { HostSummary } from './game-summary-host';
 import { MediaSourceContext } from './illustration-image';
 import { PageHeader } from './page-header';
@@ -212,10 +213,18 @@ function HostBody({ view, live }: { view: Received<HostView>; live: boolean }) {
           </Button>
         )}
         {ended && (
-          <Button loading={again.isPending} onClick={() => again.mutate()}>
-            <RotateCcw aria-hidden className="size-5" />
-            {t('game.host.again')}
-          </Button>
+          <>
+            <Button loading={again.isPending} onClick={() => again.mutate()}>
+              <RotateCcw aria-hidden className="size-5" />
+              {t('game.host.again')}
+            </Button>
+            <DeleteGameButton
+              gameId={view.id}
+              code={view.code}
+              players={view.players.length}
+              onDeleted={() => void navigate({ to: '/examiner/games' })}
+            />
+          </>
         )}
       </div>
 

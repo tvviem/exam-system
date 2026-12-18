@@ -2588,5 +2588,39 @@
     "isAdmin": false,
     "mustChangePassword": false,
     "roleTags": ["candidate"]
+  },
+  {
+    "username": "e2e-vcx-gv-desktop",
+    "fullName": "Giảng viên Xóa desktop",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["examiner"]
+  },
+  {
+    "username": "e2e-vcx-sv-desktop",
+    "fullName": "Trần Người Chơi Xóa desktop",
+    "code": "VCX-D-001",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["candidate"]
+  },
+  {
+    "username": "e2e-vcx-gv-mobile",
+    "fullName": "Giảng viên Xóa mobile",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["examiner"]
+  },
+  {
+    "username": "e2e-vcx-sv-mobile",
+    "fullName": "Trần Người Chơi Xóa mobile",
+    "code": "VCX-M-001",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["candidate"]
   }
 ]

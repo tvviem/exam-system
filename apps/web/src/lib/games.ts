@@ -339,6 +339,10 @@ export const createGame = (body: {
 }) => apiFetch<CreatedGame>('/games', { method: 'POST', body });
 
 /** "Tạo lại": ván mới cùng Bộ đề, các câu và thời gian mỗi câu của ván cũ. */
+/** "Xóa" ván đã Kết thúc: `deleted` là xóa cứng, `hidden` là ẩn khỏi danh sách (ván đã Hé lộ, G6a). */
+export const deleteGame = (gameId: string) =>
+  apiFetch<{ result: 'deleted' | 'hidden' }>(`/games/${gameId}`, { method: 'DELETE' });
+
 export const againGame = (gameId: string) =>
   apiFetch<CreatedGame>(`/games/${gameId}/again`, { method: 'POST' });
 

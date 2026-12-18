@@ -7,6 +7,7 @@ import { GAME_STATUS_TONE, gamesQuery } from '../../../../lib/games';
 import { Badge, ErrorMessage } from '../../../../lib/ui';
 import { ListSkeleton } from '../../../../lib/ui/admin';
 import { CreateGameButton } from '../../../../lib/ui/game-create';
+import { DeleteGameButton } from '../../../../lib/ui/game-delete';
 import { PageHeader } from '../../../../lib/ui/page-header';
 
 export const Route = createFileRoute('/_authed/examiner/games/')({
@@ -35,7 +36,7 @@ function GamesPage() {
       ) : (
         <ul className="flex flex-col gap-3">
           {games.data.items.map((game) => (
-            <li key={game.id}>
+            <li key={game.id} className="flex flex-col gap-2">
               <Link
                 to="/examiner/games/$gameId"
                 params={{ gameId: game.id }}
@@ -61,6 +62,11 @@ function GamesPage() {
                   {t('game.created', { when: formatDateTime(game.createdAt) })}
                 </span>
               </Link>
+              {game.status === 'ended' && (
+                <div className="flex justify-end">
+                  <DeleteGameButton gameId={game.id} code={game.code} players={game.players} />
+                </div>
+              )}
             </li>
           ))}
         </ul>

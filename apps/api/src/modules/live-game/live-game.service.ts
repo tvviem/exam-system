@@ -1,7 +1,8 @@
 import { randomInt } from 'node:crypto';
 import type { LiveScene } from '@exam/shared';
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { and, asc, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, sql } from 'drizzle-orm';
+import type { Actor } from '../../common/actor';
 import { ApiError, validationFailed } from '../../common/api-error';
 import { CLOCK, type Clock } from '../../common/clock';
 import { EXAM_CATALOG, type ExamCatalog } from '../../common/exam-catalog';
@@ -9,6 +10,7 @@ import { EXAM_CONTENT, type ExamContentProvider } from '../../common/exam-conten
 import { uniqueViolationOf } from '../../common/pg-error';
 import { type Database, DB, type Transaction } from '../../db/db.module';
 import { JOB_QUEUE, type JobQueue } from '../../queue/job-queue';
+import { AuditService } from '../audit/audit.service';
 import { type GameQuestion, gameQuestionOf, roundsOf } from './game-question';
 import { LeanStore } from './lean-store';
 import { LiveEvents } from './live-events';
@@ -66,6 +68,7 @@ export class LiveGameService {
     private readonly events: LiveEvents,
     private readonly teams: TeamsService,
     @Inject(JOB_QUEUE) private readonly queue: JobQueue,
+    private readonly audit: AuditService,
   ) {}
 
   async create(ownerId: string, input: GameSettingsInput) {
@@ -161,7 +164,7 @@ export class LiveGameService {
         endedAt: liveGames.endedAt,
       })
       .from(liveGames)
-      .where(eq(liveGames.ownerId, ownerId))
+      .where(and(eq(liveGames.ownerId, ownerId), isNull(liveGames.hiddenAt)))
       .orderBy(desc(liveGames.createdAt))
       .limit(LIST_LIMIT);
     const titles = await this.catalog.titlesOf([...new Set(rows.map((r) => r.examId))]);
@@ -179,9 +182,48 @@ export class LiveGameService {
     const [game] = await this.db
       .select()
       .from(liveGames)
-      .where(and(eq(liveGames.id, id), eq(liveGames.ownerId, ownerId)));
+      .where(and(eq(liveGames.id, id), eq(liveGames.ownerId, ownerId), isNull(liveGames.hiddenAt)));
     if (!game) throw new ApiError('NOT_FOUND');
     return game;
+  }
+
+  /**
+   * "Xóa" ván đã Kết thúc (G6a, Q633). Chưa Vòng nào Hé lộ: xóa cứng (cascade Người chơi, Vòng, Chốt, đường đi). Đã Hé lộ ít
+   * nhất một Vòng: chỉ ẩn (`hidden_at`) để nhãn "Đã lộ đáp án" của ngân hàng (ADR-0013) không mất. Ghi nhật ký thao tác,
+   * không kèm nội dung câu hay đáp án.
+   */
+  async remove(actor: Actor, id: string): Promise<{ result: 'deleted' | 'hidden' }> {
+    const game = await this.owned(actor.id, id);
+    if (game.status !== 'ended') throw new ApiError('INVALID_STATE', { reason: 'GAME_NOT_ENDED' });
+    return this.db.transaction(async (tx) => {
+      const [revealed] = await tx
+        .select({ id: liveGameRounds.id })
+        .from(liveGameRounds)
+        .where(and(eq(liveGameRounds.gameId, id), isNotNull(liveGameRounds.revealedAt)))
+        .limit(1);
+      const [players] = await tx
+        .select({ n: sql<number>`count(*)::int` })
+        .from(liveGamePlayers)
+        .where(eq(liveGamePlayers.gameId, id));
+      const result = revealed ? 'hidden' : 'deleted';
+      if (revealed) {
+        await tx.update(liveGames).set({ hiddenAt: this.clock.now() }).where(eq(liveGames.id, id));
+      } else {
+        await tx.delete(liveGames).where(eq(liveGames.id, id));
+      }
+      await this.audit.record(
+        {
+          actor,
+          action: 'live_game.deleted',
+          entityType: 'live_game',
+          entityId: id,
+          before: { code: game.code, rounds: game.roundsPlan.length, players: players?.n ?? 0 },
+          after: { result },
+        },
+        tx,
+      );
+      return { result };
+    });
   }
 
   async byOpenCode(code: string): Promise<Game | null> {
