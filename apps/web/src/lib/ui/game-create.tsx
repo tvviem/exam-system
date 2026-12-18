@@ -74,6 +74,7 @@ function CreateGameDialog({ onClose }: { onClose: () => void }) {
   const [scene, setScene] = useState<SceneId>('ben-dao');
   const [leaderboard, setLeaderboard] = useState<LeaderboardMode>('top5');
   const [teams, setTeams] = useState('0');
+  const [lockOnStart, setLockOnStart] = useState(true);
   const value = Number(seconds);
   const validSeconds = Number.isInteger(value) && value >= 5 && value <= 120;
   const detail = useQuery({ ...examQuery(exam?.id ?? ''), enabled: exam !== null });
@@ -102,6 +103,7 @@ function CreateGameDialog({ onClose }: { onClose: () => void }) {
         scene,
         leaderboard,
         ...(Number(teams) >= 2 ? { teams: Number(teams) } : {}),
+        lockOnStart,
         questionIds: chosen.map((q) => q.questionId),
       }),
     onSuccess: async (game) => {
@@ -203,6 +205,8 @@ function CreateGameDialog({ onClose }: { onClose: () => void }) {
                 onLeaderboard={setLeaderboard}
                 teams={teams}
                 onTeams={setTeams}
+                lockOnStart={lockOnStart}
+                onLockOnStart={setLockOnStart}
               />
             )
           )}
@@ -289,6 +293,8 @@ function QuestionStep({
   onLeaderboard,
   teams,
   onTeams,
+  lockOnStart,
+  onLockOnStart,
 }: {
   choice: ReturnType<typeof gameQuestions>;
   tags: string[];
@@ -307,6 +313,8 @@ function QuestionStep({
   onLeaderboard: (mode: LeaderboardMode) => void;
   teams: string;
   onTeams: (teams: string) => void;
+  lockOnStart: boolean;
+  onLockOnStart: (on: boolean) => void;
 }) {
   const { t } = useTranslation();
   const groups = groupByTopic(choice.questions, tags, match, kind);
@@ -403,6 +411,18 @@ function QuestionStep({
           </option>
         ))}
       </SelectField>
+      <label className="flex min-h-12 cursor-pointer items-start gap-3">
+        <input
+          type="checkbox"
+          className="mt-0.5 size-5 shrink-0"
+          checked={lockOnStart}
+          onChange={(event) => onLockOnStart(event.target.checked)}
+        />
+        <span className="flex flex-col">
+          <span>{t('game.create.lockOnStart')}</span>
+          <span className="text-sm text-fg-muted">{t('game.create.lockOnStartHint')}</span>
+        </span>
+      </label>
     </>
   );
 }

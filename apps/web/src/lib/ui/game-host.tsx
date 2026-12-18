@@ -36,6 +36,7 @@ import { Badge, Button, buttonClass, Dialog, ErrorMessage, PrimaryButton } from 
 import { ListSkeleton } from './admin';
 import { Explanation } from './explanation';
 import { DeleteGameButton } from './game-delete';
+import { LockSwitch, PlayerList } from './game-players';
 import { HostSummary } from './game-summary-host';
 import { MediaSourceContext } from './illustration-image';
 import { PageHeader } from './page-header';
@@ -308,20 +309,11 @@ function HostBody({ view, live }: { view: Received<HostView>; live: boolean }) {
         {view.teams && view.status === 'lobby' && (
           <p className="text-sm text-fg-muted">{t('game.host.splitHint')}</p>
         )}
+        {view.status !== 'ended' && <LockSwitch view={view} />}
         {view.players.length === 0 ? (
           <p className="text-fg-muted">{t('game.host.noPlayers')}</p>
         ) : (
-          <ul className="flex flex-wrap gap-2">
-            {view.players.map((p) => (
-              <li
-                key={p.userId}
-                className="flex items-center gap-2 rounded-full border border-border px-3 py-1 text-sm"
-              >
-                {p.name}
-                {p.team && <TeamBadge team={p.team} className="text-fg-muted" />}
-              </li>
-            ))}
-          </ul>
+          <PlayerList view={view} />
         )}
       </section>
 

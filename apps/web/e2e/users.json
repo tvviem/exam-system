@@ -2640,5 +2640,57 @@
     "isAdmin": false,
     "mustChangePassword": false,
     "roleTags": ["candidate"]
+  },
+  {
+    "username": "e2e-vck-gv-desktop",
+    "fullName": "Giảng viên Khóa desktop",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["examiner"]
+  },
+  {
+    "username": "e2e-vck-sv1-desktop",
+    "fullName": "Người Chơi Khóa 1 desktop",
+    "code": "VCK-D-001",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["candidate"]
+  },
+  {
+    "username": "e2e-vck-sv2-desktop",
+    "fullName": "Người Chơi Khóa 2 desktop",
+    "code": "VCK-D-002",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["candidate"]
+  },
+  {
+    "username": "e2e-vck-gv-mobile",
+    "fullName": "Giảng viên Khóa mobile",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["examiner"]
+  },
+  {
+    "username": "e2e-vck-sv1-mobile",
+    "fullName": "Người Chơi Khóa 1 mobile",
+    "code": "VCK-M-001",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["candidate"]
+  },
+  {
+    "username": "e2e-vck-sv2-mobile",
+    "fullName": "Người Chơi Khóa 2 mobile",
+    "code": "VCK-M-002",
+    "password": "mat-khau-on-dinh",
+    "isAdmin": false,
+    "mustChangePassword": false,
+    "roleTags": ["candidate"]
   }
 ]

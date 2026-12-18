@@ -109,11 +109,11 @@ describe('Giới hạn theo tài khoản', () => {
     expect((await join(an, code)).statusCode).toBe(200);
   });
 
-  it('vào đúng thì xóa bộ đếm: người gõ nhầm vài lần rồi vào được không bị phạt về sau', async () => {
+  it('vào đúng KHÔNG xóa bộ đếm: xen một mã đúng đã biết giữa các lần sai không giúp dò tiếp mãi', async () => {
     await fail(an, JOIN_ACCOUNT_LIMIT.max - 1);
     expect((await join(an, code)).statusCode).toBe(200);
-    await fail(an, JOIN_ACCOUNT_LIMIT.max - 1);
-    expect((await join(an, code)).statusCode).toBe(200);
+    expect((await join(an, WRONG)).statusCode).toBe(404); // lần sai thứ max trong cửa sổ
+    expect((await join(an, code)).statusCode).toBe(429);
   });
 
   it('tài khoản khác không bị ảnh hưởng bởi khóa của một tài khoản', async () => {

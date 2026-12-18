@@ -7,7 +7,7 @@ import { type Database, DB } from '../../db/db.module';
 import { JoinRateLimiter } from './join-rate-limiter';
 import { type Lean, LeanStore } from './lean-store';
 import { LiveEvents } from './live-events';
-import { liveGameCommits, liveGamePlayers, liveGameRounds } from './live-game.schema';
+import { liveGameBans, liveGameCommits, liveGamePlayers, liveGameRounds } from './live-game.schema';
 import {
   type Game,
   LiveGameService,
@@ -38,11 +38,14 @@ export class PlayService {
   async join(user: { id: string; fullName: string }, code: string, ip: string | null) {
     await this.limiter.guard(user.id, ip);
     const game = await this.games.byOpenCode(code);
-    if (!game) {
+    // Người bị Mời ra nhận cùng phản hồi như mã sai (không lộ "bạn bị mời ra") và cũng bị đếm.
+    if (!game || (await this.isBanned(game.id, user.id))) {
       await this.limiter.failed(user.id, ip);
       throw new ApiError('NOT_FOUND');
     }
-    await this.limiter.succeeded(user.id);
+    // Ván khóa: người đã vào vào lại được, người mới thì không. Không tính là nhập sai (mã đã đúng).
+    if (game.locked && !(await this.isPlayer(game.id, user.id)))
+      throw new ApiError('INVALID_STATE', { reason: 'GAME_LOCKED' });
     await this.db
       .insert(liveGamePlayers)
       .values({
@@ -55,6 +58,22 @@ export class PlayService {
     await this.teams.onJoin(game);
     this.events.host(game.id);
     return { gameId: game.id };
+  }
+
+  private async isBanned(gameId: string, userId: string) {
+    const [row] = await this.db
+      .select({ userId: liveGameBans.userId })
+      .from(liveGameBans)
+      .where(and(eq(liveGameBans.gameId, gameId), eq(liveGameBans.userId, userId)));
+    return row !== undefined;
+  }
+
+  private async isPlayer(gameId: string, userId: string) {
+    const [row] = await this.db
+      .select({ userId: liveGamePlayers.userId })
+      .from(liveGamePlayers)
+      .where(and(eq(liveGamePlayers.gameId, gameId), eq(liveGamePlayers.userId, userId)));
+    return row !== undefined;
   }
 
   async state(userId: string, gameId: string) {

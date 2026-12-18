@@ -7,8 +7,10 @@ export const LIVE_GAME_CHANNEL = 'live-game:events';
 
 /** `host`: số liệu Bảng điều khiển đổi (chạm, Chốt, vào ván), gộp 100 ms. `phase`: vòng đổi pha, báo cả Người chơi. */
 export interface LiveGameMessage {
-  t: 'host' | 'phase';
+  t: 'host' | 'phase' | 'kicked';
   id: string;
+  /** Chỉ có với `kicked`: người bị Mời ra. */
+  userId?: string;
 }
 
 const log = new Logger('LiveEvents');
@@ -30,6 +32,11 @@ export class LiveEvents {
 
   phase(gameId: string): void {
     this.publish({ t: 'phase', id: gameId });
+  }
+
+  /** Báo riêng người bị Mời ra (G6c); cổng socket đẩy `game.kicked` và đưa họ ra khỏi phòng Người chơi. */
+  kicked(gameId: string, userId: string): void {
+    this.publish({ t: 'kicked', id: gameId, userId });
   }
 
   private publish(message: LiveGameMessage) {

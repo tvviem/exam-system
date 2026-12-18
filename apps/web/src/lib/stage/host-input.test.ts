@@ -21,11 +21,25 @@ function view(
     anonymous: false,
     scene: 'ben-dao',
     leaderboard: [],
+    locked: false,
+    lockOnStart: true,
     teams: null,
     teamBoard: [],
     players: [
-      { userId: 'u1', name: 'Nguyễn Văn An', team: null },
-      { userId: 'u2', name: 'Trần Thị Bình', team: null },
+      {
+        userId: 'u1',
+        name: 'Nguyễn Văn An',
+        team: null,
+        joinedAt: '2026-12-18T08:00:00.000Z',
+        late: false,
+      },
+      {
+        userId: 'u2',
+        name: 'Trần Thị Bình',
+        team: null,
+        joinedAt: '2026-12-18T08:00:00.000Z',
+        late: false,
+      },
     ],
     round: {
       ordinal: 1,
@@ -86,8 +100,20 @@ describe('hostStageInput: chế độ đội', () => {
       ...base,
       teams: 2,
       players: [
-        { userId: 'u1', name: 'Nguyễn Văn An', team: 2 },
-        { userId: 'u2', name: 'Trần Thị Bình', team: null },
+        {
+          userId: 'u1',
+          name: 'Nguyễn Văn An',
+          team: 2,
+          joinedAt: '2026-12-18T08:00:00.000Z',
+          late: false,
+        },
+        {
+          userId: 'u2',
+          name: 'Trần Thị Bình',
+          team: null,
+          joinedAt: '2026-12-18T08:00:00.000Z',
+          late: false,
+        },
       ],
     };
     const [an, binh] = hostStageInput(teamed).players;

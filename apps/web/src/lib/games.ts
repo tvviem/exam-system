@@ -47,11 +47,21 @@ export interface HostView {
   fog: boolean;
   anonymous: boolean;
   scene: SceneId;
+  /** Ván đang khóa: người mới không vào được (G6c). `lockOnStart`: tự khóa khi bắt đầu Vòng 1. */
+  locked: boolean;
+  lockOnStart: boolean;
   leaderboard: { userId: string; name: string; score: number }[];
   /** Số đội (2 đến 6); null là chơi cá nhân. `teamBoard`: điểm đội là trung bình điểm thành viên. */
   teams: number | null;
   teamBoard: TeamScore[];
-  players: { userId: string; name: string; team: number | null }[];
+  players: {
+    userId: string;
+    name: string;
+    team: number | null;
+    /** Giờ vào ván; `late`: vào sau khi Vòng 1 đã mở (G6c). */
+    joinedAt: string;
+    late: boolean;
+  }[];
   round: {
     ordinal: number;
     total: number;
@@ -335,14 +345,16 @@ export const createGame = (body: {
   leaderboard?: LeaderboardMode;
   /** Số đội 2 đến 6; không nêu là chơi cá nhân. */
   teams?: number;
+  /** Tự khóa khi bắt đầu Vòng 1 (G6c); không nêu là bật. */
+  lockOnStart?: boolean;
   questionIds?: string[];
 }) => apiFetch<CreatedGame>('/games', { method: 'POST', body });
 
-/** "Tạo lại": ván mới cùng Bộ đề, các câu và thời gian mỗi câu của ván cũ. */
 /** "Xóa" ván đã Kết thúc: `deleted` là xóa cứng, `hidden` là ẩn khỏi danh sách (ván đã Hé lộ, G6a). */
 export const deleteGame = (gameId: string) =>
   apiFetch<{ result: 'deleted' | 'hidden' }>(`/games/${gameId}`, { method: 'DELETE' });
 
+/** "Tạo lại": ván mới cùng Bộ đề, các câu và thời gian mỗi câu của ván cũ. */
 export const againGame = (gameId: string) =>
   apiFetch<CreatedGame>(`/games/${gameId}/again`, { method: 'POST' });
 
@@ -355,6 +367,14 @@ export const hostAction = async (gameId: string, action: HostAction) =>
   received(await apiFetch<HostView>(`/games/${gameId}/${action}`, { method: 'POST' }));
 
 /** Số phút phải chờ khi nhập sai Mã ván quá hạn mức (máy chủ trả `RATE_LIMITED` kèm `retryAfterMs`); null nếu lỗi khác. */
+/** Khóa hay mở khóa ván: khóa thì người mới không vào được (G6c, Q637). */
+export const setGameLocked = (gameId: string, locked: boolean) =>
+  apiFetch<{ locked: boolean }>(`/games/${gameId}/lock`, { method: 'PATCH', body: { locked } });
+
+/** Mời một Người chơi ra khỏi ván và cấm vào lại (G6c, Q638); trả Bảng điều khiển mới. */
+export const removePlayer = async (gameId: string, userId: string) =>
+  received(await apiFetch<HostView>(`/games/${gameId}/players/${userId}`, { method: 'DELETE' }));
+
 export const joinBlockedMinutes = (error: unknown): number | null => {
   if (!(error instanceof ApiError) || error.code !== 'RATE_LIMITED') return null;
   const ms = error.details.retryAfterMs;
@@ -418,7 +438,7 @@ export function useGameChannel(gameId: string, as: 'host' | 'stage' | 'player') 
       stage: stageQuery(gameId).queryKey,
       player: playQuery(gameId).queryKey,
     }[as];
-    return realtime.subscribe({
+    const stop = realtime.subscribe({
       join: LIVE_SEND.join,
       payload: { gameId, as },
       event: { host: LIVE_EVENT.host, stage: LIVE_EVENT.stage, player: LIVE_EVENT.state }[as],
@@ -428,6 +448,20 @@ export function useGameChannel(gameId: string, as: 'host' | 'stage' | 'player') 
       onConnected: () => void queryClient.invalidateQueries({ queryKey }),
       onLive: setLive,
     });
+    // Bị Người ra đề Mời ra: hỏi lại REST ngay để màn Người chơi báo "không còn trong ván" (G6c).
+    const stopKicked =
+      as === 'player'
+        ? realtime.subscribe({
+            join: LIVE_SEND.join,
+            payload: { gameId, as },
+            event: LIVE_EVENT.kicked,
+            onEvent: () => void queryClient.invalidateQueries({ queryKey }),
+          })
+        : undefined;
+    return () => {
+      stop();
+      stopKicked?.();
+    };
   }, [gameId, as, queryClient]);
   return live;
 }

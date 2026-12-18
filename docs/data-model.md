@@ -536,12 +536,18 @@ live_games (
   teams smallint NULL CHECK (BETWEEN 2 AND 6), -- chế độ đội (Q622); NULL là chơi cá nhân; 0037
   created_at, started_at NULL, ended_at NULL,
   hidden_at timestamptz NULL               -- Người ra đề đã "xóa" ván có Vòng đã Hé lộ (G6a, Q633): ẩn khỏi mọi màn của họ, giữ dữ liệu cho nhãn "Đã lộ đáp án" (ADR-0013); ván chưa Hé lộ thì xóa cứng; 0039
+  locked boolean NOT NULL DEFAULT false,   -- ván khóa: người mới không vào được, người đã vào vào lại được (G6c, Q637); 0040
+  lock_on_start boolean NOT NULL DEFAULT true  -- tự khóa khi bắt đầu Vòng 1; 0040
 )  -- INDEX (owner_id, created_at)
 live_game_players (
   game_id → live_games ON DELETE CASCADE, user_id → users,
   display_name text,                       -- họ tên tài khoản lúc vào (Q605)
   team smallint NULL,                      -- đội (từ 1) khi ván theo đội; NULL khi chưa chia; 0037
   joined_at, PRIMARY KEY (game_id, user_id)
+)
+live_game_bans (                           -- người bị Mời ra (G6c, Q638): không vào lại ván đó; 0040
+  game_id → live_games ON DELETE CASCADE, user_id → users,
+  banned_at timestamptz, PRIMARY KEY (game_id, user_id)
 )
 live_game_rounds (
   id, game_id → live_games ON DELETE CASCADE, ordinal smallint, exam_item_id → exam_items,
