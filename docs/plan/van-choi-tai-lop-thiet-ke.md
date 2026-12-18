@@ -9,7 +9,7 @@ Video tham khảo (50 giây, quay một lớp phổ thông, bài Vật lý về 
 | Quan sát | Ý nghĩa trò chơi |
 |---|---|
 | Thanh ray ngang có 4 dây A, B, C, D, mỗi dây ghi số người đang bám | Mỗi Phương án là một "chỗ đứng" nhìn thấy được |
-| Mỗi học sinh là một nhân vật nhỏ có tên, bám vào dây mình chọn; đổi ý thì nhân vật đu sang dây khác | **Lựa chọn tạm** hiện ra trực tiếp: giáo viên thấy cả lớp đang phân vân |
+| Mỗi người chơi là một nhân vật nhỏ có tên, bám vào dây mình chọn; đổi ý thì nhân vật đu sang dây khác | **Lựa chọn tạm** hiện ra trực tiếp: giáo viên thấy cả lớp đang phân vân |
 | Đồng hồ đếm ngược, dòng "26/29 HS đã chốt" | Nhịp chung, áp lực vừa phải |
 | Nút "Chốt & cắt dây": dây sai đứt, nhân vật rơi xuống hồ có cá sấu, hiện "-1 ♥ (9/10)" | Hé lộ kịch tính, cảm xúc tập thể (cả lớp cười ồ) |
 | Nút "Công thức giải nhanh", "Câu tiếp theo" | Giảng ngay sau khi lộ đáp án |
