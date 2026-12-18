@@ -150,34 +150,34 @@ function StageBody({ view, receivedAt }: { view: StageView; receivedAt: number }
         </p>
       )}
 
-      {playing && round && (
-        <div className="grid gap-3 px-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-          <div className="rounded-2xl bg-surface p-4 shadow-sm">
-            <span className="mb-2 inline-block rounded-full bg-primary-soft px-2.5 py-0.5 text-sm font-semibold text-on-primary-soft">
-              {t('game.stage.round', { ordinal: round.ordinal, total: round.total })}
-            </span>
-            <RichTextView
-              doc={round.question.stem}
-              className="font-serif text-xl leading-relaxed"
-            />
-            {round.question.statement && (
-              <div className="mt-3">
-                <StatementBlock statement={round.question.statement} large />
+      {/* Dải nội dung (câu hỏi, Phương án, Lời giải) tối đa 55% chiều cao, dài hơn thì cuộn trong dải: Cảnh luôn còn ít nhất
+          khoảng 40% để thấy rõ ai chọn gì, ai sai, nhóm đúng. Phương án xếp một hàng thẳng cột với chỗ đứng của Cảnh. */}
+      {(playing && round) || (shown && round?.explanation) ? (
+        <div className="flex max-h-[55%] shrink-0 flex-col gap-3 overflow-y-auto">
+          {playing && round && (
+            <>
+              <div className="mx-4 rounded-2xl bg-surface p-4 shadow-sm">
+                <span className="mb-2 inline-block rounded-full bg-primary-soft px-2.5 py-0.5 text-sm font-semibold text-on-primary-soft">
+                  {t('game.stage.round', { ordinal: round.ordinal, total: round.total })}
+                </span>
+                <RichTextView
+                  doc={round.question.stem}
+                  className="font-serif text-xl leading-relaxed lg:text-2xl"
+                />
+                {round.question.statement && (
+                  <div className="mt-3">
+                    <StatementBlock statement={round.question.statement} large />
+                  </div>
+                )}
               </div>
-            )}
-          </div>
-          <OptionLegend
-            options={options}
-            keyIndex={keyIndex}
-            bars={bars}
-            columns={options.length > 2 ? 2 : 1}
-          />
+              <OptionLegend options={options} keyIndex={keyIndex} bars={bars} />
+            </>
+          )}
+          {shown && round?.explanation && (
+            <StageExplanation key={round.ordinal} doc={round.explanation} />
+          )}
         </div>
-      )}
-
-      {shown && round?.explanation && (
-        <StageExplanation key={round.ordinal} doc={round.explanation} />
-      )}
+      ) : null}
 
       {phase === 'lobby' && <Lobby view={view} />}
 
