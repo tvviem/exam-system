@@ -2773,7 +2773,7 @@
   "game": {
     "statement": "Mệnh đề {{letter}}",
     "title": "Ván chơi",
-    "intro": "Ôn tập tại lớp: chiếu Mã ván, học sinh vào bằng điện thoại, mỗi câu một vòng có giờ.",
+    "intro": "Ôn tập tại lớp: chiếu Mã ván, người chơi vào bằng điện thoại, mỗi câu một vòng có giờ.",
     "listEmpty": "Chưa có Ván chơi nào. Tạo ván từ một Bộ đề đã Phát hành, chọn các câu theo Chủ đề.",
     "listMeta": "{{exam}} · {{rounds}} câu · {{players}} người chơi",
     "delete": {
@@ -2853,7 +2853,7 @@
     },
     "host": {
       "code": "Mã ván",
-      "codeHint": "Học sinh mở mục Ván chơi trên điện thoại và nhập mã này.",
+      "codeHint": "Người chơi mở mục Ván chơi trên điện thoại và nhập mã này.",
       "players": "Người chơi ({{count}})",
       "noPlayers": "Chưa có ai vào ván.",
       "round": "Câu {{ordinal}}/{{total}}",
@@ -2861,7 +2861,7 @@
       "extend": "+10 giây",
       "reveal": "Hé lộ",
       "end": "Kết thúc ván",
-      "endConfirm": "Kết thúc ván? Học sinh không chơi tiếp được nữa.",
+      "endConfirm": "Kết thúc ván? Người chơi không chơi tiếp được nữa.",
       "again": "Tạo lại",
       "lock": "Khóa ván (người mới không vào được)",
       "lockHint": "Người đã vào ván vẫn vào lại bình thường. Bỏ khóa để cho người mới vào.",
